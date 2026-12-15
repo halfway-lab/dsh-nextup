@@ -205,6 +205,78 @@ describe('applyTranscriptProjection', () => {
     expect(Array.from(tool.output ?? '').length).toBeLessThanOrEqual(300)
   })
 
+it('redacts credential-like bash arguments and results before retaining tool details', async () => {
+    const session = await makeSession('tool-detail-redaction')
+    session.append('turn/start', { turn: 1 })
+    const secrets = [
+      'abc123XYZ',
+      'superSecretValue123',
+      'my secret pass',
+      'hunter2pw',
+      'cliToken456',
+      'topSecretBearer456',
+      'dXNlcjpwYXNz',
+      's3cr3tJson',
+      'urlPass777',
+      'resultToken789',
+      'resultSecret789',
+      'resultPass789',
+    ]
+    const calls: Array<[string, string, string]> = [
+      ['c1', JSON.stringify({ command: 'TOKEN=abc123XYZ npm run deploy' }), 'deployed ok'],
+      ['c2', JSON.stringify({ command: 'export API_SECRET=superSecretValue123' }), 'ok'],
+      ['c3', JSON.stringify({ command: 'PASSWORD="my secret pass" python app.py' }), 'ok'],
+      ['c4', JSON.stringify({ command: 'mysql --password=hunter2pw -u root' }), 'ok'],
+      ['c5', JSON.stringify({ command: 'curl --token cliToken456 https://example.test' }), 'ok'],
+      ['c6', JSON.stringify({ command: 'curl -H "Authorization: Bearer topSecretBearer456" https://example.test' }), 'ok'],
+      ['c7', JSON.stringify({ command: "echo '{\"client_secret\":\"s3cr3tJson\"}'" }), 'ok'],
+      ['c8', JSON.stringify({ command: 'curl https://user:urlPass777@example.test/path' }), 'ok'],
+      ['c9', JSON.stringify({ command: 'run checks' }), 'token=resultToken789 secret: resultSecret789 password=resultPass789 Authorization: Basic dXNlcjpwYXNz'],
+    ]
+    for (const [callId, args, output] of calls) {
+      session.append('tool/call', { turn: 1, step: 1, callId: callId as never, name: 'bash', arguments: args })
+      session.append('tool/result', {
+        turn: 1, step: 1,
+        message: createToolResultMessage({
+          callId: callId as never,
+          content: [{ type: 'text', text: output }],
+          isError: false,
+        }),
+      }, { surfaceOp: 'append' })
+    }
+    const state = fold(session)
+    const serialized = JSON.stringify(state)
+    for (const secret of secrets) expect(serialized, secret).not.toContain(secret)
+    expect(state.tools[0]?.input).toContain('TOKEN=<secret-token> npm run deploy')
+    expect(state.tools[5]?.input).toContain('Authorization: Bearer <secret-token>')
+    expect(state.tools[8]?.output).toContain('token=<secret-token>')
+    expect(state.tools[8]?.output).toContain('password=<secret-token>')
+    expect(state.tools[8]?.output).toContain('Authorization: Basic <secret-token>')
+  })
+
+  it('does not treat benign token/secret/password mentions as credentials', async () => {
+    const session = await makeSession('tool-detail-benign')
+    session.append('turn/start', { turn: 1 })
+    session.append('tool/call', {
+      turn: 1, step: 1, callId: 'b1' as never, name: 'bash',
+      arguments: JSON.stringify({ command: 'echo "token budget and secret sauce" && plan password reset flow' }),
+    })
+    session.append('tool/result', {
+      turn: 1, step: 1,
+      message: createToolResultMessage({
+        callId: 'b1' as never,
+        content: [{ type: 'text', text: 'token budget unchanged; password reset flow documented' }],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    const state = fold(session)
+    expect(state.tools[0]?.input).toContain('token budget and secret sauce')
+    expect(state.tools[0]?.input).toContain('password reset flow')
+    expect(state.tools[0]?.output).toContain('password reset flow documented')
+    expect(state.tools[0]?.input).not.toContain('<secret-token>')
+  })
+
+
   it('keeps a tool call visible until its result arrives, then records success', async () => {
     const session = await makeSession('tool-pending')
     session.append('turn/start', { turn: 1 })

@@ -33,6 +33,36 @@ describe('redactSecrets', () => {
   it('leaves ordinary prose untouched', () => {
     expect(redactSecrets('帮我写一个登录页面的验证码校验函数')).toBe('帮我写一个登录页面的验证码校验函数')
   })
+
+  it('masks credential-like keys and Authorization values in bash/JSON text', () => {
+    const cases: Array<[string, string]> = [
+      ['TOKEN=abc123XYZ npm run deploy', 'abc123XYZ'],
+      ['export API_SECRET=superSecretValue123', 'superSecretValue123'],
+      ['DB_PASSWORD="my secret pass" python app.py', 'my secret pass'],
+      ['mysql --password=hunter2pw -u root', 'hunter2pw'],
+      ['curl --token cliToken456 https://example.test', 'cliToken456'],
+      ['curl -H "Authorization: Bearer topSecretBearer456" https://example.test', 'topSecretBearer456'],
+      ['Authorization: Basic dXNlcjpwYXNz', 'dXNlcjpwYXNz'],
+      ["echo '{\"client_secret\":\"s3cr3tJson\"}'", 's3cr3tJson'],
+      ['https://user:urlPass777@example.test/path', 'urlPass777'],
+      ['{"command":"echo \\"password\\":\\"escapedSecret888\\""}', 'escapedSecret888'],
+    ]
+    for (const [input, secret] of cases) {
+      const out = redactSecrets(input)
+      expect(out, input).not.toContain(secret)
+      expect(out, input).toContain('<secret-token>')
+    }
+  })
+
+  it('keeps benign mentions of token/secret/password untouched', () => {
+    const benign = [
+      'check the token budget for the completion',
+      'plan the password reset flow',
+      'this is the secret sauce of the design',
+      'echo "tokenizer and secretary"',
+    ]
+    for (const text of benign) expect(redactSecrets(text)).toBe(text)
+  })
 })
 
 describe('sanitizeSuggestion', () => {

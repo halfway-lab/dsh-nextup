@@ -7,11 +7,19 @@
  * @module dsh-nextup/sanitize
  */
 
-/** One secret-shaped pattern and its replacement label. */
+/** One secret-shaped pattern and its replacement label (or group-preserving replacer). */
 interface SecretPattern {
   readonly pattern: RegExp
   readonly label: string
+  readonly replace?: (match: string, groups: readonly (string | undefined)[]) => string
 }
+
+/** A key ending in a credential word, optionally namespace-prefixed/suffixed. */
+const SECRET_KEY = '[A-Za-z0-9_.-]*(?:token|secret|password|passwd|passphrase|credential|api[_-]?key)[A-Za-z0-9_.-]*'
+/** A quoted (optionally JSON-escaped) value, allowing spaces inside quotes. */
+const QUOTED_SECRET_VALUE = '(?:\\\\?"(?:\\\\.|[^"\\\\])*\\\\?"|\\\\?\'(?:\\\\.|[^\'\\\\])*\\\\?\'|\\\\?`(?:\\\\.|[^`\\\\])*\\\\?`)'
+/** The key suffix + separator prefix kept in front of the replacement label. */
+const SECRET_KEY_SEP = '((?:\\\\?["\'])?\\s*[:=]\\s*)'
 
 /** Common credential shapes masked before the transcript reaches the model. */
 const SECRET_PATTERNS: readonly SecretPattern[] = [
@@ -27,6 +35,36 @@ const SECRET_PATTERNS: readonly SecretPattern[] = [
   { pattern: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, label: '<jwt>' },
   // Stripe restricted keys.
   { pattern: /\brk_(live|test)_[A-Za-z0-9]{16,}\b/g, label: '<stripe-key>' },
+  // Authorization headers (Bearer/Basic/Token/... values).
+  {
+    pattern: /(?<![A-Za-z0-9_.-])(Authorization)((?:\\?["\'])?\s*[:=]\s*(?:\\?["\'])?)(?:(Bearer|Basic|Token|Digest|ApiKey)\s+)?([^\s"\',;&\\]+)/gi,
+    label: '<secret-token>',
+    replace: (_match, groups) => `${groups[0] ?? ''}${groups[1] ?? ''}${groups[2] !== undefined ? `${groups[2]} ` : ''}<secret-token>`,
+  },
+  // Bash/JSON assignments with credential-like keys and quoted values (spaces allowed).
+  {
+    pattern: new RegExp(`(?<![A-Za-z0-9_.-])(${SECRET_KEY})${SECRET_KEY_SEP}${QUOTED_SECRET_VALUE}`, 'gi'),
+    label: '<secret-token>',
+    replace: (_match, groups) => `${groups[0] ?? ''}${groups[1] ?? ''}<secret-token>`,
+  },
+  // Bash/JSON assignments with credential-like keys and bare values.
+  {
+    pattern: new RegExp(`(?<![A-Za-z0-9_.-])(${SECRET_KEY})${SECRET_KEY_SEP}([^\\s"\',;&\\\\]+)`, 'gi'),
+    label: '<secret-token>',
+    replace: (_match, groups) => `${groups[0] ?? ''}${groups[1] ?? ''}<secret-token>`,
+  },
+  // CLI flags with whitespace-separated secret values: --token VALUE / --password VALUE.
+  {
+    pattern: /(?<![A-Za-z0-9_.-])(--?[A-Za-z0-9-]*(?:token|secret|password|passwd|passphrase|credential|api[_-]?key)\b\s+)(?:"[^"]*"|'[^']*'|`[^`]*`|[^\s"',;&]+)/gi,
+    label: '<secret-token>',
+    replace: (_match, groups) => `${groups[0] ?? ''}<secret-token>`,
+  },
+  // Credentials embedded in URLs: scheme://user:password@host.
+  {
+    pattern: /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi,
+    label: '<secret-token>',
+    replace: (_match, groups) => `${groups[0] ?? ''}<secret-token>${groups[2] ?? ''}`,
+  },
 ]
 
 /**
@@ -36,9 +74,16 @@ const SECRET_PATTERNS: readonly SecretPattern[] = [
  */
 export function redactSecrets(text: string): string {
   let out = text
-  for (const { pattern, label } of SECRET_PATTERNS) {
+  for (const { pattern, label, replace } of SECRET_PATTERNS) {
     pattern.lastIndex = 0
-    out = out.replace(pattern, label)
+    if (replace === undefined) {
+      out = out.replace(pattern, label)
+      continue
+    }
+    out = out.replace(pattern, (match: string, ...args: unknown[]) => {
+      const groups = args.slice(0, -2) as (string | undefined)[]
+      return replace(match, groups)
+    })
   }
   return out
 }
