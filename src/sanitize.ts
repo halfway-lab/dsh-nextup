@@ -17,7 +17,9 @@ interface SecretPattern {
 /** A key ending in a credential word, optionally namespace-prefixed/suffixed. */
 const SECRET_KEY = '[A-Za-z0-9_.-]*(?:authorization|token|secret|password|passwd|passphrase|credential|api[_-]?key)[A-Za-z0-9_.-]*'
 
-/** Whole-excerpt placeholder used when a credential quote cannot be closed safely. */
+/** Whole-text placeholder for retained user/assistant transcript text with an unclosed credential quote. */
+export const TEXT_WITHHELD = '<text withheld: unclosed quote>'
+/** Whole-excerpt placeholder for tool input/output details with an unclosed credential quote. */
 export const TOOL_DETAIL_WITHHELD = '<tool detail withheld: unclosed quote>'
 
 /** Common credential shapes masked before the transcript reaches the model. */

@@ -22,7 +22,7 @@ import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE, TRANSCRIPT_RETAINED_TURNS } from '../src/transcript.ts'
 import { buildTranscript } from '../src/generate.ts'
-import { TOOL_DETAIL_WITHHELD } from '../src/sanitize.ts'
+import { TEXT_WITHHELD, TOOL_DETAIL_WITHHELD } from '../src/sanitize.ts'
 import { createFixtureSession } from './storage.ts'
 
 let ctx: Context
@@ -153,8 +153,10 @@ describe('applyTranscriptProjection', () => {
     }, { surfaceOp: 'append' })
     const state = fold(session)
     expect(state.entries).toHaveLength(2)
-    expect(state.entries[0]?.text).toBe(TOOL_DETAIL_WITHHELD)
-    expect(state.entries[1]?.text).toBe(TOOL_DETAIL_WITHHELD)
+    expect(state.entries[0]?.text).toBe(TEXT_WITHHELD)
+    expect(state.entries[1]?.text).toBe(TEXT_WITHHELD)
+    expect(state.entries[0]?.text).not.toContain('tool detail')
+    expect(TEXT_WITHHELD).not.toBe(TOOL_DETAIL_WITHHELD)
     const dumped = JSON.stringify(state)
     for (const text of [
       'unclosed user secret', 'following user text', 'unclosed assistant secret', 'following assistant text',
