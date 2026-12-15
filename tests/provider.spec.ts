@@ -1689,3 +1689,42 @@ describe('NextUp v0.2 mixed mode', () => {
     })
   })
 })
+
+describe('NextUp v0.3 advisor redaction in the mixed prompt', () => {
+  it('never puts multiline export secrets into the framed model prompt', async () => {
+    const { ctx } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
+    const adapter = new ImmediateAdapter('A[tests]: Add a regression test.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('mixed-multiline-redaction'))
+    session.append('turn/start', { turn: 1 })
+    session.append('user/message', userMessage('deploy check'), { surfaceOp: 'append' })
+    session.append('assistant/message', { turn: 1, step: 1, message: assistantMessage('checking') }, { surfaceOp: 'append' })
+    session.append('tool/call', {
+      turn: 1, step: 1, callId: 'ml-redact' as never, name: 'bash',
+      arguments: JSON.stringify({
+        command: 'export DB_PASSWORD="first secret\nsecond line"\nexport API_TOKEN=\'tok en with spaces\'\necho ready',
+      }),
+    })
+    session.append('tool/result', {
+      turn: 1, step: 1,
+      message: createToolResultMessage({
+        callId: 'ml-redact' as never,
+        content: [{ type: 'text', text: 'export DB_PASSWORD="result secret\nnext line"' }],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    session.append('request/header', { header: { config: { provider: 'main', model: 'main-model' } }, reason: 'initial' })
+    session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+
+    await settle()
+    const framed = adapter.requests[0]?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ')
+    for (const secret of ['first secret', 'second line', 'tok en with spaces', 'result secret', 'next line']) {
+      expect(framed, secret).not.toContain(secret)
+    }
+    expect(framed).toContain('<secret-token>')
+    expect(framed).toContain('echo ready')
+  })
+})

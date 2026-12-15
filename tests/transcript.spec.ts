@@ -205,7 +205,62 @@ describe('applyTranscriptProjection', () => {
     expect(Array.from(tool.output ?? '').length).toBeLessThanOrEqual(300)
   })
 
-it('redacts credential-like bash arguments and results before retaining tool details', async () => {
+  it('hides multiline export blocks with quoted values from every tool-detail output', async () => {
+    const session = await makeSession('tool-detail-multiline-export')
+    session.append('turn/start', { turn: 1 })
+    session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'deploy check' }], source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+    session.append('assistant/message', {
+      turn: 1, step: 1,
+      message: createAssistantMessage({
+        content: [{ type: 'text', text: 'checking deploy' }],
+        source: { provider: 'main', model: 'main-model' },
+      }),
+    }, { surfaceOp: 'append' })
+    const command = [
+      'export DB_PASSWORD="db pass',
+      'across lines"',
+      "export API_TOKEN='api token with spaces'",
+      'export SESSION_SECRET=$(cat "/run/secrets/session value")',
+      'echo ready',
+    ].join('\n')
+    const resultText = [
+      'export DB_PASSWORD="result db pass',
+      'still secret"',
+      "export API_TOKEN='result api token'",
+    ].join('\n')
+    const leaked = [
+      'db pass', 'across lines', 'api token with spaces', '/run/secrets/session value',
+      'result db pass', 'still secret', 'result api token',
+    ]
+    session.append('tool/call', {
+      turn: 1, step: 1, callId: 'ml-1' as never, name: 'bash',
+      arguments: JSON.stringify({ command }),
+    })
+    session.append('tool/result', {
+      turn: 1, step: 1,
+      message: createToolResultMessage({
+        callId: 'ml-1' as never,
+        content: [{ type: 'text', text: resultText }],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    const state = fold(session)
+    const transcript = buildTranscript(state, 1, 5000)
+    const outputs = [JSON.stringify(state), JSON.stringify(transcript)]
+    for (const secret of leaked) {
+      for (const output of outputs) expect(output, secret).not.toContain(secret)
+    }
+    expect(state.tools[0]?.input).toContain('<secret-token>')
+    expect(state.tools[0]?.output).toContain('<secret-token>')
+    expect(state.tools[0]?.input).toContain('echo ready')
+    expect(state.tools[0]?.input).not.toContain('db pass')
+    expect(state.tools[0]?.output).not.toContain('result db pass')
+  })
+
+  it('redacts credential-like bash arguments and results before retaining tool details', async () => {
     const session = await makeSession('tool-detail-redaction')
     session.append('turn/start', { turn: 1 })
     const secrets = [

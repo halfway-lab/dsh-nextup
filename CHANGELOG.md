@@ -5,7 +5,8 @@
 - Default mode switched to advisor-led `mixed`: senior-advisor prompt with review dimensions (correctness, tests, performance, security, stability, content, UX, maintainability), categorized `A[category]:` candidates (1–3 sentences, action + evidence + verification), optional single `F:` follow-up, explicit "at least one A when improvement exists" guidance.
 - New composer dock strip (`conversation.input.dock`) shows proactive suggestions with category labels; click fills the editable draft only. Hidden for follow-up-only results, non-empty drafts, running agents, or streaming previews.
 - Mixed mode now includes bounded (300-char) secret-redacted tool input/result excerpts in `[Tool Activity]`; follow-up mode keeps names/outcomes/error codes only. Transcript state version 3; defaults raised (maxRecentTurns 2, maxTranscriptChars 10000, maxInputBytes 40000, maxOutputTokens 800, maxSuggestionChars 360).
-- Rollback remains `mode: followup`; old records without kind/category remain readable. 15 test files / 265 tests pass; design notes in `docs/v0.3-advisor-mode.md`.
+- Rollback remains `mode: followup`; old records without kind/category remain readable. 15 test files / 272 tests pass; design notes in `docs/v0.3-advisor-mode.md`.
+- Security hardening: parse-style credential redaction now masks token/secret/password/Authorization values in bash/JSON tool args/results (quoted/multiline values, JSON escapes, substitutions, continuations), with red/negative leak tests.
 
 ## v0.2.0 (2026-12-15, mixed-mode prototype)
 

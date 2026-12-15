@@ -54,6 +54,30 @@ describe('redactSecrets', () => {
     }
   })
 
+  it('redacts multiline export blocks, quoted values, substitutions, and continuations without leaking values', () => {
+    const input = [
+      'export DB_PASSWORD="first part',
+      'second part with spaces"',
+      "export API_TOKEN='single quoted",
+      "multiline token value'",
+      'export CLIENT_SECRET=escaped\\ token\\ value',
+      'export AUTH_TOKEN=$(cat "/path/with space/value")',
+      'export SESSION_SECRET=continued\\',
+      'lineValue',
+      'export NEXT_SECRET=visible-after',
+    ].join('\n')
+    const leaked = [
+      'first part', 'second part with spaces', 'single quoted', 'multiline token value',
+      'escaped token value', 'path/with space/value', 'continued', 'lineValue',
+    ]
+    const out = redactSecrets(input)
+    for (const secret of leaked) expect(out, secret).not.toContain(secret)
+    expect(out).toContain('<secret-token>')
+    expect(out).toContain('export DB_PASSWORD=<secret-token>')
+    expect(out).toContain('export API_TOKEN=<secret-token>')
+    expect(out).toContain('export NEXT_SECRET=<secret-token>')
+  })
+
   it('keeps benign mentions of token/secret/password untouched', () => {
     const benign = [
       'check the token budget for the completion',

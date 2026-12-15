@@ -15,11 +15,7 @@ interface SecretPattern {
 }
 
 /** A key ending in a credential word, optionally namespace-prefixed/suffixed. */
-const SECRET_KEY = '[A-Za-z0-9_.-]*(?:token|secret|password|passwd|passphrase|credential|api[_-]?key)[A-Za-z0-9_.-]*'
-/** A quoted (optionally JSON-escaped) value, allowing spaces inside quotes. */
-const QUOTED_SECRET_VALUE = '(?:\\\\?"(?:\\\\.|[^"\\\\])*\\\\?"|\\\\?\'(?:\\\\.|[^\'\\\\])*\\\\?\'|\\\\?`(?:\\\\.|[^`\\\\])*\\\\?`)'
-/** The key suffix + separator prefix kept in front of the replacement label. */
-const SECRET_KEY_SEP = '((?:\\\\?["\'])?\\s*[:=]\\s*)'
+const SECRET_KEY = '[A-Za-z0-9_.-]*(?:authorization|token|secret|password|passwd|passphrase|credential|api[_-]?key)[A-Za-z0-9_.-]*'
 
 /** Common credential shapes masked before the transcript reaches the model. */
 const SECRET_PATTERNS: readonly SecretPattern[] = [
@@ -35,24 +31,6 @@ const SECRET_PATTERNS: readonly SecretPattern[] = [
   { pattern: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, label: '<jwt>' },
   // Stripe restricted keys.
   { pattern: /\brk_(live|test)_[A-Za-z0-9]{16,}\b/g, label: '<stripe-key>' },
-  // Authorization headers (Bearer/Basic/Token/... values).
-  {
-    pattern: /(?<![A-Za-z0-9_.-])(Authorization)((?:\\?["\'])?\s*[:=]\s*(?:\\?["\'])?)(?:(Bearer|Basic|Token|Digest|ApiKey)\s+)?([^\s"\',;&\\]+)/gi,
-    label: '<secret-token>',
-    replace: (_match, groups) => `${groups[0] ?? ''}${groups[1] ?? ''}${groups[2] !== undefined ? `${groups[2]} ` : ''}<secret-token>`,
-  },
-  // Bash/JSON assignments with credential-like keys and quoted values (spaces allowed).
-  {
-    pattern: new RegExp(`(?<![A-Za-z0-9_.-])(${SECRET_KEY})${SECRET_KEY_SEP}${QUOTED_SECRET_VALUE}`, 'gi'),
-    label: '<secret-token>',
-    replace: (_match, groups) => `${groups[0] ?? ''}${groups[1] ?? ''}<secret-token>`,
-  },
-  // Bash/JSON assignments with credential-like keys and bare values.
-  {
-    pattern: new RegExp(`(?<![A-Za-z0-9_.-])(${SECRET_KEY})${SECRET_KEY_SEP}([^\\s"\',;&\\\\]+)`, 'gi'),
-    label: '<secret-token>',
-    replace: (_match, groups) => `${groups[0] ?? ''}${groups[1] ?? ''}<secret-token>`,
-  },
   // CLI flags with whitespace-separated secret values: --token VALUE / --password VALUE.
   {
     pattern: /(?<![A-Za-z0-9_.-])(--?[A-Za-z0-9-]*(?:token|secret|password|passwd|passphrase|credential|api[_-]?key)\b\s+)(?:"[^"]*"|'[^']*'|`[^`]*`|[^\s"',;&]+)/gi,
@@ -66,6 +44,158 @@ const SECRET_PATTERNS: readonly SecretPattern[] = [
     replace: (_match, groups) => `${groups[0] ?? ''}<secret-token>${groups[2] ?? ''}`,
   },
 ]
+
+/** Key + assignment operator (`=` or `:`), allowing quoted/escaped JSON keys. */
+const ASSIGNMENT_PATTERN = new RegExp(
+  `(?<![A-Za-z0-9_.-])(${SECRET_KEY})((?:\\\\?["'])?[ \\t]*[:=][ \\t]*)`,
+  'gi',
+)
+/** Authorization scheme token kept in front of the redacted value. */
+const AUTHORIZATION_SCHEME = /^(?:Bearer|Basic|Token|Digest|ApiKey)[ \t]+/i
+
+/** Whether a character opens a quoted shell/JSON string. */
+function isQuoteChar(char: string): boolean {
+  return char === '"' || char === "'" || char === '`'
+}
+
+/** Index just past a quoted value that may span lines or contain escapes. */
+function skipQuotedValue(text: string, quoteIndex: number): number {
+  const quote = text[quoteIndex]
+  let index = quoteIndex + 1
+  while (index < text.length) {
+    const char = text[index]
+    if (char === '\\') {
+      index += 2
+      continue
+    }
+    if (char === quote) return index + 1
+    index += 1
+  }
+  return text.length
+}
+
+/**
+ * Index just past a JSON-escaped quoted value (opening sequence `\\""` or
+ * `\\'`), as found inside raw tool-call argument JSON. The closing escaped
+ * quote is the next same quote preceded by a single backslash; longer
+ * backslash runs are escaped content (e.g. JSON-encoded shell escapes).
+ */
+function skipJsonEscapedQuotedValue(text: string, start: number): number {
+  const quote = text[start + 1]
+  let index = start + 2
+  while (index < text.length) {
+    if (text[index] === '\\' && text[index + 1] === quote) {
+      let backslashes = 0
+      let cursor = index
+      while (cursor >= 0 && text[cursor] === '\\') {
+        backslashes += 1
+        cursor -= 1
+      }
+      if (backslashes === 1) return index + 2
+      index += 2
+      continue
+    }
+    index += 1
+  }
+  return text.length
+}
+
+/** Index just past a `$(...)` command substitution, honoring nested parens/quotes. */
+function skipCommandSubstitution(text: string, parenIndex: number): number {
+  let depth = 1
+  let index = parenIndex + 1
+  while (index < text.length) {
+    const char = text[index]
+    if (char === '\\') {
+      index += 2
+      continue
+    }
+    if (char !== undefined && isQuoteChar(char)) {
+      index = skipQuotedValue(text, index)
+      continue
+    }
+    if (char === '(') depth += 1
+    if (char === ')') {
+      depth -= 1
+      if (depth === 0) return index + 1
+    }
+    index += 1
+  }
+  return text.length
+}
+
+/**
+ * End index of one shell/JSON assignment value starting at `start`. Handles
+ * quoted strings (single/double/backtick, including newlines and escaped
+ * quotes), `$(...)` substitutions, and unquoted words with backslash escapes
+ * or line continuations. Stops at shell word delimiters.
+ */
+function assignmentValueEnd(text: string, start: number): number {
+  const first = text[start]
+  if (first === undefined) return start
+  let quoteIndex = -1
+  if (first === '\\' && start + 1 < text.length && isQuoteChar(text[start + 1] ?? '')) {
+    return skipJsonEscapedQuotedValue(text, start)
+  }
+  if (isQuoteChar(first)) {
+    quoteIndex = start
+  } else if (first === '$' && start + 1 < text.length && isQuoteChar(text[start + 1] ?? '')) {
+    quoteIndex = start + 1
+  }
+  if (quoteIndex >= 0) return skipQuotedValue(text, quoteIndex)
+  if (first === '$' && text[start + 1] === '(') return skipCommandSubstitution(text, start + 1)
+  let index = start
+  while (index < text.length) {
+    const char = text[index]
+    if (char === '\\') {
+      index += 2
+      continue
+    }
+    if (char === '$' && text[index + 1] === '(') {
+      index = skipCommandSubstitution(text, index + 1)
+      continue
+    }
+    if (char === undefined || /[\s;|&<>),\]}'"`]/.test(char)) break
+    index += 1
+  }
+  return index
+}
+
+/**
+ * Redact credential assignments using parse-style grouping: locate a
+ * credential key + separator, then consume the whole value (`export
+ * DB_PASSWORD="..."`, multiline quoted blocks, continuations, substitutions).
+ * The key, separator, and Authorization scheme are preserved.
+ */
+function redactCredentialAssignments(text: string): string {
+  ASSIGNMENT_PATTERN.lastIndex = 0
+  let out = ''
+  let cursor = 0
+  let match: RegExpExecArray | null
+  while ((match = ASSIGNMENT_PATTERN.exec(text)) !== null) {
+    const key = match[1] ?? ''
+    let valueStart = match.index + match[0].length
+    let prefixEnd = valueStart
+    if (key.toLowerCase() === 'authorization') {
+      const scheme = AUTHORIZATION_SCHEME.exec(text.slice(valueStart))
+      if (scheme !== null) {
+        valueStart += scheme[0].length
+        prefixEnd = valueStart
+      }
+    }
+    const first = text[valueStart]
+    if (first === undefined || first === '\n' || first === '\r') continue
+    const end = assignmentValueEnd(text, valueStart)
+    if (end <= valueStart) {
+      ASSIGNMENT_PATTERN.lastIndex = valueStart + 1
+      continue
+    }
+    out += text.slice(cursor, prefixEnd) + '<secret-token>'
+    cursor = end
+    ASSIGNMENT_PATTERN.lastIndex = end
+  }
+  return out + text.slice(cursor)
+}
 
 /**
  * Mask secret-shaped substrings so the auxiliary model never receives them.
@@ -85,7 +215,7 @@ export function redactSecrets(text: string): string {
       return replace(match, groups)
     })
   }
-  return out
+  return redactCredentialAssignments(out)
 }
 
 /**
