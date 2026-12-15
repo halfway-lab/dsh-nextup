@@ -20,7 +20,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE, TRANSCRIPT_RETAINED_TURNS } from '../src/transcript.ts'
+import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE, TRANSCRIPT_RETAINED_TURNS, withholdOnUnclosedQuote } from '../src/transcript.ts'
 import { buildTranscript } from '../src/generate.ts'
 import { TEXT_WITHHELD, TOOL_DETAIL_WITHHELD } from '../src/sanitize.ts'
 import { createFixtureSession } from './storage.ts'
@@ -140,16 +140,108 @@ describe('applyTranscriptProjection', () => {
   it('keeps every unclosedQuote decision inside the shared helper used by both paths', async () => {
     const { readFile } = await import('node:fs/promises')
     const source = await readFile(new URL('../src/transcript.ts', import.meta.url), 'utf8')
-    const lines = source.split('\n')
-    const occurrences = lines
-      .map((line, index) => (line.includes('unclosedQuote') ? index + 1 : null))
-      .filter((line): line is number => line !== null)
-    expect(occurrences).toHaveLength(1)
-    const helperLine = lines.findIndex(line => line.includes('function withholdOnUnclosedQuote')) + 1
-    expect(occurrences[0]).toBeGreaterThan(helperLine)
-    expect(occurrences[0]).toBeLessThan(helperLine + 6)
-    expect(source).toContain('withholdOnUnclosedQuote(text, TEXT_WITHHELD)')
-    expect(source).toContain('withholdOnUnclosedQuote(text, TOOL_DETAIL_WITHHELD)')
+
+    const stripCommentsAndStrings = (input: string): string => {
+      let out = ''
+      let index = 0
+      while (index < input.length) {
+        const char = input[index]
+        const next = input[index + 1]
+        if (char === '/' && next === '/') {
+          while (index < input.length && input[index] !== '\n') {
+            out += ' '
+            index += 1
+          }
+          continue
+        }
+        if (char === '/' && next === '*') {
+          out += '  '
+          index += 2
+          while (index < input.length && !(input[index] === '*' && input[index + 1] === '/')) {
+            out += input[index] === '\n' ? '\n' : ' '
+            index += 1
+          }
+          if (index < input.length) {
+            out += '  '
+            index += 2
+          }
+          continue
+        }
+        if (char === "'" || char === '"' || char === '`') {
+          const quote = char
+          out += quote
+          index += 1
+          while (index < input.length) {
+            const current = input[index]
+            if (current === '\\') {
+              out += '  '
+              index += 2
+              continue
+            }
+            if (current === quote) {
+              out += quote
+              index += 1
+              break
+            }
+            out += current === '\n' ? '\n' : ' '
+            index += 1
+          }
+          continue
+        }
+        out += char
+        index += 1
+      }
+      return out
+    }
+
+    const functionBody = (code: string, name: string): string => {
+      const header = new RegExp(`\\bfunction\\s+${name}\\s*\\(`).exec(code)
+      if (header === null) throw new Error(`function ${name} not found`)
+      const paramsOpen = code.indexOf('(', header.index)
+      let paramsDepth = 0
+      let paramsClose = -1
+      for (let index = paramsOpen; index < code.length; index += 1) {
+        if (code[index] === '(') paramsDepth += 1
+        else if (code[index] === ')') {
+          paramsDepth -= 1
+          if (paramsDepth === 0) {
+            paramsClose = index
+            break
+          }
+        }
+      }
+      if (paramsClose === -1) throw new Error(`function ${name} has unclosed parameters`)
+      const open = code.indexOf('{', paramsClose)
+      if (open === -1) throw new Error(`function ${name} has no body`)
+      let depth = 0
+      for (let index = open; index < code.length; index += 1) {
+        if (code[index] === '{') depth += 1
+        else if (code[index] === '}') {
+          depth -= 1
+          if (depth === 0) return code.slice(open, index + 1)
+        }
+      }
+      throw new Error(`function ${name} has an unclosed body`)
+    }
+
+    const code = stripCommentsAndStrings(source)
+    const helper = functionBody(code, 'withholdOnUnclosedQuote')
+    expect(helper).toMatch(/\bunclosedQuote\b/)
+    expect(code.replace(helper, '')).not.toMatch(/\bunclosedQuote\b/)
+    expect(functionBody(code, 'retainedEntry')).toMatch(/\bwithholdOnUnclosedQuote\s*\(/)
+    expect(functionBody(code, 'toolDetail')).toMatch(/\bwithholdOnUnclosedQuote\s*\(/)
+  })
+
+  it('withholdOnUnclosedQuote redacts closed credentials and replaces unclosed ones with the caller placeholder', () => {
+    expect(withholdOnUnclosedQuote('export DB_PASSWORD="closed secret"', TEXT_WITHHELD))
+      .toBe('export DB_PASSWORD=<secret-token>')
+    expect(withholdOnUnclosedQuote('export DB_PASSWORD="closed secret"\necho ready', TOOL_DETAIL_WITHHELD))
+      .toBe('export DB_PASSWORD=<secret-token>\necho ready')
+    expect(withholdOnUnclosedQuote('export DB_PASSWORD="open secret\necho ready', TEXT_WITHHELD))
+      .toBe(TEXT_WITHHELD)
+    expect(withholdOnUnclosedQuote("export API_TOKEN='open secret", TOOL_DETAIL_WITHHELD))
+      .toBe(TOOL_DETAIL_WITHHELD)
+    expect(withholdOnUnclosedQuote('plain text', TEXT_WITHHELD)).toBe('plain text')
   })
 
   it('withholds retained user/assistant text entirely when a credential quote is unclosed', async () => {

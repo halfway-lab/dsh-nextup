@@ -60,7 +60,7 @@ function renderMessageText(message: Message): string {
  * quote is unclosed. Every path that retains model-visible text must go
  * through this instead of calling `redactSecrets` directly.
  */
-function withholdOnUnclosedQuote(text: string, placeholder: string): string {
+export function withholdOnUnclosedQuote(text: string, placeholder: string): string {
   const redacted = redactSecretsWithStatus(text)
   return redacted.unclosedQuote ? placeholder : redacted.text
 }
