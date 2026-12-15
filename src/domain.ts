@@ -1,0 +1,47 @@
+/**
+ * Host-side vocabulary of the nextup domain: the durable storage record and
+ * the session message-source merge. Kept separate from ./types.ts (the pure
+ * client-safe outlet) because these declarations pull dsh-llm into the program.
+ *
+ * The suggestion is persisted in this plugin's own storage domain — NOT as a
+ * session-log write of any kind. A suggestion is plugin-owned derived state.
+ * @module dsh-nextup/domain
+ */
+
+import type { NextUpCandidate } from './types.ts'
+
+/**
+ * Whole-value durable record of the latest suggestion for one session:
+ * version 2 stores the ordered multi-candidate list.
+ */
+export interface NextUpStorageRecord {
+  /** Format version of the stored record. */
+  readonly version: 2
+  /** Completed turn whose completion this suggestion answers. */
+  readonly turn: number
+  /** Seq of the last model-visible message the transcript was built from. */
+  readonly baseSeq: number
+  /** Ordered next-step candidates. */
+  readonly suggestions: readonly NextUpCandidate[]
+  /** Exact auxiliary LLM route. */
+  readonly route?: { readonly provider: string; readonly model: string }
+  /** Composer shortcut that accepts the selected candidate into the draft. */
+  readonly acceptKey: string
+}
+
+declare module '@deepseek-ai/dsh-llm' {
+  interface MessageSourceMap {
+    /**
+     * Programmatic input from this capability's own bounded auxiliary call.
+     * `dsh >= 0.2.0` removed the shared catch-all `plugin` source kind: each
+     * producer declares its own kind, so this plugin names itself.
+     */
+    'nextup': {
+      readonly kind: 'nextup'
+      /** Plugin package that produced the message. */
+      readonly plugin: string
+      /** Which part of the auxiliary exchange this message carries. */
+      readonly form: 'transcript'
+    }
+  }
+}

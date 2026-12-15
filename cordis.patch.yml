@@ -1,0 +1,16 @@
+# dsh-nextup bundle patch: mount the host suggestion plugin.
+# The browser half is discovered automatically via the package's
+# `dsh.client` declaration (exports["./client"]), so only the host entry is
+# inserted here.
+- insert:
+    - id: nextup
+      name: 'dsh-nextup'
+      config:
+        maxInputBytes: 20000
+        maxOutputTokens: 512
+        timeoutMs: 60000
+        maxRecentTurns: 1
+        maxTranscriptChars: 6000
+        maxSuggestionChars: 240
+        maxCandidates: 3
+        acceptKey: Tab

@@ -1,0 +1,131 @@
+{
+  "name": "dsh-nextup",
+  "description": "NextUp — multi-candidate next-step suggestions for DeepSeek Harness: after each completed turn, one bounded streaming LLM call predicts up to three follow-up prompts (with tool-activity context) and shows them as ghost text in the composer. Accept with Tab, cycle candidates with Alt+↑/↓, never auto-send. 会话日志零写入。",
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@10.30.2",
+  "engines": {
+    "node": ">=24.9.0",
+    "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+  },
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./client": {
+      "types": "./lib/types/browser/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ],
+      "platform": "web"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT",
+  "scripts": {
+    "prepare": "pnpm build",
+    "build": "rm -rf lib && tsc -b tsconfig.json --force && tsdown",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "verify:client": "node scripts/verify-client-bundle.mjs",
+    "check": "pnpm typecheck && pnpm test && pnpm build && pnpm verify:client",
+    "test:e2e": "vitest run -c vitest.e2e.config.ts tests/e2e/suggest.e2e.ts",
+    "test:e2e:local": "vitest run -c vitest.e2e.config.ts tests/e2e/suggest-local.e2e.ts"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-client-connection": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-client-locale": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-client-store": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-client-ui-conversation": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-client-ui-primitives": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-session": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-session-projection": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-storage-domain": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-timeout": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-util-values": ">=0.3.0-rc.2 <0.4.0",
+    "react": "^19.3.0"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.20.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/cordis-plugin-include": "^1.2.0",
+    "@deepseek-ai/cordis-plugin-loader": "^1.2.0",
+    "@deepseek-ai/dsh-agent-loop-testkit": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-connection": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-locale": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-store": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-test-runtime": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-conversation": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-dockkit": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-settings": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm-deepseek": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-session": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-session-projection": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-session-store": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-storage-domain": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-timeout": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-util-values": "0.3.0-rc.2",
+    "@playwright/test": "1.66.0",
+    "@testing-library/react": "^16.1.0",
+    "@types/node": "^26.6.4",
+    "@types/react": "~19.3.0",
+    "jsdom": "^31.0.1",
+    "lightningcss": "^1.32.0",
+    "playwright": "1.66.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "simple-icons": "16.40.0",
+    "tsdown": "^0.23.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "@deepseek-ai/dsh-compact": "file:./stubs/dsh-compact",
+      "@deepseek-ai/dsh-type-meta": "file:./stubs/dsh-type-meta",
+      "@deepseek-ai/dsh-environment": "file:./stubs/dsh-environment",
+      "@deepseek-ai/dsh-*": "0.3.0-rc.2",
+      "@deepseek-ai/dsh-scope": "0.3.0-rc.2",
+      "@deepseek-ai/dsh-storage": "0.3.0-rc.2"
+    }
+  }
+}
