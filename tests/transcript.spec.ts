@@ -137,6 +137,21 @@ describe('applyTranscriptProjection', () => {
     expect(retained).toContain('<secret-token>')
   })
 
+  it('keeps every unclosedQuote decision inside the shared helper used by both paths', async () => {
+    const { readFile } = await import('node:fs/promises')
+    const source = await readFile(new URL('../src/transcript.ts', import.meta.url), 'utf8')
+    const lines = source.split('\n')
+    const occurrences = lines
+      .map((line, index) => (line.includes('unclosedQuote') ? index + 1 : null))
+      .filter((line): line is number => line !== null)
+    expect(occurrences).toHaveLength(1)
+    const helperLine = lines.findIndex(line => line.includes('function withholdOnUnclosedQuote')) + 1
+    expect(occurrences[0]).toBeGreaterThan(helperLine)
+    expect(occurrences[0]).toBeLessThan(helperLine + 6)
+    expect(source).toContain('withholdOnUnclosedQuote(text, TEXT_WITHHELD)')
+    expect(source).toContain('withholdOnUnclosedQuote(text, TOOL_DETAIL_WITHHELD)')
+  })
+
   it('withholds retained user/assistant text entirely when a credential quote is unclosed', async () => {
     const session = await makeSession('retained-unclosed-quote')
     session.append('turn/start', { turn: 1 })

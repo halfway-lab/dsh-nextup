@@ -105,9 +105,7 @@ function trimTools(
 /** Redact, flatten, and bound one tool argument/result excerpt. */
 function toolDetail(text: unknown): string | undefined {
   if (typeof text !== 'string') return undefined
-  const redacted = withholdOnUnclosedQuote(text, TOOL_DETAIL_WITHHELD)
-  if (redacted === TOOL_DETAIL_WITHHELD) return TOOL_DETAIL_WITHHELD
-  const clean = redacted.replace(/\s+/g, ' ').trim()
+  const clean = withholdOnUnclosedQuote(text, TOOL_DETAIL_WITHHELD).replace(/\s+/g, ' ').trim()
   if (clean === '') return undefined
   const chars = Array.from(clean)
   return chars.length > TOOL_DETAIL_MAX_CHARS
