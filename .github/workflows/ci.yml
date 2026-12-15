@@ -69,32 +69,48 @@ jobs:
   # continue-on-error: this lane needs the DEEPSEEK_API_KEY secret and a live
   # model round-trip, so it can fail for reasons outside a PR's control (quota,
   # upstream latency, harness UI churn). It is a signal, not a gate; the `build`
-  # job is the gate. Flip this to false once the lane has been green on `main`
-  # for a while.
+  # job is the gate. When DEEPSEEK_API_KEY is not configured the lane skips
+  # after an explicit notice instead of failing. Flip this to false once the
+  # lane has been green on `main` for a while.
   e2e:
     runs-on: ubuntu-latest
     needs: build
     continue-on-error: true
-    # Fork PRs cannot read the environment secret, so skip the lane entirely
-    # instead of failing the guard below. Same-repo branches keep the fail-loud
-    # behavior; never switch this to pull_request_target, which would expose the
-    # secret to untrusted PR code.
+    # Fork PRs cannot read the environment secret, so skip the lane entirely;
+    # never switch this to pull_request_target, which would expose the secret
+    # to untrusted PR code. Same-repo runs without the secret skip the heavy
+    # steps after an explicit notice instead of failing the PR.
     if: >-
       github.event_name == 'push' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
        github.actor != 'dependabot[bot]')
-    # Reads the DEEPSEEK_API_KEY secret stored under this GitHub Environment.
-    # (The secret lives in the `DEEPSEEK_API_KEY` environment, not at repo
-    # scope, so the job must opt into that environment to see it.)
+    # Reads the DEEPSEEK_API_KEY secret from this GitHub Environment (or a
+    # repository secret of the same name) when configured. The first step below
+    # turns its absence into a skip instead of a failed run.
     environment: DEEPSEEK_API_KEY
     steps:
+      - name: Check for DEEPSEEK_API_KEY
+        id: key
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          if [ -n "$DEEPSEEK_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Browser e2e skipped::DEEPSEEK_API_KEY is not configured; skipping the live-model browser e2e lane. The build job remains the CI gate."
+          fi
+
       - uses: actions/checkout@v7
+        if: steps.key.outputs.available == 'true'
 
       # No explicit version (reads packageManager pnpm@9.15.0) — same reason
       # as the build job; we upgrade pnpm to ≥10 below for dsh's use.
       - uses: pnpm/action-setup@v6
+        if: steps.key.outputs.available == 'true'
 
       - uses: actions/setup-node@v7
+        if: steps.key.outputs.available == 'true'
         with:
           # Same floor as `engines.node`; dsh 0.3.0-rc.1 requires
           # ^24.22.3 || >=26.13.1 and jsdom 31 requires ^24.15.0.
@@ -102,9 +118,11 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
+        if: steps.key.outputs.available == 'true'
         run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build the plugin
+        if: steps.key.outputs.available == 'true'
         run: pnpm build
 
       # `dsh` manages a profile's plugins with the `pnpm` on PATH. The
@@ -118,6 +136,7 @@ jobs:
       # prepends PNPM_HOME (setup-pnpm's pnpm@9 bin) and can shadow npm's
       # global bin.
       - name: Upgrade pnpm for dsh
+        if: steps.key.outputs.available == 'true'
         run: |
           corepack enable
           corepack prepare pnpm@10 --activate
@@ -128,33 +147,15 @@ jobs:
       # to publish that day. Bump this together with `engines.node` and the
       # `@deepseek-ai/dsh-*` peer range in package.json.
       - name: Install dsh
+        if: steps.key.outputs.available == 'true'
         run: npm i -g @deepseek-ai/dsh@0.3.0-rc.1
 
       - name: Install Playwright browser
+        if: steps.key.outputs.available == 'true'
         run: pnpm exec playwright install --with-deps chromium
 
-      # Fail loudly when the key is missing instead of silently skipping: the
-      # e2e suite is `skipIf(!DEEPSEEK_API_KEY)`, and a silent skip would report
-      # "passed" while testing nothing. Guard here so a misconfigured secret
-      # cannot masquerade as a green run. Dependabot pull requests never see
-      # repository/environment secrets, so for those the guard only warns and
-      # the lane is skipped — failing there would paint every dependency PR red
-      # for a reason outside its control.
-      - name: Require DEEPSEEK_API_KEY
-        if: env.DEEPSEEK_API_KEY == '' && github.actor != 'dependabot[bot]'
-        env:
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-        run: |
-          echo "::error::DEEPSEEK_API_KEY secret is not set in the 'DEEPSEEK_API_KEY' GitHub Environment"
-          exit 1
-
-      - name: Note skipped e2e (dependabot has no secret access)
-        if: env.DEEPSEEK_API_KEY == '' && github.actor == 'dependabot[bot]'
-        run: |
-          echo "::warning::DEEPSEEK_API_KEY is unavailable to dependabot pull requests; the browser e2e lane is skipped for them."
-
       - name: Run browser e2e
-        if: env.DEEPSEEK_API_KEY != ''
+        if: steps.key.outputs.available == 'true'
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: pnpm test:e2e
@@ -162,7 +163,7 @@ jobs:
       # Upload failure evidence (screenshot + page-state JSON from saveFailureShot)
       # so a ghost-timeout failure can be diagnosed from the DOM, not guessed at.
       - name: Upload e2e failure artifacts
-        if: failure()
+        if: failure() && steps.key.outputs.available == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: e2e-failure
