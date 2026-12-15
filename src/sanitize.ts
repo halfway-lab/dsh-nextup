@@ -215,3 +215,30 @@ export function shouldFilterSuggestion(text: string): boolean {
   if (ASSISTANT_VOICE.test(value)) return true
   return false
 }
+
+/**
+ * Reject raw proactive (`P:`) candidate output that is not usable: meta-text
+ * ("no suggestion", "stay silent"), error echoes, wrapped meta, or evaluative
+ * filler. Unlike follow-up candidates this deliberately allows multi-sentence
+ * rationale, assistant-style phrasing, and longer text (the visible cap still
+ * applies later) so a concrete engineering step with a reason can pass.
+ * @param text - cleaned single-line proactive candidate text.
+ * @returns true when the candidate should be dropped silently.
+ */
+export function shouldFilterProactiveSuggestion(text: string): boolean {
+  const value = text.trim()
+  if (value === '') return true
+  const lower = value.toLowerCase()
+  if (lower === 'done'
+    || lower === 'nothing found'
+    || lower.startsWith('nothing to suggest')
+    || lower.startsWith('no suggestion')
+    || lower.startsWith('no follow-up')
+    || SILENCE_META.test(lower)) {
+    return true
+  }
+  if (WRAPPED_META.test(value)) return true
+  if (lower.startsWith('api error:') || lower.startsWith('error:')) return true
+  if (EVALUATIVE.test(value)) return true
+  return false
+}

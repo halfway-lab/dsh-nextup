@@ -313,6 +313,7 @@ describe('ui-nextup browser plugin', () => {
             model: { text: '', overridden: false, invalid: false },
             acceptKey: { text: '', overridden: false, invalid: false },
             maxCandidates: { text: '3', overridden: false, invalid: false },
+            mode: { text: 'followup', overridden: false, invalid: false },
             providerOptions: [],
             modelOptions: [],
             modelSelectable: false,
@@ -337,6 +338,7 @@ describe('ui-nextup browser plugin', () => {
     expect(html).toContain('nextup-settings-model')
     expect(html).toContain('nextup-settings-accept-key')
     expect(html).toContain('nextup-settings-candidates')
+    expect(html).toContain('nextup-settings-mode')
     expect(html).toContain('dsh-sug-footer')
     // The tab panel's list root is gone: the detail page is not a <li> list.
     expect(view.container.querySelector('li')).toBeNull()

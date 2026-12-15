@@ -23,6 +23,7 @@ export const NEXTUP_DOMAIN_NAME = 'nextup'
 const candidateSchema = z.object({
   text: z.string().min(1),
   truncated: z.boolean(),
+  kind: z.enum(['followup', 'proactive']).optional(),
 })
 
 /** Validates one stored suggestion record at the durable boundary. */
@@ -72,7 +73,11 @@ export function toStoredRecord(suggestion: NextUpSuggestion): NextUpStorageRecor
     version: 2,
     turn: suggestion.turn,
     baseSeq: suggestion.baseSeq,
-    suggestions: suggestion.suggestions.map(candidate => ({ text: candidate.text, truncated: candidate.truncated })),
+    suggestions: suggestion.suggestions.map(candidate => ({
+      text: candidate.text,
+      truncated: candidate.truncated,
+      ...(candidate.kind !== undefined ? { kind: candidate.kind } : {}),
+    })),
     acceptKey: suggestion.acceptKey,
     ...(suggestion.route !== undefined ? { route: suggestion.route } : {}),
   }
@@ -90,7 +95,11 @@ export function toSuggestion(record: unknown): NextUpSuggestion | undefined {
   return {
     turn: stored.turn,
     baseSeq: stored.baseSeq,
-    suggestions: stored.suggestions.map(candidate => ({ text: candidate.text, truncated: candidate.truncated })),
+    suggestions: stored.suggestions.map(candidate => ({
+      text: candidate.text,
+      truncated: candidate.truncated,
+      ...(candidate.kind !== undefined ? { kind: candidate.kind } : {}),
+    })),
     acceptKey: stored.acceptKey,
     ...(stored.route !== undefined ? { route: stored.route } : {}),
   }

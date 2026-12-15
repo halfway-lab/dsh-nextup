@@ -488,6 +488,33 @@ function CardBody(props: SettingsCardProps & { t: (key: NextUpSettingsLocaleKey)
             </select>
             <p className="dsh-sug-hint">{t('candidatesHint')}</p>
           </div>
+          <div className="dsh-sug-field">
+            <div className="dsh-sug-head">
+              <label className="dsh-sug-label" htmlFor="nextup-settings-mode">{t('mode')}</label>
+              {state.mode.overridden
+                ? (
+                  <span className="dsh-sug-badges">
+                    <span className="dsh-sug-badge">{t('overridden')}</span>
+                    <button type="button" className="dsh-sug-reset" disabled={!state.writable}
+                      onClick={() => { props.resetField('mode') }}>
+                      {t('reset')}
+                    </button>
+                  </span>
+                )
+                : null}
+            </div>
+            <select
+              id="nextup-settings-mode"
+              className="dsh-sug-input dsh-sug-select"
+              value={state.mode.text}
+              disabled={!state.writable}
+              onChange={(event) => { props.edit('mode', event.target.value) }}
+            >
+              <option value="followup">{t('modeFollowup')}</option>
+              <option value="mixed">{t('modeMixed')}</option>
+            </select>
+            <p className="dsh-sug-hint">{t('modeHint')}</p>
+          </div>
           <div className="dsh-sug-footer">
             {state.dirty ? <span className="dsh-sug-pending">{t('unsaved')}</span> : null}
             {state.failed ? <p className="dsh-sug-failed" role="alert">{t('saveFailed')}</p> : null}

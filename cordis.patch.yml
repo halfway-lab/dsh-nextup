@@ -13,4 +13,5 @@
         maxTranscriptChars: 6000
         maxSuggestionChars: 240
         maxCandidates: 3
+        mode: followup
         acceptKey: Tab

@@ -34,7 +34,7 @@ describe('nextup settings schema', () => {
   it('marks the user-editable preferences volatile so the host describes the entry', () => {
     // Without this, the settings card is unreachable: the host omits an entry
     // with no volatile field from the describe answer the client reads.
-    expect(volatileFieldPaths(Config as never).sort()).toEqual(['acceptKey', 'maxCandidates', 'model', 'provider'])
+    expect(volatileFieldPaths(Config as never).sort()).toEqual(['acceptKey', 'maxCandidates', 'mode', 'model', 'provider'])
   })
 
   it('keeps the deployment bounds out of the generated settings form', () => {
@@ -92,6 +92,7 @@ async function loadComposition(): Promise<Context> {
     '    maxTranscriptChars: 500',
     '    maxSuggestionChars: 40',
     '    maxCandidates: 3',
+    '    mode: followup',
     '',
   ].join('\n'))
 
@@ -168,7 +169,7 @@ describe('nextup Loader composition', () => {
     expect(domain?.records.get('loader-suggest')).toMatchObject({
       version: 2,
       turn: 1,
-      suggestions: [{ text: 'Loader composed suggestion', truncated: false }],
+      suggestions: [{ text: 'Loader composed suggestion', truncated: false, kind: 'followup' }],
       acceptKey: 'Tab',
     })
   })

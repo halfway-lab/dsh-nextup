@@ -12,11 +12,29 @@
  */
 
 /** One next-step candidate: sanitized single-line text plus its truncation flag. */
+export type NextUpMode = 'followup' | 'mixed'
+
+/** What a candidate is for: the user's probable next prompt, or a proactive step. */
+export type NextUpCandidateKind = 'followup' | 'proactive'
+
 export interface NextUpCandidate {
   /** Sanitized, single-line candidate text (accepted into the composer). */
   readonly text: string
   /** Whether the candidate was truncated to `maxSuggestionChars`. */
   readonly truncated: boolean
+  /**
+   * Candidate kind. Optional so v0.1 records without it remain readable; an
+   * absent kind is treated as `followup`.
+   */
+  readonly kind?: NextUpCandidateKind
+}
+
+/** One candidate line parsed from the streaming preview (kind always present). */
+export interface NextUpPreviewCandidate {
+  /** Sanitized candidate text. */
+  readonly text: string
+  /** Candidate kind parsed from the model's line prefix. */
+  readonly kind: NextUpCandidateKind
 }
 
 /**
@@ -47,7 +65,7 @@ export interface NextUpPreview {
   /** Seq of the last model-visible message the transcript was built from. */
   readonly baseSeq: number
   /** Candidate lines parsed so far (completed lines plus the in-flight tail). */
-  readonly suggestions: readonly string[]
+  readonly suggestions: readonly NextUpPreviewCandidate[]
   /** Exact auxiliary LLM route. */
   readonly route?: { readonly provider: string; readonly model: string }
   /** Shortcut that will accept the final suggestion (same as `acceptKey`). */

@@ -44,7 +44,7 @@ import type { NextUpStorageRecord } from './domain.ts'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE } from './transcript.ts'
 import { NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH } from './rpc-contract.ts'
 import type { NextUpGenerateStatus } from './rpc-contract.ts'
-import type { NextUpPreview, NextUpSuggestion, NextUpTranscriptState } from './types.ts'
+import type { NextUpMode, NextUpPreview, NextUpSuggestion, NextUpTranscriptState } from './types.ts'
 
 // The pure payload outlet (./types.ts, ONE home of the `nextUp`
 // projection-key declaration) re-exported onto the package root keeps the
@@ -125,6 +125,8 @@ export interface Config {
   readonly maxSuggestionChars: number
   /** How many next-step candidates one completed turn may yield (1-5, default 3). */
   readonly maxCandidates?: number
+  /** Suggestion strategy: 'followup' (v0.1 prediction, default) or 'mixed' (follow-up + proactive). */
+  readonly mode?: NextUpMode
   /** Optional explicit provider route; missing falls back to the session route. */
   readonly provider?: string
   /** Optional explicit model id; missing falls back to the session route. */
@@ -163,6 +165,7 @@ const ConfigSchema = z.object({
   maxTranscriptChars: z.number().step(1).min(1).required(),
   maxSuggestionChars: z.number().step(1).min(1).required(),
   maxCandidates: z.number().step(1).min(1).max(5).default(3).volatile(),
+  mode: z.union([z.const('followup'), z.const('mixed')]).default('followup').volatile(),
   provider: z.string().volatile(),
   model: z.string().volatile(),
   acceptKey: z.string().default('Tab').volatile(),

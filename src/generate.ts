@@ -19,8 +19,13 @@ import type { Session } from '@deepseek-ai/dsh-session'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
 import { deadline, MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import type { NextUpStorageRecord } from './domain.ts'
-import { cleanSuggestion, hasCJK, sanitizeSuggestion, shouldFilterSuggestion } from './sanitize.ts'
-import type { NextUpCandidate, NextUpToolActivityEntry, NextUpTranscriptState } from './types.ts'
+import {
+  cleanSuggestion, hasCJK, sanitizeSuggestion, shouldFilterProactiveSuggestion, shouldFilterSuggestion,
+} from './sanitize.ts'
+import type {
+  NextUpCandidate, NextUpCandidateKind, NextUpMode, NextUpPreviewCandidate, NextUpToolActivityEntry,
+  NextUpTranscriptState,
+} from './types.ts'
 import type { Config } from './index.ts'
 
 /** Capability-owned timeout reason code for auxiliary suggestion requests. */
@@ -63,6 +68,7 @@ const CONFIG_KEYS: ReadonlySet<string> = new Set([
   'maxTranscriptChars',
   'maxSuggestionChars',
   'maxCandidates',
+  'mode',
   'provider',
   'model',
   'acceptKey',
@@ -159,7 +165,11 @@ export function resolveNextUpConfig(config: Config): ResolvedNextUpConfig {
   if (!Number.isInteger(maxCandidates) || maxCandidates < 1 || maxCandidates > MAX_CANDIDATES) {
     throw new Error(`nextup: maxCandidates must be an integer between 1 and ${MAX_CANDIDATES}`)
   }
-  return deepFreeze(Object.assign({}, value, { maxCandidates }))
+  const mode = value.mode ?? 'followup'
+  if (mode !== 'followup' && mode !== 'mixed') {
+    throw new Error('nextup: mode must be "followup" or "mixed"')
+  }
+  return deepFreeze(Object.assign({}, value, { maxCandidates, mode }))
 }
 
 /**
@@ -171,7 +181,13 @@ export function resolveNextUpConfig(config: Config): ResolvedNextUpConfig {
  * @param language - reply language ("简体中文" for CJK conversations, else "English").
  * @param maxCandidates - how many next-prompt alternatives to request (1 = one line).
  */
-export function systemPrompt(maxSuggestionChars: number, language: string, maxCandidates = 1): string {
+export function systemPrompt(
+  maxSuggestionChars: number,
+  language: string,
+  maxCandidates = 1,
+  mode: NextUpMode = 'followup',
+): string {
+  if (mode === 'mixed') return mixedSystemPrompt(maxSuggestionChars, language, maxCandidates)
   if (language === '简体中文') return chineseSystemPrompt(maxSuggestionChars, maxCandidates)
   const multiple = maxCandidates > 1
   return [
@@ -280,6 +296,59 @@ function chineseSystemPrompt(maxSuggestionChars: number, maxCandidates: number):
     multiple
       ? `每条最多 ${maxSuggestionChars} 个可见字符。`
       : `最多 ${maxSuggestionChars} 个可见字符。`,
+  ].join('\n')
+}
+
+/**
+ * Mixed-mode instruction: ask for both follow-up candidates (F) and proactive
+ * engineering suggestions (P) in one call. Follow-up lines keep the focused
+ * user-voice contract; proactive lines may be 1-2 sentences and carry a reason,
+ * but must stay grounded in context.
+ */
+function mixedSystemPrompt(maxSuggestionChars: number, language: string, maxCandidates: number): string {
+  if (language === '简体中文') {
+    return [
+      '你是一个编程助手对话的下一步建议生成器。在助手最新回答之后，为用户提出有用的下一步。',
+      '',
+      '候选分两种：',
+      '- F（下一步追问）：用户很可能随即输入的一句话，用用户口吻，3-12 个词。',
+      '- P（主动改进）：能推进工作的具体工程动作，必须基于对话或工具活动中可见的文件、命令、行为或结果（例如：为明确需求补一个失败测试、检查回答遗漏的边界情况、用具体命令验证、堵住明显风险）。1-2 句话，必要时说明理由。',
+      '',
+      '规则：',
+      '- 每条 P 都要有对话或工具活动中的依据；不要编造文件名、API 或结果。',
+      '- 不要空泛建议（“多写测试”“提高质量”）或评价套话。',
+      '- P 是给开发者的行动（祈使句），不是问句，也不是助手的承诺。',
+      maxCandidates > 1
+        ? `- 两种情况都合理时，至少给一条 F 和一条 P；总共最多输出 ${maxCandidates} 条。`
+        : '- 只输出 1 条候选（F 或 P）；能明确猜到你下一句时优先 F。',
+      '',
+      '输出格式：每行一条，不要项目符号或编号。每行以 "F: " 或 "P: " 开头。先列 F（可能性从高到低），再列 P（价值从高到低）。',
+      '如果没有值得建议的下一步，什么都不输出；除候选行外不要解释。',
+      '',
+      '语言：简体中文',
+      `每条最多 ${maxSuggestionChars} 个可见字符。`,
+    ].join('\n')
+  }
+  return [
+    'You are a next-step suggestion generator for a coding-assistant chat. After the assistant\'s latest answer, propose useful next steps for the USER.',
+    '',
+    'Produce two kinds of candidates:',
+    '- F (follow-up): a message the USER would naturally type next, in their voice, 3-12 words.',
+    '- P (proactive): a concrete next engineering action that moves the work forward, grounded in files, commands, behavior, or facts visible in the conversation or tool activity (for example add a failing test for a stated requirement, check an edge case the answer skipped, verify with a specific command, or close an obvious risk). Use 1-2 short sentences and include the reason when useful.',
+    '',
+    'Rules:',
+    '- Ground every P in the conversation or tool activity; never invent file names, APIs, or results.',
+    '- Avoid generic advice ("write more tests", "improve quality") and evaluative filler.',
+    '- P is an action for the developer to take (imperative), not a question or a promise from the assistant.',
+    maxCandidates > 1
+      ? `- When both are plausible, include at least one F and at least one P, and output at most ${maxCandidates} lines total.`
+      : '- Output one candidate, F or P; prefer F when the user\'s next prompt is clear.',
+    '',
+    'Output format: one candidate per line, no bullets or numbering. Start every line with "F: " or "P: ". List F lines first (most likely first), then P lines (most valuable first).',
+    'If no useful next step is obvious, output nothing; do not add explanations outside the lines.',
+    '',
+    `Language: ${language}`,
+    `At most ${maxSuggestionChars} visible characters per line.`,
   ].join('\n')
 }
 
@@ -472,7 +541,7 @@ export interface NextUpPreviewDraft {
   /** Seq of the last model-visible message the transcript was built from. */
   readonly baseSeq: number
   /** Candidate lines parsed from the partial stream so far. */
-  readonly suggestions: readonly string[]
+  readonly suggestions: readonly NextUpPreviewCandidate[]
   /** Exact auxiliary LLM route. */
   readonly route: { readonly provider: string; readonly model: string }
 }
@@ -488,6 +557,21 @@ function candidateLines(raw: string): string[] {
     .filter(line => line.length > 0)
 }
 
+/** Optional `F:` / `P:` prefix used only in mixed mode. */
+const MIXED_PREFIX = /^([FP])\s*[:：\-]\s*(.*)$/iu
+
+/** Extract the candidate kind prefix (mixed mode) and the remaining body. */
+function splitCandidateLine(line: string, mode: NextUpMode): {
+  readonly text: string
+  readonly kind: NextUpCandidateKind
+} {
+  if (mode !== 'mixed') return { text: line, kind: 'followup' }
+  const match = MIXED_PREFIX.exec(line)
+  if (match === null) return { text: line, kind: 'followup' }
+  const kind: NextUpCandidateKind = (match[1] ?? '').toUpperCase() === 'P' ? 'proactive' : 'followup'
+  return { text: (match[2] ?? '').trim(), kind }
+}
+
 /**
  * Parse the partial stream into preview candidates. Preview lines are cleaned
  * and capped exactly like final candidates, but the semantic filter is left to
@@ -497,16 +581,22 @@ function candidateLines(raw: string): string[] {
  * @param maxChars - visible-character cap per candidate.
  * @returns ordered, de-duplicated candidate strings.
  */
-export function previewCandidates(raw: string, maxCandidates: number, maxChars: number): string[] {
-  const out: string[] = []
+export function previewCandidates(
+  raw: string,
+  maxCandidates: number,
+  maxChars: number,
+  mode: NextUpMode = 'followup',
+): NextUpPreviewCandidate[] {
+  const out: NextUpPreviewCandidate[] = []
   const seen = new Set<string>()
   for (const line of candidateLines(raw)) {
-    const { text } = sanitizeSuggestion(line, maxChars)
+    const { text: body, kind } = splitCandidateLine(line, mode)
+    const { text } = sanitizeSuggestion(body, maxChars)
     if (text.trim() === '') continue
     const key = text.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
-    out.push(text)
+    out.push({ text, kind })
     if (out.length >= maxCandidates) break
   }
   return out
@@ -521,18 +611,25 @@ export function previewCandidates(raw: string, maxCandidates: number, maxChars: 
  * @param maxChars - visible-character cap per candidate.
  * @returns ordered, de-duplicated candidates.
  */
-export function finalCandidates(raw: string, maxCandidates: number, maxChars: number): NextUpCandidate[] {
+export function finalCandidates(
+  raw: string,
+  maxCandidates: number,
+  maxChars: number,
+  mode: NextUpMode = 'followup',
+): NextUpCandidate[] {
   const out: NextUpCandidate[] = []
   const seen = new Set<string>()
   for (const line of candidateLines(raw)) {
-    const cleaned = cleanSuggestion(line)
-    if (cleaned.length === 0 || shouldFilterSuggestion(cleaned)) continue
+    const { text: body, kind } = splitCandidateLine(line, mode)
+    const cleaned = cleanSuggestion(body)
+    if (cleaned.length === 0) continue
+    if (kind === 'followup' ? shouldFilterSuggestion(cleaned) : shouldFilterProactiveSuggestion(cleaned)) continue
     const { text, truncated } = sanitizeSuggestion(cleaned, maxChars)
     if (text.trim() === '') continue
     const key = text.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
-    out.push({ text, truncated })
+    out.push({ text, truncated, kind })
     if (out.length >= maxCandidates) break
   }
   return out
@@ -570,11 +667,12 @@ export async function generateSuggestion(
   }
   const route = routeOf(ctx, session, config)
   const maxCandidates = config.maxCandidates ?? DEFAULT_CANDIDATES
+  const mode = config.mode ?? 'followup'
   const language = suggestionLanguage(
     transcript.pairs,
     transcriptState.entries.map(entry => ({ role: entry.role, text: entry.text })),
   )
-  const system = systemPrompt(config.maxSuggestionChars, language, maxCandidates)
+  const system = systemPrompt(config.maxSuggestionChars, language, maxCandidates, mode)
   const framed = frameTranscript(transcript.pairs, transcript.toolActivity)
   const inputBytes = Buffer.byteLength(framed, 'utf8')
   if (inputBytes > config.maxInputBytes) {
@@ -606,7 +704,7 @@ export async function generateSuggestion(
   let lastPreviewKey = ''
   const emitPreview = (raw: string): void => {
     if (onPreview === undefined) return
-    const suggestions = previewCandidates(raw, maxCandidates, config.maxSuggestionChars)
+    const suggestions = previewCandidates(raw, maxCandidates, config.maxSuggestionChars, mode)
     if (suggestions.length === 0) return
     const key = suggestions.join('\n')
     if (key === lastPreviewKey) return
@@ -663,7 +761,7 @@ export async function generateSuggestion(
   // multiple text blocks with a space); fall back to the assembled blocks if a
   // provider emitted no text deltas.
   const rawText = streamedText.trim().length > 0 ? streamedText : assembledText
-  const suggestions = finalCandidates(rawText, maxCandidates, config.maxSuggestionChars)
+  const suggestions = finalCandidates(rawText, maxCandidates, config.maxSuggestionChars, mode)
   if (suggestions.length === 0) {
     // An empty or semantically rejectable reply is a normal "no suggestion"
     // (the prompt tells the model to stay silent when the next step is not

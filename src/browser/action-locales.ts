@@ -1,6 +1,6 @@
 /** Touch and keyboard-accessible composer actions for NextUp. */
 export const ACTIONS_NS = 'nextup.actions'
-export type SuggestionActionKey = 'accept' | 'acceptHint' | 'generate' | 'generateHint' | 'generating' | 'empty' | 'busy' | 'noContext' | 'error' | 'previous' | 'previousHint' | 'next' | 'nextHint'
+export type SuggestionActionKey = 'accept' | 'acceptHint' | 'generate' | 'generateHint' | 'generating' | 'empty' | 'busy' | 'noContext' | 'error' | 'previous' | 'previousHint' | 'next' | 'nextHint' | 'kindFollowup' | 'kindProactive'
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
     'nextup.actions': SuggestionActionKey
@@ -20,6 +20,8 @@ export const actionEn: Record<SuggestionActionKey, string> = {
   previousHint: 'Show the previous suggestion candidate (Alt+↑)',
   next: 'Next suggestion',
   nextHint: 'Show the next suggestion candidate (Alt+↓)',
+  kindFollowup: 'Next step',
+  kindProactive: 'Improvement',
 }
 export const actionZh: Record<SuggestionActionKey, string> = {
   accept: '采纳',
@@ -35,4 +37,6 @@ export const actionZh: Record<SuggestionActionKey, string> = {
   previousHint: '显示上一条候选建议（Alt+↑）',
   next: '下一条建议',
   nextHint: '显示下一条候选建议（Alt+↓）',
+  kindFollowup: '下一步',
+  kindProactive: '改进建议',
 }
