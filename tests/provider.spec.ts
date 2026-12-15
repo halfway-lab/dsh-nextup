@@ -312,6 +312,7 @@ describe('resolveNextUpConfig', () => {
     expect(() => resolveNextUpConfig({ ...CONFIG, maxCandidates: 0 })).toThrow(/maxCandidates/)
     expect(() => resolveNextUpConfig({ ...CONFIG, maxCandidates: 6 })).toThrow(/maxCandidates/)
     expect(() => resolveNextUpConfig({ ...CONFIG, maxCandidates: 1.5 })).toThrow(/maxCandidates/)
+    expect(() => resolveNextUpConfig({ ...CONFIG, mode: 'proactive' as never })).toThrow(/mode must be/)
     expect(() => resolveNextUpConfig({ ...CONFIG, provider: '' })).toThrow(/provider override/)
     expect(() => resolveNextUpConfig({ ...CONFIG, provider: '', model: 'm' })).toThrow(/provider override/)
     expect(() => resolveNextUpConfig({ ...CONFIG, model: '' })).toThrow(/model override/)
@@ -319,6 +320,8 @@ describe('resolveNextUpConfig', () => {
     expect(() => resolveNextUpConfig({ ...CONFIG, acceptKey: '' })).toThrow(/acceptKey/)
     expect(() => resolveNextUpConfig({ ...CONFIG, acceptKey: 3 as never })).toThrow(/acceptKey/)
     expect(resolveNextUpConfig(CONFIG).acceptKey).toBeUndefined()
+    expect(resolveNextUpConfig(CONFIG).mode).toBe('followup')
+    expect(resolveNextUpConfig({ ...CONFIG, mode: 'mixed' }).mode).toBe('mixed')
     expect(resolveNextUpConfig({ ...CONFIG, acceptKey: 'Alt+Slash' }).acceptKey).toBe('Alt+Slash')
   })
 
@@ -686,7 +689,7 @@ describe('nextup plugin generation', () => {
       version: 2,
       turn: 1,
       baseSeq: expect.any(Number),
-      suggestions: [{ text: '继续修复登录页', truncated: false }],
+      suggestions: [{ text: '继续修复登录页', truncated: false, kind: 'followup' }],
       route: { provider: 'main', model: 'main-model' },
       acceptKey: 'Tab',
     })
@@ -706,7 +709,7 @@ describe('nextup plugin generation', () => {
     expect(await routes.request('route-read')).toEqual({
       turn: 1,
       baseSeq: expect.any(Number),
-      suggestions: [{ text: '继续修复登录页', truncated: false }],
+      suggestions: [{ text: '继续修复登录页', truncated: false, kind: 'followup' }],
       route: { provider: 'main', model: 'main-model' },
       acceptKey: 'Tab',
     })
@@ -1477,7 +1480,10 @@ class StreamingPreviewAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
   private readonly gate: Promise<void>
   private readonly releaseGate: () => void
-  constructor() {
+  constructor(
+    private readonly first = 'run the tests\n',
+    private readonly second = 'commit the fix\n',
+  ) {
     super()
     let release: () => void = () => {}
     this.gate = new Promise<void>((resolve) => { release = resolve })
@@ -1486,9 +1492,9 @@ class StreamingPreviewAdapter extends LlmAdapter {
   release(): void { this.releaseGate() }
   override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     this.requests.push(options)
-    yield { type: 'text-delta', index: 0, text: 'run the tests\n' }
+    yield { type: 'text-delta', index: 0, text: this.first }
     await this.gate
-    yield { type: 'text-delta', index: 0, text: 'commit the fix\n' }
+    yield { type: 'text-delta', index: 0, text: this.second }
     yield { type: 'finish', reason: { kind: 'stop' } }
   }
 }
@@ -1520,8 +1526,8 @@ describe('NextUp v0.1 multi-candidate and tool context', () => {
     await settle()
     expect(adapter.requests[0]?.system).toContain('up to 2 suggestions, one per line')
     expect(storedRecord(domain, 'multi-candidate')?.suggestions).toEqual([
-      { text: 'run the tests', truncated: false },
-      { text: 'commit the fix', truncated: false },
+      { text: 'run the tests', truncated: false, kind: 'followup' },
+      { text: 'commit the fix', truncated: false, kind: 'followup' },
     ])
   })
 
@@ -1538,7 +1544,7 @@ describe('NextUp v0.1 multi-candidate and tool context', () => {
     expect(live.generating).toBe(true)
     expect(live.preview).toMatchObject({
       turn: 1,
-      suggestions: ['run the tests'],
+      suggestions: [{ text: 'run the tests', kind: 'followup' }],
       acceptKey: 'Tab',
     })
 
@@ -1585,5 +1591,58 @@ describe('NextUp v0.1 multi-candidate and tool context', () => {
     expect(framed).not.toContain('SUPER-SECRET-ARG')
     expect(framed).not.toContain('SUPER-SECRET-OUTPUT')
     expect(storedRecord(domain, 'tool-context')?.suggestions[0]?.text).toBe('run the tests')
+  })
+})
+
+describe('NextUp v0.2 mixed mode', () => {
+  it('uses the mixed prompt, stores typed candidates, and emits typed previews', async () => {
+    const { ctx, domain, routes } = await bench({
+      ...CONFIG, mode: 'mixed', maxCandidates: 3, maxOutputTokens: 200, maxSuggestionChars: 200,
+    })
+    const adapter = new StreamingPreviewAdapter(
+      'F: run the tests\n',
+      'P: Add a failing test for the empty-token branch, then rerun the suite.\n',
+    )
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('mixed-mode'))
+    appendTurn(session, 1, 'fix the bug', 'fixed')
+
+    await settle()
+    expect(adapter.requests[0]?.system).toContain('F (follow-up)')
+    expect(adapter.requests[0]?.system).toContain('P (proactive)')
+    const live = await readRoute(routes, 'mixed-mode')
+    expect(live.preview).toMatchObject({
+      turn: 1,
+      suggestions: [{ text: 'run the tests', kind: 'followup' }],
+    })
+
+    adapter.release()
+    await settle()
+    expect(storedRecord(domain, 'mixed-mode')?.suggestions).toEqual([
+      { text: 'run the tests', truncated: false, kind: 'followup' },
+      {
+        text: 'Add a failing test for the empty-token branch, then rerun the suite.',
+        truncated: false,
+        kind: 'proactive',
+      },
+    ])
+    const done = await readRoute(routes, 'mixed-mode')
+    expect(done.suggestion?.suggestions.map(candidate => candidate.kind)).toEqual(['followup', 'proactive'])
+  })
+
+  it('keeps the follow-up-only contract when mode is absent (rollback default)', async () => {
+    const { ctx, domain } = await bench({ ...CONFIG, maxCandidates: 2 })
+    const adapter = new ImmediateAdapter('F: run the tests\nP: add a test')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('followup-rollback'))
+    appendTurn(session, 1, 'fix the bug', 'fixed')
+
+    await settle()
+    expect(adapter.requests[0]?.system).toContain('ONLY purpose is to predict')
+    expect(adapter.requests[0]?.system).not.toContain('P (proactive)')
+    // Without mixed mode the prefixes are ordinary follow-up text, not kinds.
+    const stored = storedRecord(domain, 'followup-rollback')
+    expect(stored?.suggestions[0]?.kind).toBe('followup')
+    expect(stored?.suggestions[0]?.text).toContain('F: run the tests')
   })
 })

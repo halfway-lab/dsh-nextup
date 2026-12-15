@@ -14,6 +14,7 @@
 
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ConfigForm, ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { NextUpMode } from '../types.ts'
 
 /**
  * Settings namespace of the nextup host plugin. In `dsh >= 0.2.0` a
@@ -25,7 +26,7 @@ import type { ConfigForm, ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-
 export const NEXTUP_NS = 'nextup'
 
 /** The nextup section's editable fields (route pair, candidate count, accept shortcut). */
-export type NextUpEditField = 'provider' | 'model' | 'acceptKey' | 'maxCandidates'
+export type NextUpEditField = 'provider' | 'model' | 'acceptKey' | 'maxCandidates' | 'mode'
 
 /** Route fields the card edits — the nextup section's optional pair. */
 export interface NextUpSettings {
@@ -37,6 +38,8 @@ export interface NextUpSettings {
   acceptKey?: string
   /** How many candidates one completed turn may offer (1-5, default 3). */
   maxCandidates?: number
+  /** Suggestion strategy: followup (default) or mixed (follow-up + proactive). */
+  mode?: NextUpMode
 }
 
 /** The `llm-pi-ai` section, narrowed to the route dropdown catalog. */
@@ -95,6 +98,8 @@ export interface NextUpCardState {
   acceptKey: RouteFieldState
   /** The candidate-count field. */
   maxCandidates: RouteFieldState
+  /** The suggestion-mode field. */
+  mode: RouteFieldState
   /** Provider names from the pi-ai catalog plus the built-in DeepSeek route. */
   providerOptions: RouteOption[]
   /** Model ids of the effective provider, plus the current value when absent. */
@@ -213,6 +218,7 @@ export class NextUpCardController {
       model,
       acceptKey: this.field('acceptKey', section.acceptKey),
       maxCandidates: this.field('maxCandidates', section.maxCandidates === undefined ? 3 : section.maxCandidates),
+      mode: this.field('mode', section.mode === undefined ? 'followup' : section.mode),
       providerOptions,
       // Keep the current value selectable even when the catalog dropped it.
       modelOptions: catalogModels.length > 0 && model.text !== '' && !catalogModels.some(o => o.value === model.text)
@@ -355,6 +361,7 @@ export class NextUpCardController {
         if (!Number.isInteger(count) || count < 1 || count > 5) return []
         return [{ field, run: () => this.form.set(field, count) }]
       }
+      if (field === 'mode' && value !== 'followup' && value !== 'mixed') return []
       return [{ field, run: () => this.form.set(field, value) }]
     })
     // An edit that resolves to no write (an empty draft, or a clear of a field

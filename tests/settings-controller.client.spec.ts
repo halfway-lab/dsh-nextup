@@ -89,14 +89,14 @@ function makeScope<T>(init: {
 
 /** Build a controller over scriptable scopes and the raw suggest scope user layer. */
 function buildController(over: {
-  value?: { provider?: string; model?: string; acceptKey?: string; maxCandidates?: number }
-  base?: { provider?: string; model?: string; acceptKey?: string; maxCandidates?: number }
-  user?: { provider?: string; model?: string; acceptKey?: string; maxCandidates?: number }
+  value?: { provider?: string; model?: string; acceptKey?: string; maxCandidates?: number; mode?: string }
+  base?: { provider?: string; model?: string; acceptKey?: string; maxCandidates?: number; mode?: string }
+  user?: { provider?: string; model?: string; acceptKey?: string; maxCandidates?: number; mode?: string }
   providers?: Record<string, { models?: Array<{ id: string }> }>
   deepseekModels?: Array<{ id: string }>
   catalogStatus?: ConfigFormSnapshot<{ providers?: Record<string, { models?: Array<{ id: string }> }> }>['status']
 } = {}) {
-  const scope = makeScope<{ provider?: string; model?: string; acceptKey?: string; maxCandidates?: number }>({
+  const scope = makeScope<{ provider?: string; model?: string; acceptKey?: string; maxCandidates?: number; mode?: string }>({
     value: over.value,
     base: over.base,
     user: over.user,
@@ -313,5 +313,18 @@ describe('NextUpCardController provider options', () => {
     const built = buildController({ value: { provider: 'custom-route' }, providers: {} })
     const state = built.controller.inject().hooks.nextUpCard.getSnapshot()
     expect(state.providerOptions[0]).toEqual({ value: 'custom-route', label: 'custom-route' })
+  })
+})
+
+describe('NextUpCardController suggestion mode', () => {
+  it('defaults to followup and saves a mixed-mode selection', async () => {
+    const built = buildController({ value: {} })
+    expect(built.controller.inject().hooks.nextUpCard.getSnapshot().mode.text).toBe('followup')
+    built.controller.actions().edit('mode', 'mixed')
+    built.controller.actions().save()
+    const state = await settledState(built)
+    expect(state.dirty).toBe(false)
+    expect(state.mode.text).toBe('mixed')
+    expect((built.scope.getSnapshot().value as { mode?: string } | undefined)?.mode).toBe('mixed')
   })
 })

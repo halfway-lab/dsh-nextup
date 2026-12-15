@@ -435,7 +435,10 @@ describe('GhostSuggestion bridge', () => {
     const preview = {
       turn: 10,
       baseSeq: 50,
-      suggestions: ['流式一', '流式二'],
+      suggestions: [
+        { text: '流式一', kind: 'followup' },
+        { text: '流式二', kind: 'proactive' },
+      ],
       acceptKey: 'Tab',
     }
     const { setDraft, props } = kit({ preview, sessionId: 's-stream' })

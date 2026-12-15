@@ -80,6 +80,7 @@ function isCandidate(value: unknown): value is NextUpCandidate {
   const record = value as Record<string, unknown>
   return typeof record.text === 'string' && record.text.trim() !== ''
     && typeof record.truncated === 'boolean'
+    && (record.kind === undefined || record.kind === 'followup' || record.kind === 'proactive')
 }
 
 /** Validate one stored suggestion payload before it can become editor text. */
@@ -100,7 +101,12 @@ function isPreview(value: unknown): value is NextUpPreview {
   const record = value as Record<string, unknown>
   return Array.isArray(record.suggestions)
     && record.suggestions.length > 0
-    && record.suggestions.every(item => typeof item === 'string' && item.trim() !== '')
+    && record.suggestions.every((item) => {
+      if (typeof item !== 'object' || item === null) return false
+      const candidate = item as Record<string, unknown>
+      return typeof candidate.text === 'string' && candidate.text.trim() !== ''
+        && (candidate.kind === 'followup' || candidate.kind === 'proactive')
+    })
     && Number.isSafeInteger(record.turn) && Number(record.turn) >= 0
     && Number.isSafeInteger(record.baseSeq) && Number(record.baseSeq) >= 0
     && (record.acceptKey === undefined || typeof record.acceptKey === 'string')
@@ -236,6 +242,7 @@ function sameSuggestion(left: NextUpSuggestion | null, right: NextUpSuggestion |
     && left.suggestions.every((candidate, index) => {
       const other = right.suggestions[index]
       return other !== undefined && candidate.text === other.text && candidate.truncated === other.truncated
+        && (candidate.kind ?? 'followup') === (other.kind ?? 'followup')
     })
 }
 
@@ -248,5 +255,8 @@ function samePreview(left: NextUpPreview | null, right: NextUpPreview | null): b
     && left.route?.provider === right.route?.provider
     && left.route?.model === right.route?.model
     && left.suggestions.length === right.suggestions.length
-    && left.suggestions.every((text, index) => text === right.suggestions[index])
+    && left.suggestions.every((candidate, index) => {
+      const other = right.suggestions[index]
+      return other !== undefined && candidate.text === other.text && candidate.kind === other.kind
+    })
 }

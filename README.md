@@ -19,6 +19,20 @@ After each completed agent turn, NextUp makes one bounded auxiliary model call a
 - **DSH 0.3.0-rc.2**: engines and peer ranges target `>=0.3.0-rc.2 <0.4.0-0`; dev/test dependencies are pinned to 0.3.0-rc.2; verified in unit tests and loaded in the Desktop profile.
 - **Display metadata**: package locale files (`locale/en.json`, `locale/zh.json`) and an original icon are exported for the DSH Plugins page.
 
+### v0.2 mixed mode (prototype)
+
+v0.1 only predicts the user's next message. v0.2 adds an opt-in **mixed** strategy while keeping the v0.1 behavior as the default:
+
+- `mode: followup` (default) — identical prompt, parsing, filtering and UI to v0.1. Switch back to this value to roll back.
+- `mode: mixed` — one call returns up to `maxCandidates` typed lines:
+  - `F:` **follow-up**: the v0.1 candidate (short, user-voiced, conservatively filtered).
+  - `P:` **proactive**: a concrete next engineering step grounded in the conversation or tool activity; may be 1–2 sentences with a reason and uses a relaxed filter.
+- Candidates now carry `kind: 'followup' | 'proactive'` (old records without `kind` remain readable as `followup`); streaming previews are typed too.
+- The composer toolbar shows a kind badge when a mixed list contains proactive candidates: **Next step** / **Improvement** (中文：**下一步** / **改进建议**). Accepting still only fills the editable draft.
+- The plugin card (and `cordis.patch.yml`) exposes **Suggestion mode** to switch between follow-up-only and mixed.
+
+Design notes and limitations: [docs/v0.2-mixed-mode.md](docs/v0.2-mixed-mode.md).
+
 ### Install
 
 Local checkout (linked bundle; verified in the Desktop profile through the DSH plugin manager):
@@ -42,6 +56,7 @@ Or from the DSH Desktop UI: **Plugins → Add plugin**, then point at the packag
 | Field | Default | Meaning |
 | --- | ---: | --- |
 | `maxCandidates` | 3 | Ordered candidates requested per completed turn (1–5; 1 restores single-line behaviour). |
+| `mode` | `followup` | `followup` keeps the v0.1 predictor; `mixed` adds grounded proactive candidates with F/P prefixes. |
 | `maxRecentTurns` | 1 | Completed turns included in the transcript window (fold retains up to 4). |
 | `maxTranscriptChars` | 6000 | Character budget for the retained transcript pairs. |
 | `maxInputBytes` | 20000 | UTF-8 byte cap for the framed prompt before the call is refused. |
@@ -76,6 +91,20 @@ Tool-activity summaries are included automatically (up to the 24 most recent cal
 - **候选数可配置**：插件页卡片可设 1–5（默认 3），为可实时生效的 volatile 配置项。
 - **DSH 0.3.0-rc.2**：`engines.dsh` 与 peer 范围改为 `>=0.3.0-rc.2 <0.4.0-0`；开发/测试依赖升级至 0.3.0-rc.2；单元测试通过，并在 Desktop profile 中加载为 active。
 - **展示元数据**：导出 `locale/en.json`、`locale/zh.json` 与原创图标，供 DSH 插件页使用。
+
+### v0.2 混合模式（原型）
+
+v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认仍保持 v0.1 行为：
+
+- `mode: followup`（默认）——提示词、解析、过滤和 UI 与 v0.1 完全一致；改回该值即可回退。
+- `mode: mixed`——一次调用返回最多 `maxCandidates` 条带类型的候选：
+  - `F:` **下一步追问**：v0.1 候选（短句、用户口吻、保守过滤）。
+  - `P:` **主动改进**：基于对话或工具活动的具体工程下一步；可为 1–2 句并带理由，使用放宽的过滤规则。
+- 候选新增可选 `kind: 'followup' | 'proactive'`（旧记录缺省按 `followup` 读取）；流式预览同样带类型。
+- 当候选列表包含主动改进时，输入框工具栏显示类型标签 **Next step** / **Improvement**（中文 **下一步** / **改进建议**）；采纳仍只填入可编辑草稿。
+- 插件卡片（及 `cordis.patch.yml`）提供 **建议模式 / Suggestion mode** 在「仅下一步」与「混合」之间切换。
+
+设计说明与限制：[docs/v0.2-mixed-mode.md](docs/v0.2-mixed-mode.md)。
 
 ### 安装
 

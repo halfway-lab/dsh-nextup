@@ -1,7 +1,7 @@
 {
   "name": "dsh-nextup",
-  "description": "NextUp — multi-candidate next-step suggestions for DeepSeek Harness: after each completed turn, one bounded streaming LLM call predicts up to three follow-up prompts (with tool-activity context) and shows them as ghost text in the composer. Accept with Tab, cycle candidates with Alt+↑/↓, never auto-send. 会话日志零写入。",
-  "version": "0.1.0",
+  "description": "NextUp — multi-candidate next-step suggestions for DeepSeek Harness: after each completed turn, one bounded streaming LLM call predicts up to three follow-up prompts (with tool-activity context); optional mixed mode adds grounded proactive improvement suggestions. Shown as ghost text in the composer; accept with Tab, cycle with Alt+↑/↓, never auto-send. 会话日志零写入。",
+  "version": "0.2.0",
   "type": "module",
   "packageManager": "pnpm@10.30.2",
   "engines": {

@@ -7,7 +7,7 @@ NextUp is a fork of studyzy/dsh-suggest-prompt (MIT) targeting DSH 0.3.0-rc.2. I
 ```sh
 pnpm install --ignore-scripts
 pnpm typecheck
-pnpm test            # 252 unit tests (vitest)
+pnpm test            # 260 unit tests (vitest)
 pnpm build           # rm -rf lib, tsc -b + tsdown -> lib/index.js, lib/client.js
 pnpm verify:client   # executes built client bundle against the platform module contract
 pnpm check           # typecheck + test + build + verify:client
@@ -23,4 +23,9 @@ pnpm check           # typecheck + test + build + verify:client
 - Versions: peer/dev dependencies pinned to 0.3.0-rc.2; `zod` must stay 4.6.6 to match the harness; keep handler packages in peerDependencies (never dependencies).
 - `plugin_manager install_bundle` installed the local directory into the desktop profile as a linked bundle (`dsh-nextup` row active).
 - Registration: the client registers the package-page config (`plugins.bundle.config`, keyed by `dsh-nextup`) and the 0.3 `settings.section` (id `nextup`), sharing one face; it deliberately does NOT register `plugins.item`, which is reserved for official settings pages.
-- Tests: 14 files / 252 tests. E2E files under `tests/e2e` require a live model key and were not run here.
+- Tests: 14 files / 260 tests. E2E files under `tests/e2e` require a live model key and were not run here.
+## v0.2 mixed-mode prototype
+
+- `Config.mode` (`followup` default | `mixed`) is validated in `resolveNextUpConfig`, is a volatile field (schema uses `z.union([z.const('followup'), z.const('mixed')])`), and defaults to `followup` in `cordis.patch.yml` so v0.1 behavior rolls back by config.
+- Candidate type `NextUpCandidate.kind?: 'followup' | 'proactive'` (optional for v0.1 records); preview suggestions are `{ text, kind }` objects. Mixed prompt asks for `F:` / `P:` line prefixes; `splitCandidateLine` strips them only in mixed mode. Follow-up filtering stays `shouldFilterSuggestion`; proactive uses `shouldFilterProactiveSuggestion`.
+- Toolbar shows a localized kind badge (`下一步` / `改进建议`) only when at least one candidate is proactive; `GhostSuggestion` exposes `data-nextup-kind`. Settings card adds the suggestion-mode select. Design notes: `docs/v0.2-mixed-mode.md`.

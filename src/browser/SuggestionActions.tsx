@@ -6,6 +6,7 @@ import type {} from './action-locales.ts'
 import type { SuggestionActionKey } from './action-locales.ts'
 import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
 import { requestSuggestion, useSuggestionSource } from './suggestion-source.ts'
+import type { NextUpCandidateKind } from '../types.ts'
 
 export type SuggestionActionsProps = PropsRuntime<'conversation.input.right'> & PropsLocale<'nextup.actions'>
 const CSS = `
@@ -30,6 +31,12 @@ const CSS = `
 .dsh-suggest-nav:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
 .dsh-suggest-nav:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
 .dsh-suggest-count { font-size: 11px; color: var(--dsw-alias-label-tertiary, inherit); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dsh-suggest-kind {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
+  border-radius: 999px; font-size: 11px; line-height: 1; white-space: nowrap;
+  color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-module-platform);
+}
+.dsh-suggest-kind-proactive { color: var(--dsw-alias-state-business-primary); }
 .dsh-suggest-feedback {
   position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 3;
   width: max-content; max-width: min(260px, calc(100vw - 48px));
@@ -50,12 +57,17 @@ export function SuggestionActions({ sessionId, useSession, useInput, inputAction
   const phase = useInput(state => state.phase)
   const { suggestion, preview, generating, refresh } = useSuggestionSource(sessionId)
   const streaming = preview !== null && preview.suggestions.length > 0
-  const candidates = streaming
-    ? preview.suggestions
-    : suggestion === null ? [] : suggestion.suggestions.map(candidate => candidate.text)
+  const candidates: readonly { readonly text: string; readonly kind: NextUpCandidateKind }[] = streaming
+    ? preview.suggestions.map(candidate => ({ text: candidate.text, kind: candidate.kind }))
+    : suggestion === null ? [] : suggestion.suggestions.map(candidate => ({
+      text: candidate.text,
+      kind: candidate.kind ?? 'followup',
+    }))
   const acceptKey = (streaming ? preview.acceptKey : suggestion?.acceptKey) ?? 'Tab'
   const selectionKey = candidateSelectionKey(sessionId, streaming ? preview.turn : suggestion?.turn)
   const { index, select } = useCandidateSelection(selectionKey, candidates.length)
+  const selectedKind = candidates[index]?.kind ?? 'followup'
+  const showKind = candidates.some(candidate => candidate.kind === 'proactive')
   const request = useRef<AbortController | null>(null)
   const accepted = useRef(false)
   const root = useRef<HTMLSpanElement | null>(null)
@@ -126,7 +138,7 @@ export function SuggestionActions({ sessionId, useSession, useInput, inputAction
     const chosen = candidates[index]
     if (chosen === undefined) return
     accepted.current = true
-    inputActions.setDraft(chosen)
+    inputActions.setDraft(chosen.text)
   }
 
   const generate = async (): Promise<void> => {
@@ -155,6 +167,11 @@ export function SuggestionActions({ sessionId, useSession, useInput, inputAction
   if (!editable) return null
   return <span ref={root} className="dsh-suggest-actions" data-nextup-actions="">
     <style>{CSS}</style>
+    {showKind
+      ? <span className={`dsh-suggest-kind dsh-suggest-kind-${selectedKind}`} data-nextup-kind={selectedKind}>
+        {t(selectedKind === 'proactive' ? 'kindProactive' : 'kindFollowup')}
+      </span>
+      : null}
     {waiting ? <span className="dsh-suggest-count">{t('generating')}</span> : null}
     {candidates.length > 1
       ? <>

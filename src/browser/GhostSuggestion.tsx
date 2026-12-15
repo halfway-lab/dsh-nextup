@@ -21,6 +21,7 @@ import {
   useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties,
 } from 'react'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { NextUpCandidateKind } from '../types.ts'
 import { parseAcceptKey } from './accept-key.ts'
 import type { AcceptKeyMatcher } from './accept-key.ts'
 import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
@@ -128,9 +129,12 @@ export function GhostSuggestion({
   // lines arrive. Once the final record lands the preview clears and the
   // stored candidate list takes over.
   const streaming = preview !== null && preview.suggestions.length > 0
-  const candidates = streaming
-    ? preview.suggestions
-    : suggestion === null ? [] : suggestion.suggestions.map(candidate => candidate.text)
+  const candidates: readonly { readonly text: string; readonly kind: NextUpCandidateKind }[] = streaming
+    ? preview.suggestions.map(candidate => ({ text: candidate.text, kind: candidate.kind }))
+    : suggestion === null ? [] : suggestion.suggestions.map(candidate => ({
+      text: candidate.text,
+      kind: candidate.kind ?? 'followup',
+    }))
   const turn = streaming ? preview.turn : suggestion?.turn
   const acceptKey = (streaming ? preview.acceptKey : suggestion?.acceptKey) ?? DEFAULT_ACCEPT_KEY
   const { index, select } = useCandidateSelection(candidateSelectionKey(sessionId, turn), candidates.length)
@@ -139,10 +143,13 @@ export function GhostSuggestion({
     && (phase === undefined || phase === 'plain')
     && draft.trim() === ''
     && candidates.length > 0
-  const display = visible ? candidates[index] : undefined
+  const display = visible ? candidates[index]?.text : undefined
+  const displayKind = visible ? candidates[index]?.kind : undefined
   // Accepting is only allowed once the final record exists: a streaming
   // preview may still be a partial sentence, so Tab waits for completion.
-  const acceptText = visible && !streaming && !generating && suggestion !== null ? candidates[index] : undefined
+  const acceptText = visible && !streaming && !generating && suggestion !== null
+    ? candidates[index]?.text
+    : undefined
   const ghostRef = useRef<HTMLDivElement | null>(null)
 
   // A malformed configured shortcut degrades to the default Tab matcher
@@ -255,7 +262,7 @@ export function GhostSuggestion({
       width: `${ghostBox.width}px`,
     }
   return (
-    <div style={ROOT_STYLE} data-nextup-ghost="" data-nextup-streaming={streaming ? '' : undefined}>
+    <div style={ROOT_STYLE} data-nextup-ghost="" data-nextup-streaming={streaming ? '' : undefined} data-nextup-kind={displayKind}>
       <div ref={ghostRef} className="dsh-nextup-ghost" style={ghostStyle} aria-hidden>
         {display}
       </div>

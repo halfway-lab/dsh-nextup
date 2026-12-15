@@ -348,7 +348,9 @@ describe('Touch suggestion actions', () => {
   })
 
   it('shows a streaming preview as generating and does not offer acceptance until complete', async () => {
-    const k = kit(null, { turn: 2, baseSeq: 6, suggestions: ['流式建议'], acceptKey: 'Tab' })
+    const k = kit(null, {
+      turn: 2, baseSeq: 6, suggestions: [{ text: '流式建议', kind: 'followup' }], acceptKey: 'Tab',
+    })
     const view = render(<><GhostSuggestion {...k.props} /><SuggestionActions {...k.props} /></>)
     await waitFor(() => { expect(document.querySelector('.dsh-nextup-ghost')?.textContent).toBe('流式建议') })
     expect(view.getByText('生成中…')).toBeTruthy()
@@ -356,6 +358,33 @@ describe('Touch suggestion actions', () => {
     expect(button.hasAttribute('disabled')).toBe(true)
     expect(view.queryByRole('button', { name: '采纳' })).toBeNull()
     expect(k.setDraft).not.toHaveBeenCalled()
+  })
+
+  it('labels mixed-mode candidates and accepts the selected proactive suggestion', async () => {
+    const mixed: NextUpSuggestion = {
+      ...SUGGESTION,
+      turn: 7,
+      suggestions: [
+        { text: '跑一下测试', truncated: false, kind: 'followup' },
+        { text: '先给失败分支补一个复现测试，再修实现。', truncated: false, kind: 'proactive' },
+      ],
+    }
+    const k = kit(mixed)
+    const view = render(<><GhostSuggestion {...k.props} /><SuggestionActions {...k.props} /></>)
+    await view.findByRole('button', { name: '采纳' })
+    expect(view.getByText('下一步')).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { name: '下一条建议' }))
+    await waitFor(() => { expect(view.getByText('改进建议')).toBeTruthy() })
+    expect(document.querySelector('.dsh-nextup-ghost')?.textContent).toBe('先给失败分支补一个复现测试，再修实现。')
+    fireEvent.click(view.getByRole('button', { name: '采纳' }))
+    expect(k.setDraft).toHaveBeenCalledExactlyOnceWith('先给失败分支补一个复现测试，再修实现。')
+  })
+
+  it('hides candidate-kind labels for follow-up-only suggestions', async () => {
+    const k = kit(SUGGESTION)
+    const view = await mount(k.props)
+    expect(view.queryByText('下一步')).toBeNull()
+    expect(view.container.querySelector('[data-nextup-kind]')).toBeNull()
   })
 })
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.0 (2026-12-15, mixed-mode prototype)
+
+- Added opt-in `mode: mixed` with typed `F:` (follow-up) and `P:` (proactive) candidates, grounded proactive prompt, relaxed proactive filter, typed streaming previews, and toolbar kind labels (`下一步` / `改进建议`).
+- Added the Suggestion mode setting; `mode: followup` remains the default and preserves v0.1 behavior for rollback. Old records without candidate `kind` remain readable.
+- Design notes in `docs/v0.2-mixed-mode.md`.
+
 ## v0.1.0 (2026-12-15)
 
 Forked from studyzy/dsh-suggest-prompt v1.4.0 (MIT). Highlights:

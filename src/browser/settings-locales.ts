@@ -17,6 +17,10 @@ export type NextUpSettingsLocaleKey =
   | 'recording'
   | 'candidates'
   | 'candidatesHint'
+  | 'mode'
+  | 'modeHint'
+  | 'modeFollowup'
+  | 'modeMixed'
   | 'pressKeys'
   | 'followRoute'
   | 'overridden'
@@ -48,6 +52,10 @@ export const en: Record<NextUpSettingsLocaleKey, string> = {
   recording: 'Recording… press Escape to cancel',
   candidates: 'Suggestions per turn',
   candidatesHint: 'How many next-step candidates one completed turn may offer (1–5, default 3).',
+  mode: 'Suggestion mode',
+  modeHint: 'Follow-up only predicts your next message. Mixed adds grounded proactive suggestions (labeled Improvement).',
+  modeFollowup: 'Follow-up only (default)',
+  modeMixed: 'Mixed: follow-up + proactive',
   pressKeys: 'Press keys…',
   followRoute: 'Follow session route',
   overridden: 'overridden',
@@ -74,6 +82,10 @@ export const zh: Record<NextUpSettingsLocaleKey, string> = {
   recording: '录制中…按 Esc 取消',
   candidates: '每轮候选数',
   candidatesHint: '每轮最多生成几条候选建议（1–5，默认 3；设为 1 即单条建议）。',
+  mode: '建议模式',
+  modeHint: '“仅下一步”只预测你的下一句话；“混合”会额外给出有依据的主动改进建议（带「改进建议」标签）。',
+  modeFollowup: '仅下一步（默认）',
+  modeMixed: '混合：下一步 + 主动改进',
   pressKeys: '请按键…',
   followRoute: '跟随会话路由',
   overridden: '已覆盖',
