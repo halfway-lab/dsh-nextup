@@ -237,6 +237,11 @@ describe('applyTranscriptProjection', () => {
       .toBe('export DB_PASSWORD=<secret-token>')
     expect(withholdOnUnclosedQuote('export DB_PASSWORD="closed secret"\necho ready', TOOL_DETAIL_WITHHELD))
       .toBe('export DB_PASSWORD=<secret-token>\necho ready')
+    const multilineEcho = 'echo "a\nb"'
+    expect(withholdOnUnclosedQuote(multilineEcho, TEXT_WITHHELD)).toBe(multilineEcho)
+    expect(withholdOnUnclosedQuote(multilineEcho, TOOL_DETAIL_WITHHELD)).toBe(multilineEcho)
+    expect(withholdOnUnclosedQuote('export DB_PASSWORD="a\nb"\necho "c\nd"', TEXT_WITHHELD))
+      .toBe('export DB_PASSWORD=<secret-token>\necho "c\nd"')
     expect(withholdOnUnclosedQuote('export DB_PASSWORD="open secret\necho ready', TEXT_WITHHELD))
       .toBe(TEXT_WITHHELD)
     expect(withholdOnUnclosedQuote("export API_TOKEN='open secret", TOOL_DETAIL_WITHHELD))
