@@ -42,6 +42,7 @@ const CONFIG = {
   maxTranscriptChars: 500,
   maxSuggestionChars: 40,
   maxCandidates: 3,
+  mode: 'followup',
 } as const
 
 /** Adapter that answers immediately with a fixed text and finish sequence. */
@@ -322,6 +323,8 @@ describe('resolveNextUpConfig', () => {
     expect(resolveNextUpConfig(CONFIG).acceptKey).toBeUndefined()
     expect(resolveNextUpConfig(CONFIG).mode).toBe('followup')
     expect(resolveNextUpConfig({ ...CONFIG, mode: 'mixed' }).mode).toBe('mixed')
+    const { mode: _omittedMode, ...withoutMode } = CONFIG
+    expect(resolveNextUpConfig(withoutMode).mode).toBe('mixed')
     expect(resolveNextUpConfig({ ...CONFIG, acceptKey: 'Alt+Slash' }).acceptKey).toBe('Alt+Slash')
   })
 
@@ -1601,15 +1604,15 @@ describe('NextUp v0.2 mixed mode', () => {
     })
     const adapter = new StreamingPreviewAdapter(
       'F: run the tests\n',
-      'P: Add a failing test for the empty-token branch, then rerun the suite.\n',
+      'A[security]: Add a failing test for the empty-token branch, then rerun the suite.\n',
     )
     ctx.llm.registerAdapter(['main'], adapter)
     const session = await createBenchSession(ctx, SessionId('mixed-mode'))
     appendTurn(session, 1, 'fix the bug', 'fixed')
 
     await settle()
-    expect(adapter.requests[0]?.system).toContain('F (follow-up)')
-    expect(adapter.requests[0]?.system).toContain('P (proactive)')
+    expect(adapter.requests[0]?.system).toContain('senior development advisor')
+    expect(adapter.requests[0]?.system).toContain('A[category]')
     const live = await readRoute(routes, 'mixed-mode')
     expect(live.preview).toMatchObject({
       turn: 1,
@@ -1624,13 +1627,14 @@ describe('NextUp v0.2 mixed mode', () => {
         text: 'Add a failing test for the empty-token branch, then rerun the suite.',
         truncated: false,
         kind: 'proactive',
+        category: 'security',
       },
     ])
     const done = await readRoute(routes, 'mixed-mode')
     expect(done.suggestion?.suggestions.map(candidate => candidate.kind)).toEqual(['followup', 'proactive'])
   })
 
-  it('keeps the follow-up-only contract when mode is absent (rollback default)', async () => {
+  it('keeps the follow-up-only contract when mode is explicitly followup (rollback)', async () => {
     const { ctx, domain } = await bench({ ...CONFIG, maxCandidates: 2 })
     const adapter = new ImmediateAdapter('F: run the tests\nP: add a test')
     ctx.llm.registerAdapter(['main'], adapter)
@@ -1644,5 +1648,44 @@ describe('NextUp v0.2 mixed mode', () => {
     const stored = storedRecord(domain, 'followup-rollback')
     expect(stored?.suggestions[0]?.kind).toBe('followup')
     expect(stored?.suggestions[0]?.text).toContain('F: run the tests')
+  })
+
+  it('includes bounded tool excerpts in mixed mode while redacting secrets', async () => {
+    const { ctx, domain } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
+    const adapter = new ImmediateAdapter('A[tests]: Add a regression test for the retry path.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('mixed-tool-details'))
+    session.append('turn/start', { turn: 1 })
+    session.append('user/message', userMessage('检查重试逻辑'), { surfaceOp: 'append' })
+    session.append('assistant/message', { turn: 1, step: 1, message: assistantMessage('已检查') }, { surfaceOp: 'append' })
+    session.append('tool/call', {
+      turn: 1, step: 1, callId: 'call-detail' as never, name: 'bash',
+      arguments: '{"command":"curl -H Authorization:Bearer\u0020sk-abcdefghijklmnopqrstuv","url":"https://example.test"}',
+    })
+    session.append('tool/result', {
+      turn: 1, step: 1,
+      message: createToolResultMessage({
+        callId: 'call-detail' as never,
+        content: [{ type: 'text', text: 'line one result sk-abcdefghijklmnopqrstuv done' }],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    session.append('request/header', { header: { config: { provider: 'main', model: 'main-model' } }, reason: 'initial' })
+    session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+
+    await settle()
+    const framed = adapter.requests[0]?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ')
+    expect(framed).toContain('[Tool Activity]')
+    expect(framed).toContain('- bash: ok')
+    expect(framed).toContain('input:')
+    expect(framed).toContain('result: line one result')
+    expect(framed).not.toContain('sk-abcdefghijklmnopqrstuv')
+    expect(framed).toContain('<secret-token>')
+    expect(storedRecord(domain, 'mixed-tool-details')?.suggestions[0]).toMatchObject({
+      kind: 'proactive', category: 'tests',
+    })
   })
 })

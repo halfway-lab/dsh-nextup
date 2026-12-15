@@ -24,6 +24,7 @@ const candidateSchema = z.object({
   text: z.string().min(1),
   truncated: z.boolean(),
   kind: z.enum(['followup', 'proactive']).optional(),
+  category: z.enum(['correctness', 'tests', 'performance', 'security', 'stability', 'content', 'ux', 'maintainability', 'general']).optional(),
 })
 
 /** Validates one stored suggestion record at the durable boundary. */
@@ -77,6 +78,7 @@ export function toStoredRecord(suggestion: NextUpSuggestion): NextUpStorageRecor
       text: candidate.text,
       truncated: candidate.truncated,
       ...(candidate.kind !== undefined ? { kind: candidate.kind } : {}),
+      ...(candidate.category !== undefined ? { category: candidate.category } : {}),
     })),
     acceptKey: suggestion.acceptKey,
     ...(suggestion.route !== undefined ? { route: suggestion.route } : {}),
@@ -99,6 +101,7 @@ export function toSuggestion(record: unknown): NextUpSuggestion | undefined {
       text: candidate.text,
       truncated: candidate.truncated,
       ...(candidate.kind !== undefined ? { kind: candidate.kind } : {}),
+      ...(candidate.category !== undefined ? { category: candidate.category } : {}),
     })),
     acceptKey: stored.acceptKey,
     ...(stored.route !== undefined ? { route: stored.route } : {}),

@@ -90,6 +90,8 @@ const transcriptStateSchema: ZodType<NextUpTranscriptState> = zod.object({
     name: zod.string(),
     status: zod.union([zod.literal('called'), zod.literal('ok'), zod.literal('failed')]),
     errorCode: zod.string().optional(),
+    input: zod.string().optional(),
+    output: zod.string().optional(),
   })),
   lastSuggestedTurn: zod.number().int().min(-1),
 }) as ZodType<NextUpTranscriptState>
@@ -165,7 +167,7 @@ const ConfigSchema = z.object({
   maxTranscriptChars: z.number().step(1).min(1).required(),
   maxSuggestionChars: z.number().step(1).min(1).required(),
   maxCandidates: z.number().step(1).min(1).max(5).default(3).volatile(),
-  mode: z.union([z.const('followup'), z.const('mixed')]).default('followup').volatile(),
+  mode: z.union([z.const('followup'), z.const('mixed')]).default('mixed').volatile(),
   provider: z.string().volatile(),
   model: z.string().volatile(),
   acceptKey: z.string().default('Tab').volatile(),
@@ -323,7 +325,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
       stateSchema: transcriptStateSchema,
       init: () => EMPTY_TRANSCRIPT_STATE,
       apply: applyTranscriptProjection,
-      stateVersion: 2,
+      stateVersion: 3,
     })
 
   /** The retained transcript fold for one session. */

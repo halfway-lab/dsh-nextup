@@ -193,6 +193,7 @@ async function bootPlugin(): Promise<{ ctx: Context; fiber: { dispose: () => Pro
     children: {
       'conversation.input.overlay': { kind: 'list', scope: 'session' },
       'conversation.input.right': { kind: 'list', scope: 'session' },
+      'conversation.input.dock': { kind: 'list', scope: 'session' },
       'plugins.item': { kind: 'list', scope: 'root' },
       'plugins.bundle.config': { kind: 'keyed', scope: 'root' },
       'settings.section': { kind: 'list', scope: 'root' },
@@ -221,6 +222,19 @@ describe('ui-nextup browser plugin', () => {
     })
     await fiber.dispose()
     expect(ctx.slots.entries('conversation.input.overlay')).toHaveLength(0)
+  })
+
+  it('registers the advisor suggestions dock entry and drops it on unload', async () => {
+    const { ctx, fiber } = await bootPlugin()
+    expect(ctx.slots.entries('conversation.input.dock').map(entry => entry.options.id))
+      .toEqual(['nextup-advisor'])
+    expect(ctx.slots.entries('conversation.input.dock')[0]?.options).toMatchObject({
+      id: 'nextup-advisor',
+      order: 30,
+      locale: 'nextup.actions',
+    })
+    await fiber.dispose()
+    expect(ctx.slots.entries('conversation.input.dock')).toHaveLength(0)
   })
 
   it('registers the package page config and the 0.3 settings section, never the reserved plugins.item seat', async () => {

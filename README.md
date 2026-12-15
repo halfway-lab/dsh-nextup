@@ -23,7 +23,7 @@ After each completed agent turn, NextUp makes one bounded auxiliary model call a
 
 v0.1 only predicts the user's next message. v0.2 adds an opt-in **mixed** strategy while keeping the v0.1 behavior as the default:
 
-- `mode: followup` (default) — identical prompt, parsing, filtering and UI to v0.1. Switch back to this value to roll back.
+- `mode: followup` (v0.2 default; v0.3 switched the default to mixed) — identical prompt, parsing, filtering and UI to v0.1. Switch back to this value to roll back.
 - `mode: mixed` — one call returns up to `maxCandidates` typed lines:
   - `F:` **follow-up**: the v0.1 candidate (short, user-voiced, conservatively filtered).
   - `P:` **proactive**: a concrete next engineering step grounded in the conversation or tool activity; may be 1–2 sentences with a reason and uses a relaxed filter.
@@ -32,6 +32,17 @@ v0.1 only predicts the user's next message. v0.2 adds an opt-in **mixed** strate
 - The plugin card (and `cordis.patch.yml`) exposes **Suggestion mode** to switch between follow-up-only and mixed.
 
 Design notes and limitations: [docs/v0.2-mixed-mode.md](docs/v0.2-mixed-mode.md).
+
+### v0.3 advisor-led mixed mode (prototype)
+
+The shipped default is now advisor-led `mixed` mode; v0.2 mixed was still mostly predicting the next prompt and hid proactive candidates. v0.3 changes the prompt, context and UI:
+
+- **Senior advisor prompt**: reviews the latest answer/work across correctness, tests, performance, security, stability, content, UX and maintainability; outputs `A[category]: <action + reason/evidence + verification>` candidates (1–3 sentences) ordered by impact, plus an optional single `F:` follow-up. At least one A line is requested whenever meaningful improvement is possible; nothing is forced when no grounded improvement exists.
+- **Always-visible advice**: a new strip above the composer (`conversation.input.dock`) lists proactive candidates with category labels (Security / Performance / Content / Stability …); clicking fills the editable draft (never sends). Hidden for follow-up-only results, non-empty drafts, running agents, or streaming previews.
+- **Richer context in mixed mode**: bounded (300-char, secret-redacted) tool input/result excerpts are included in the `[Tool Activity]` section; follow-up mode still sends only tool names/outcomes. Defaults raised: `maxRecentTurns: 2`, `maxTranscriptChars: 10000`, `maxInputBytes: 40000`, `maxOutputTokens: 800`, `maxSuggestionChars: 360`.
+- **Rollback**: set `mode: followup` to restore the conservative v0.1 predictor. Old stored records without `kind`/`category` remain readable.
+
+Design notes and limits: [docs/v0.3-advisor-mode.md](docs/v0.3-advisor-mode.md).
 
 ### Install
 
@@ -56,22 +67,22 @@ Or from the DSH Desktop UI: **Plugins → Add plugin**, then point at the packag
 | Field | Default | Meaning |
 | --- | ---: | --- |
 | `maxCandidates` | 3 | Ordered candidates requested per completed turn (1–5; 1 restores single-line behaviour). |
-| `mode` | `followup` | `followup` keeps the v0.1 predictor; `mixed` adds grounded proactive candidates with F/P prefixes. |
-| `maxRecentTurns` | 1 | Completed turns included in the transcript window (fold retains up to 4). |
-| `maxTranscriptChars` | 6000 | Character budget for the retained transcript pairs. |
-| `maxInputBytes` | 20000 | UTF-8 byte cap for the framed prompt before the call is refused. |
-| `maxOutputTokens` | 512 | Output-token budget for the auxiliary call. |
+| `mode` | `mixed` | Advisor-led mixed mode (proactive `A[category]:` + optional `F:` follow-up); `followup` restores the conservative v0.1 predictor. |
+| `maxRecentTurns` | 2 | Completed turns included in the transcript window (fold retains up to 4). |
+| `maxTranscriptChars` | 10000 | Character budget for the retained transcript pairs. |
+| `maxInputBytes` | 40000 | UTF-8 byte cap for the framed prompt before the call is refused. |
+| `maxOutputTokens` | 800 | Output-token budget for the auxiliary call. |
 | `timeoutMs` | 60000 | End-to-end deadline for the auxiliary call. |
-| `maxSuggestionChars` | 240 | Per-candidate visible-character cap. |
+| `maxSuggestionChars` | 360 | Per-candidate visible-character cap. |
 | `provider` / `model` | unset | Optional route override; each member falls back to the session's latest logged route. |
 | `acceptKey` | `Tab` | Shortcut that fills the selected candidate into the draft. |
 
-Tool-activity summaries are included automatically (up to the 24 most recent calls in the retained window, names and outcomes only).
+Tool-activity summaries are included automatically (up to the 24 most recent calls in the retained window). In mixed mode, bounded redacted tool input/result excerpts are also included; follow-up mode keeps names and outcomes only.
 
 ### Privacy and limits
 
 - Each completed turn (or manual request) makes one bounded auxiliary call, using the configured route (session route by default) and consuming that model's tokens. If the model rejects the reasoning-off setting or returns reasoning-only output, up to two bounded retries can follow (at most three calls). If the route can't be resolved or the call fails, no suggestion is shown.
-- Sent to the model: up to `maxRecentTurns` recent user/assistant pairs (redacted for common secret shapes) and the bounded tool name/outcome summary. Not sent: raw tool arguments or outputs, system prompts, reasoning traces, attachments bytes.
+- Sent to the model: up to `maxRecentTurns` recent user/assistant pairs (redacted for common secret shapes) and the bounded tool-activity summary. In mixed mode this also includes bounded (300-char) secret-redacted excerpts of tool arguments and result text so advice can be grounded; follow-up mode sends names/outcomes/error codes only. Not sent: system prompts, reasoning traces, attachment bytes.
 - Nothing is written to the session log. Suggestions live in the plugin's own storage domain (`<dshHome>/storages/nextup/sessions/`), and the browser reads them over the plugin-owned `/api/nextup` route.
 - Streaming is implemented as progressive polling of a host-side preview buffer, not as a browser SSE channel.
 - No candidate chips under assistant replies in v0.1 (composer ghost + toolbar cycling only). Web GUI / Desktop web surface only (no TUI equivalent).
@@ -96,7 +107,7 @@ Tool-activity summaries are included automatically (up to the 24 most recent cal
 
 v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认仍保持 v0.1 行为：
 
-- `mode: followup`（默认）——提示词、解析、过滤和 UI 与 v0.1 完全一致；改回该值即可回退。
+- `mode: followup`（v0.2 默认；v0.3 已改为 mixed）——提示词、解析、过滤和 UI 与 v0.1 完全一致；改回该值即可回退。
 - `mode: mixed`——一次调用返回最多 `maxCandidates` 条带类型的候选：
   - `F:` **下一步追问**：v0.1 候选（短句、用户口吻、保守过滤）。
   - `P:` **主动改进**：基于对话或工具活动的具体工程下一步；可为 1–2 句并带理由，使用放宽的过滤规则。
@@ -105,6 +116,17 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 - 插件卡片（及 `cordis.patch.yml`）提供 **建议模式 / Suggestion mode** 在「仅下一步」与「混合」之间切换。
 
 设计说明与限制：[docs/v0.2-mixed-mode.md](docs/v0.2-mixed-mode.md)。
+
+### v0.3 顾问式混合模式（原型）
+
+当前默认模式改为顾问式 `mixed`（v0.2 的 mixed 仍偏预测下一句、主动建议藏在切换后）。v0.3 改动：
+
+- **资深开发顾问 prompt**：从 correctness、tests、performance、security、stability、content、ux、maintainability 维度审阅最新回答/工作，输出 `A[category]: <动作 + 依据 + 验证方式>`（1–3 句、按影响排序），可选最多一条 `F:`；只要工作有实质改进空间就要求至少一条 A 行，没有可靠建议则不硬凑。
+- **始终可见的建议条**：新增 `conversation.input.dock` 槽位建议栏，列出带分类标签（正确性/测试/性能/安全/稳定性/内容/用户体验/可维护性）的主动建议；点击只填入可编辑草稿、不自动发送。在仅下一步结果、草稿非空、运行中、流式生成时隐藏。
+- **更丰富上下文（仅 mixed）**：`[Tool Activity]` 增加工具参数与结果的有界（300 字符）脱敏摘要；followup 模式仍只发工具名/结果状态。默认值提高：`maxRecentTurns: 2`、`maxTranscriptChars: 10000`、`maxInputBytes: 40000`、`maxOutputTokens: 800`、`maxSuggestionChars: 360`。
+- **可回退**：设置 `mode: followup` 即回到 v0.1 保守预测；旧记录缺少 `kind`/`category` 仍可读取。
+
+设计说明与限制：[docs/v0.3-advisor-mode.md](docs/v0.3-advisor-mode.md)。
 
 ### 安装
 
@@ -127,7 +149,7 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-nextup
 ### 隐私与限制
 
 - 每个完成轮次（或手动请求）发起一次有界辅助模型调用，默认跟随会话路由并消耗该模型 token；若模型不支持关闭推理或只返回推理内容，最多再进行两次有界重试（总计最多三次调用）。路由解析失败或调用失败时不显示建议。
-- 发送给模型：最近至多 `maxRecentTurns` 轮的 user/assistant 文本（按常见密钥形态脱敏）+ 有界的工具名/结果状态摘要。不发送：工具原始参数/输出、系统提示词、推理过程、附件字节。
+- 发送给模型：最近至多 `maxRecentTurns` 轮的 user/assistant 文本（按常见密钥形态脱敏）+ 有界的工具活动摘要。mixed 模式下还包含有界（300 字符）、脱敏后的工具参数与结果文本摘要，用于生成有依据的建议；followup 模式仍只发工具名/状态/错误码。不发送：系统提示词、推理过程、附件字节。
 - **零会话日志写入**；建议保存在插件自己的数据域 `<dshHome>/storages/nextup/sessions/`，浏览器经插件自有路由 `/api/nextup` 读取。
 - 流式采用宿主侧预览缓冲的渐进轮询，不是浏览器 SSE。
 - v0.1 暂无回复下方候选 chips（仅输入框幽灵 + 工具栏切换）；仅 Web GUI / Desktop Web 面，无 TUI。

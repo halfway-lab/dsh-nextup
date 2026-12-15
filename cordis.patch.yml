@@ -6,12 +6,12 @@
     - id: nextup
       name: 'dsh-nextup'
       config:
-        maxInputBytes: 20000
-        maxOutputTokens: 512
+        maxInputBytes: 40000
+        maxOutputTokens: 800
         timeoutMs: 60000
-        maxRecentTurns: 1
-        maxTranscriptChars: 6000
-        maxSuggestionChars: 240
+        maxRecentTurns: 2
+        maxTranscriptChars: 10000
+        maxSuggestionChars: 360
         maxCandidates: 3
-        mode: followup
+        mode: mixed
         acceptKey: Tab

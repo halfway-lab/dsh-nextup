@@ -7,7 +7,7 @@ NextUp is a fork of studyzy/dsh-suggest-prompt (MIT) targeting DSH 0.3.0-rc.2. I
 ```sh
 pnpm install --ignore-scripts
 pnpm typecheck
-pnpm test            # 260 unit tests (vitest)
+pnpm test            # 265 unit tests (vitest)
 pnpm build           # rm -rf lib, tsc -b + tsdown -> lib/index.js, lib/client.js
 pnpm verify:client   # executes built client bundle against the platform module contract
 pnpm check           # typecheck + test + build + verify:client
@@ -23,9 +23,17 @@ pnpm check           # typecheck + test + build + verify:client
 - Versions: peer/dev dependencies pinned to 0.3.0-rc.2; `zod` must stay 4.6.6 to match the harness; keep handler packages in peerDependencies (never dependencies).
 - `plugin_manager install_bundle` installed the local directory into the desktop profile as a linked bundle (`dsh-nextup` row active).
 - Registration: the client registers the package-page config (`plugins.bundle.config`, keyed by `dsh-nextup`) and the 0.3 `settings.section` (id `nextup`), sharing one face; it deliberately does NOT register `plugins.item`, which is reserved for official settings pages.
-- Tests: 14 files / 260 tests. E2E files under `tests/e2e` require a live model key and were not run here.
+- Tests: 15 files / 265 tests. E2E files under `tests/e2e` require a live model key and were not run here.
 ## v0.2 mixed-mode prototype
 
 - `Config.mode` (`followup` default | `mixed`) is validated in `resolveNextUpConfig`, is a volatile field (schema uses `z.union([z.const('followup'), z.const('mixed')])`), and defaults to `followup` in `cordis.patch.yml` so v0.1 behavior rolls back by config.
 - Candidate type `NextUpCandidate.kind?: 'followup' | 'proactive'` (optional for v0.1 records); preview suggestions are `{ text, kind }` objects. Mixed prompt asks for `F:` / `P:` line prefixes; `splitCandidateLine` strips them only in mixed mode. Follow-up filtering stays `shouldFilterSuggestion`; proactive uses `shouldFilterProactiveSuggestion`.
 - Toolbar shows a localized kind badge (`下一步` / `改进建议`) only when at least one candidate is proactive; `GhostSuggestion` exposes `data-nextup-kind`. Settings card adds the suggestion-mode select. Design notes: `docs/v0.2-mixed-mode.md`.
+
+## v0.3 advisor-led mixed mode
+
+- Default mode is now `mixed` (bundle patch, Config schema, resolver fallback, settings projection); `followup` remains the explicit rollback to v0.1. Config/patch defaults raised: maxCandidates 3, maxRecentTurns 2, maxTranscriptChars 10000, maxInputBytes 40000, maxOutputTokens 800, maxSuggestionChars 360.
+- `generate.ts` mixed prompt is a senior-advisor review across correctness/tests/performance/security/stability/content/ux/maintainability; prefixes: `A[category]:`, legacy `P[category]:`/`P:`, `F:` (optional follow-up). `NextUpAdvisoryCategory` lives in types; category is stored/previewed optionally and defaults to `general` for P lines/unknown tokens.
+- `transcript.ts` keeps bounded (300-char) redacted `input`/`output` excerpts per tool row; state schema version 3. Only mixed mode includes those excerpts in `[Tool Activity]`; followup mode keeps v0.1 names/outcomes only.
+- Browser half adds `AdvisorSuggestions` in `conversation.input.dock` (id `nextup-advisor`, locale `nextup.actions`) showing proactive candidates with category labels; click fills draft. Advisory category locale keys live in `action-locales.ts`.
+- Tests: 15 files / 265 tests. Design doc: `docs/v0.3-advisor-mode.md`.

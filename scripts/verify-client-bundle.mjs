@@ -298,6 +298,15 @@ check('composer action has its own id and localized namespace',
   JSON.stringify(actionEntries[0] ? { id: actionEntries[0].id, order: actionEntries[0].order, locale: actionEntries[0].locale } : null))
 check('composer action is a renderable component', typeof actionEntries[0]?.component === 'function')
 
+// --- Advisory development suggestions (composer dock) ----------------------
+const advisorEntries = seen.entries.filter((entry) => entry.slot === 'conversation.input.dock')
+check('registers one advisory suggestions entry in the composer dock', advisorEntries.length === 1)
+check('advisor entry has its own id, order and localized namespace',
+  advisorEntries[0]?.id === 'nextup-advisor' && advisorEntries[0]?.order === 30
+    && advisorEntries[0]?.locale === 'nextup.actions',
+  JSON.stringify(advisorEntries[0] ? { id: advisorEntries[0].id, order: advisorEntries[0].order, locale: advisorEntries[0].locale } : null))
+check('advisor entry is a renderable component', typeof advisorEntries[0]?.component === 'function')
+
 // --- The Plugins-page and settings surfaces --------------------------------
 // The configuration form appears on two surfaces because the Plugins page files
 // a profile dependency as a package card as well as an official-plugin card.

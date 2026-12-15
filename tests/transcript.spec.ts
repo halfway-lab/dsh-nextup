@@ -136,7 +136,7 @@ describe('applyTranscriptProjection', () => {
     expect(retained).toContain('<secret-token>')
   })
 
-  it('retains tool names and outcomes without raw arguments or outputs', async () => {
+  it('retains bounded, redacted tool inputs and outputs alongside name and outcome', async () => {
     const session = await makeSession('tool-activity')
     session.append('turn/start', { turn: 1 })
     session.append('user/message', createUserMessage({
@@ -172,12 +172,37 @@ describe('applyTranscriptProjection', () => {
       name: 'bash',
       status: 'failed',
       errorCode: 'EACCES',
+      input: '{"command":"cat /tmp/SUPER-SECRET-ARG"}',
+      output: 'SUPER-SECRET-TOOL-OUTPUT',
     }])
-    const serialized = JSON.stringify(state)
-    expect(serialized).not.toContain('SUPER-SECRET-ARG')
-    expect(serialized).not.toContain('SUPER-SECRET-TOOL-OUTPUT')
     const transcript = buildTranscript(state, 1, 500)
     expect(transcript?.toolActivity).toEqual(state.tools)
+  })
+
+  it('redacts and bounds retained tool excerpts', async () => {
+    const session = await makeSession('tool-details-bounded')
+    session.append('turn/start', { turn: 1 })
+    const secret = 'sk-abcdefghijklmnopqrstuv'
+    session.append('tool/call', {
+      turn: 1, step: 1, callId: 'call-3' as never, name: 'bash',
+      arguments: `curl -H "Authorization: Bearer ${secret}" ${'x'.repeat(600)}`,
+    })
+    session.append('tool/result', {
+      turn: 1, step: 1,
+      message: createToolResultMessage({
+        callId: 'call-3' as never,
+        content: [{ type: 'text', text: `result contains ${secret} and ${'y'.repeat(600)}` }],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    const state = fold(session)
+    const tool = state.tools[0]!
+    expect(tool.input).toContain('<secret-token>')
+    expect(tool.output).toContain('<secret-token>')
+    expect(tool.input).not.toContain(secret)
+    expect(tool.output).not.toContain(secret)
+    expect(Array.from(tool.input ?? '').length).toBeLessThanOrEqual(300)
+    expect(Array.from(tool.output ?? '').length).toBeLessThanOrEqual(300)
   })
 
   it('keeps a tool call visible until its result arrives, then records success', async () => {

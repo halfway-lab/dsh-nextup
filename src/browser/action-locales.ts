@@ -1,6 +1,6 @@
 /** Touch and keyboard-accessible composer actions for NextUp. */
 export const ACTIONS_NS = 'nextup.actions'
-export type SuggestionActionKey = 'accept' | 'acceptHint' | 'generate' | 'generateHint' | 'generating' | 'empty' | 'busy' | 'noContext' | 'error' | 'previous' | 'previousHint' | 'next' | 'nextHint' | 'kindFollowup' | 'kindProactive'
+export type SuggestionActionKey = 'accept' | 'acceptHint' | 'generate' | 'generateHint' | 'generating' | 'empty' | 'busy' | 'noContext' | 'error' | 'previous' | 'previousHint' | 'next' | 'nextHint' | 'kindFollowup' | 'kindProactive' | 'advisorTitle' | 'categoryCorrectness' | 'categoryTests' | 'categoryPerformance' | 'categorySecurity' | 'categoryStability' | 'categoryContent' | 'categoryUx' | 'categoryMaintainability' | 'categoryGeneral'
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
     'nextup.actions': SuggestionActionKey
@@ -22,6 +22,16 @@ export const actionEn: Record<SuggestionActionKey, string> = {
   nextHint: 'Show the next suggestion candidate (Alt+↓)',
   kindFollowup: 'Next step',
   kindProactive: 'Improvement',
+  advisorTitle: 'Development suggestions',
+  categoryCorrectness: 'Correctness',
+  categoryTests: 'Tests',
+  categoryPerformance: 'Performance',
+  categorySecurity: 'Security',
+  categoryStability: 'Stability',
+  categoryContent: 'Content',
+  categoryUx: 'UX',
+  categoryMaintainability: 'Maintainability',
+  categoryGeneral: 'General',
 }
 export const actionZh: Record<SuggestionActionKey, string> = {
   accept: '采纳',
@@ -39,4 +49,14 @@ export const actionZh: Record<SuggestionActionKey, string> = {
   nextHint: '显示下一条候选建议（Alt+↓）',
   kindFollowup: '下一步',
   kindProactive: '改进建议',
+  advisorTitle: '开发建议',
+  categoryCorrectness: '正确性',
+  categoryTests: '测试',
+  categoryPerformance: '性能',
+  categorySecurity: '安全',
+  categoryStability: '稳定性',
+  categoryContent: '内容',
+  categoryUx: '用户体验',
+  categoryMaintainability: '可维护性',
+  categoryGeneral: '通用',
 }

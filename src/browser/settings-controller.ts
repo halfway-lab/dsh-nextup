@@ -218,7 +218,7 @@ export class NextUpCardController {
       model,
       acceptKey: this.field('acceptKey', section.acceptKey),
       maxCandidates: this.field('maxCandidates', section.maxCandidates === undefined ? 3 : section.maxCandidates),
-      mode: this.field('mode', section.mode === undefined ? 'followup' : section.mode),
+      mode: this.field('mode', section.mode === undefined ? 'mixed' : section.mode),
       providerOptions,
       // Keep the current value selectable even when the catalog dropped it.
       modelOptions: catalogModels.length > 0 && model.text !== '' && !catalogModels.some(o => o.value === model.text)

@@ -1,0 +1,103 @@
+/**
+ * Development-suggestion strip above the composer (conversation.input.dock).
+ * Shows the proactive / advisory candidates from the latest final suggestion
+ * with their review dimension; clicking one fills the editable draft and never
+ * sends. Hidden for follow-up-only results or while the agent is busy.
+ */
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {} from './action-locales.ts'
+import type { SuggestionActionKey } from './action-locales.ts'
+import type { NextUpAdvisoryCategory } from '../types.ts'
+import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
+import { useSuggestionSource } from './suggestion-source.ts'
+
+export type AdvisorSuggestionsProps = PropsRuntime<'conversation.input.dock'> & PropsLocale<'nextup.actions'>
+
+const CATEGORY_KEYS: Record<NextUpAdvisoryCategory, SuggestionActionKey> = {
+  correctness: 'categoryCorrectness',
+  tests: 'categoryTests',
+  performance: 'categoryPerformance',
+  security: 'categorySecurity',
+  stability: 'categoryStability',
+  content: 'categoryContent',
+  ux: 'categoryUx',
+  maintainability: 'categoryMaintainability',
+  general: 'categoryGeneral',
+}
+
+const CSS = `
+.dsh-nextup-advisor {
+  margin: 0 auto 8px; max-width: 100%;
+  padding: 8px 10px; border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-3);
+}
+.dsh-nextup-advisor-title {
+  margin: 0 0 6px; font-size: 12px; line-height: 1.4; font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+}
+.dsh-nextup-advisor-list { display: flex; flex-direction: column; gap: 4px; }
+.dsh-nextup-advisor-item {
+  display: flex; align-items: flex-start; gap: 8px; width: 100%;
+  padding: 6px 8px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.45;
+  text-align: left; cursor: pointer;
+}
+.dsh-nextup-advisor-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.dsh-nextup-advisor-item:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px;
+}
+.dsh-nextup-cat {
+  flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
+  border-radius: 999px; font-size: 11px; line-height: 1; white-space: nowrap;
+  color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-module-platform);
+}
+.dsh-nextup-advisor-text { min-width: 0; overflow-wrap: anywhere; }
+`
+
+/** Fill only on an explicit click; never sends or executes anything. */
+export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActions, t }: AdvisorSuggestionsProps) {
+  const running = useSession(state => state.running)
+  const draft = useInput(state => state.draft)
+  const phase = useInput(state => state.phase)
+  const { suggestion, preview, generating } = useSuggestionSource(sessionId)
+  const candidates = suggestion === null ? [] : suggestion.suggestions
+  const selectionKey = candidateSelectionKey(sessionId, suggestion?.turn)
+  const { select } = useCandidateSelection(selectionKey, candidates.length)
+  const previewing = preview !== null && preview.suggestions.length > 0
+  const editable = !running && draft.trim() === '' && (phase === undefined || phase === 'plain')
+    && !generating && !previewing
+  const advisors = candidates
+    .map((candidate, index) => ({ candidate, index }))
+    .filter(({ candidate }) => candidate.kind === 'proactive')
+  if (!editable || suggestion === null || advisors.length === 0) return null
+  return (
+    <div className="dsh-nextup-advisor" data-nextup-advisor="">
+      <style>{CSS}</style>
+      <div className="dsh-nextup-advisor-title">{t('advisorTitle')}</div>
+      <div className="dsh-nextup-advisor-list">
+        {advisors.map(({ candidate, index }) => {
+          const category = candidate.category ?? 'general'
+          return (
+            <button
+              key={`${String(index)}:${candidate.text}`}
+              type="button"
+              className="dsh-nextup-advisor-item"
+              title={candidate.text}
+              data-category={category}
+              onMouseDown={event => { event.preventDefault() }}
+              onClick={() => {
+                select(index)
+                inputActions.setDraft(candidate.text)
+              }}
+            >
+              <span className="dsh-nextup-cat">{t(CATEGORY_KEYS[category])}</span>
+              <span className="dsh-nextup-advisor-text">{candidate.text}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

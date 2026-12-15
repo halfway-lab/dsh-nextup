@@ -34,6 +34,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import { GhostSuggestion } from './GhostSuggestion.tsx'
+import { AdvisorSuggestions } from './AdvisorSuggestions.tsx'
 import { SuggestionActions } from './SuggestionActions.tsx'
 import { ACTIONS_NS, actionEn, actionZh } from './action-locales.ts'
 import type { GhostSuggestionProps } from './GhostSuggestion.tsx'
@@ -139,6 +140,12 @@ export function apply(ctx: ClientContext): void {
       order: 30,
       locale: ACTIONS_NS,
     }, SuggestionActions))
+    localeCtx.slots.inject('conversation.input.dock', () => localeCtx.slots.register({
+      name: 'conversation.input.dock',
+      id: 'nextup-advisor',
+      order: 30,
+      locale: ACTIONS_NS,
+    }, AdvisorSuggestions))
   })
 
   ctx.inject(['configForms', 'locale'], (settingsCtx) => {

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.0 (2026-12-15, advisor-led mixed prototype)
+
+- Default mode switched to advisor-led `mixed`: senior-advisor prompt with review dimensions (correctness, tests, performance, security, stability, content, UX, maintainability), categorized `A[category]:` candidates (1–3 sentences, action + evidence + verification), optional single `F:` follow-up, explicit "at least one A when improvement exists" guidance.
+- New composer dock strip (`conversation.input.dock`) shows proactive suggestions with category labels; click fills the editable draft only. Hidden for follow-up-only results, non-empty drafts, running agents, or streaming previews.
+- Mixed mode now includes bounded (300-char) secret-redacted tool input/result excerpts in `[Tool Activity]`; follow-up mode keeps names/outcomes/error codes only. Transcript state version 3; defaults raised (maxRecentTurns 2, maxTranscriptChars 10000, maxInputBytes 40000, maxOutputTokens 800, maxSuggestionChars 360).
+- Rollback remains `mode: followup`; old records without kind/category remain readable. 15 test files / 265 tests pass; design notes in `docs/v0.3-advisor-mode.md`.
+
 ## v0.2.0 (2026-12-15, mixed-mode prototype)
 
 - Added opt-in `mode: mixed` with typed `F:` (follow-up) and `P:` (proactive) candidates, grounded proactive prompt, relaxed proactive filter, typed streaming previews, and toolbar kind labels (`下一步` / `改进建议`).
