@@ -22,7 +22,9 @@ import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE, TRANSCRIPT_RETAINED_TURNS, withholdOnUnclosedQuote } from '../src/transcript.ts'
 import { buildTranscript } from '../src/generate.ts'
-import { redactSecretsWithStatus, TEXT_WITHHELD, TOOL_DETAIL_WITHHELD } from '../src/sanitize.ts'
+import {
+  redactSecretsWithStatus, SECRET_TOKEN_PLACEHOLDER, TEXT_WITHHELD, TOOL_DETAIL_WITHHELD,
+} from '../src/sanitize.ts'
 import { createFixtureSession } from './storage.ts'
 
 let ctx: Context
@@ -254,6 +256,9 @@ describe('applyTranscriptProjection', () => {
     expect(multilineStatus.unclosedQuote).toBe(false)
     expect(multilineStatus.text)
       .toBe('export DB_PASSWORD=<secret-token>\necho "echo-line-one\necho-line-two"')
+    expect(multilineStatus.text).toContain(SECRET_TOKEN_PLACEHOLDER)
+    expect(multilineStatus.text).not.toContain('first line')
+    expect(multilineStatus.text).not.toContain('second line')
     expect(withholdOnUnclosedQuote(multilineCommand, TEXT_WITHHELD)).toBe(multilineStatus.text)
     expect(withholdOnUnclosedQuote(multilineCommand, TEXT_WITHHELD)).not.toBe(TEXT_WITHHELD)
     expect(withholdOnUnclosedQuote('export DB_PASSWORD="open secret\necho ready', TEXT_WITHHELD))

@@ -21,13 +21,15 @@ const SECRET_KEY = '[A-Za-z0-9_.-]*(?:authorization|token|secret|password|passwd
 export const TEXT_WITHHELD = '<text withheld: unclosed quote>'
 /** Whole-excerpt placeholder for tool input/output details with an unclosed credential quote. */
 export const TOOL_DETAIL_WITHHELD = '<tool detail withheld: unclosed quote>'
+/** Replacement marker for generic credential values. */
+export const SECRET_TOKEN_PLACEHOLDER = '<secret-token>'
 
 /** Common credential shapes masked before the transcript reaches the model. */
 const SECRET_PATTERNS: readonly SecretPattern[] = [
   // AWS access key ids.
   { pattern: /\bAKIA[0-9A-Z]{16}\b/g, label: '<aws-access-key-id>' },
   // OpenAI-style sk- tokens.
-  { pattern: /\bsk-[A-Za-z0-9_-]{16,}\b/g, label: '<secret-token>' },
+  { pattern: /\bsk-[A-Za-z0-9_-]{16,}\b/g, label: SECRET_TOKEN_PLACEHOLDER },
   // GitHub fine-grained and classic tokens.
   { pattern: /\bgh[opsu]_[A-Za-z0-9]{36,}\b/g, label: '<github-token>' },
   // Slack xox- tokens.
@@ -39,14 +41,14 @@ const SECRET_PATTERNS: readonly SecretPattern[] = [
   // CLI flags with whitespace-separated secret values: --token VALUE / --password VALUE.
   {
     pattern: /(?<![A-Za-z0-9_.-])(--?[A-Za-z0-9-]*(?:token|secret|password|passwd|passphrase|credential|api[_-]?key)\b\s+)(?:"[^"]*"|'[^']*'|`[^`]*`|[^\s"',;&]+)/gi,
-    label: '<secret-token>',
-    replace: (_match, groups) => `${groups[0] ?? ''}<secret-token>`,
+    label: SECRET_TOKEN_PLACEHOLDER,
+    replace: (_match, groups) => `${groups[0] ?? ''}${SECRET_TOKEN_PLACEHOLDER}`,
   },
   // Credentials embedded in URLs: scheme://user:password@host.
   {
     pattern: /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi,
-    label: '<secret-token>',
-    replace: (_match, groups) => `${groups[0] ?? ''}<secret-token>${groups[2] ?? ''}`,
+    label: SECRET_TOKEN_PLACEHOLDER,
+    replace: (_match, groups) => `${groups[0] ?? ''}${SECRET_TOKEN_PLACEHOLDER}${groups[2] ?? ''}`,
   },
 ]
 
@@ -221,7 +223,7 @@ function redactCredentialAssignments(text: string): { readonly text: string; rea
       ASSIGNMENT_PATTERN.lastIndex = valueStart + 1
       continue
     }
-    out += text.slice(cursor, prefixEnd) + '<secret-token>'
+    out += text.slice(cursor, prefixEnd) + SECRET_TOKEN_PLACEHOLDER
     cursor = value.end
     ASSIGNMENT_PATTERN.lastIndex = value.end
   }
