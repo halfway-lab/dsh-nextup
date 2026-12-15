@@ -1,0 +1,194 @@
+/**
+ * Host-only transcript fold for the nextup capability.
+ *
+ * DSH >= 0.2.0 deprecates synchronous reads of arbitrary Session event
+ * history for new production callers, so this module reconstructs the
+ * model-visible transcript and a privacy-preserving tool-activity summary as
+ * projection state maintained incrementally from newly committed events.
+ *
+ * The fold retains only what suggestion generation reads: the newest completed
+ * turns, the turn-start seq that bounds them, the redacted user/assistant
+ * pairs, and tool call names/outcomes (never raw arguments or raw outputs).
+ * @module dsh-nextup/transcript
+ */
+
+import type { SessionEvent } from '@deepseek-ai/dsh-session'
+// dsh >= 0.2.3-alpha.3 retired the /surface outlet: deriveEventMessage is
+// exported from the dsh-session root (importing the old subpath fails at
+// loader time).
+import { deriveEventMessage } from '@deepseek-ai/dsh-session'
+import type { Message } from '@deepseek-ai/dsh-llm'
+import type {
+  NextUpToolActivityEntry, NextUpTranscriptEntry, NextUpTranscriptState,
+} from './types.ts'
+import { redactSecrets } from './sanitize.ts'
+
+/**
+ * Retained-turn window for the fold. The transcript builder only ever reads
+ * the last `maxRecentTurns` completed turns, so the fold keeps a little more
+ * and drops the rest as the session advances.
+ */
+export const TRANSCRIPT_RETAINED_TURNS = 4
+
+/** Hard cap on retained tool-activity rows, independent of the turn window. */
+export const TOOL_ACTIVITY_RETAINED = 64
+
+/** The empty fold: no completed turn, no retained pair, no prior suggestion. */
+export const EMPTY_TRANSCRIPT_STATE: NextUpTranscriptState = Object.freeze({
+  lastCompletedTurn: 0,
+  turnStarts: [],
+  entries: [],
+  tools: [],
+  lastSuggestedTurn: -1,
+})
+
+/** Render a message's text blocks; non-text blocks contribute nothing. */
+function renderMessageText(message: Message): string {
+  let out = ''
+  for (const block of message.content) {
+    if (block.type === 'text') out += block.text
+  }
+  return out
+}
+
+/**
+ * The retained entry for one user/assistant message event, or `undefined` when
+ * the event carries nothing the suggestion prompt may see. Harness-injected
+ * context is excluded: only `source.kind === 'user'` counts as genuine input.
+ */
+function retainedEntry(
+  event: SessionEvent & { readonly type: 'user/message' | 'assistant/message' },
+  turn: number,
+): NextUpTranscriptEntry | undefined {
+  const message = deriveEventMessage(event)
+  if (message === null) return undefined
+  const text = renderMessageText(message).trim()
+  if (text.length === 0) return undefined
+  if (message.role === 'user' && (message.source as { kind?: unknown }).kind !== 'user') return undefined
+  return {
+    seq: event.seq,
+    role: message.role === 'user' ? 'user' : 'assistant',
+    text: redactSecrets(text),
+    turn,
+  }
+}
+
+/** Drop turn-start rows older than the retained window. */
+function trimTurnStarts(
+  turnStarts: readonly { readonly turn: number; readonly seq: number }[],
+): readonly { readonly turn: number; readonly seq: number }[] {
+  const cutoff = turnStarts.length - (TRANSCRIPT_RETAINED_TURNS + 1)
+  return cutoff > 0 ? turnStarts.slice(cutoff) : turnStarts
+}
+
+/** Keep the newest tool rows bounded by count. */
+function trimTools(
+  tools: readonly NextUpToolActivityEntry[],
+): readonly NextUpToolActivityEntry[] {
+  return tools.length > TOOL_ACTIVITY_RETAINED ? tools.slice(tools.length - TOOL_ACTIVITY_RETAINED) : tools
+}
+
+/** Fold a committed `tool/call` event: remember the name until its result lands. */
+function foldToolCall(
+  state: NextUpTranscriptState,
+  event: SessionEvent & { readonly type: 'tool/call' },
+): NextUpTranscriptState {
+  const callId = String(event.data.callId)
+  // A duplicate call id is not expected, but replacing the earlier row keeps
+  // the table keyed by call identity if a writer ever repeats one.
+  const existing = state.tools.findIndex(item => item.callId === callId)
+  const entry: NextUpToolActivityEntry = {
+    seq: event.seq,
+    turn: event.data.turn,
+    callId,
+    name: event.data.name,
+    status: 'called',
+  }
+  const tools = existing === -1
+    ? trimTools([...state.tools, entry])
+    : trimTools(state.tools.map((item, index) => (index === existing ? entry : item)))
+  return { ...state, tools }
+}
+
+/** Fold a committed `tool/result` event: pair it with its call by call id. */
+function foldToolResult(
+  state: NextUpTranscriptState,
+  event: SessionEvent & { readonly type: 'tool/result' },
+): NextUpTranscriptState {
+  const message = event.data.message as { readonly isError?: boolean } | undefined
+  const error = event.data.error as { readonly code?: string } | undefined
+  const failed = message?.isError === true || error !== undefined
+  const status = failed ? 'failed' : 'ok'
+  const errorCode = error?.code
+  const callId = String((message as { readonly toolCallId?: string } | undefined)?.toolCallId ?? '')
+  const existing = callId === '' ? -1 : state.tools.findIndex(item => item.callId === callId)
+  if (existing === -1) {
+    // No call event in the retained window (e.g. the window opened between the
+    // call and its result): retain the outcome with a placeholder name so the
+    // activity still appears in the prompt.
+    const entry: NextUpToolActivityEntry = {
+      seq: event.seq,
+      turn: event.data.turn,
+      callId,
+      name: 'tool',
+      status,
+      ...(errorCode !== undefined ? { errorCode } : {}),
+    }
+    return { ...state, tools: trimTools([...state.tools, entry]) }
+  }
+  const tools = trimTools(state.tools.map((item, index) => (index === existing
+    ? {
+      ...item,
+      seq: event.seq,
+      status,
+      ...(errorCode !== undefined ? { errorCode } : {}),
+    }
+    : item)))
+  return { ...state, tools }
+}
+
+/**
+ * Pure transition for the `nextUpTranscript` unit: fold one committed event
+ * into the retained transcript state. Returns the same reference for every
+ * event the unit does not retain, which keeps the projection drive's
+ * `Object.is` gate cheap.
+ * @param state - the fold covering all prior events.
+ * @param event - the next committed session event.
+ * @returns the next state (same reference when the event is not retained).
+ */
+export function applyTranscriptProjection(
+  state: NextUpTranscriptState,
+  event: SessionEvent,
+): NextUpTranscriptState {
+  switch (event.type) {
+    case 'turn/start':
+      return {
+        ...state,
+        turnStarts: trimTurnStarts([...state.turnStarts, { turn: event.data.turn, seq: event.seq }]),
+      }
+    case 'turn/end': {
+      const completed = { ...state, lastCompletedTurn: event.data.turn }
+      const cutoffTurn = Math.max(1, event.data.turn - TRANSCRIPT_RETAINED_TURNS + 1)
+      const kept = state.entries.filter(entry => entry.turn >= cutoffTurn)
+      const keptTools = state.tools.filter(tool => tool.turn >= cutoffTurn)
+      if (kept.length === state.entries.length && keptTools.length === state.tools.length) return completed
+      return {
+        ...completed,
+        ...(kept.length === state.entries.length ? {} : { entries: kept }),
+        ...(keptTools.length === state.tools.length ? {} : { tools: keptTools }),
+      }
+    }
+    case 'user/message':
+    case 'assistant/message': {
+      const entry = retainedEntry(event, state.lastCompletedTurn + 1)
+      if (entry === undefined) return state
+      return { ...state, entries: [...state.entries, entry] }
+    }
+    case 'tool/call':
+      return foldToolCall(state, event)
+    case 'tool/result':
+      return foldToolResult(state, event)
+    default:
+      return state
+  }
+}

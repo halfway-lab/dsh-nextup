@@ -1,0 +1,122 @@
+/**
+ * Pure types of the nextup domain: the shared suggestion payloads and the
+ * host-only transcript fold state, free of this package's host-side imports
+ * (cordis events, dsh-llm, the plugin).
+ *
+ * The suggestion payload is stored in this plugin's own storage domain and
+ * served over the plugin's own fetch route; nothing is written to the session
+ * log (a plugin-private event type made sessions unreadable on cold read in
+ * DSH 0.2.x, so delivery never touches the log).
+ *
+ * @module dsh-nextup/types
+ */
+
+/** One next-step candidate: sanitized single-line text plus its truncation flag. */
+export interface NextUpCandidate {
+  /** Sanitized, single-line candidate text (accepted into the composer). */
+  readonly text: string
+  /** Whether the candidate was truncated to `maxSuggestionChars`. */
+  readonly truncated: boolean
+}
+
+/**
+ * The final suggestion generated after one completed turn, whole-value per
+ * record. Candidates are ordered by likelihood; the client lets the user cycle
+ * before accepting one into the editable draft.
+ */
+export interface NextUpSuggestion {
+  /** Completed turn whose completion this suggestion answers. */
+  readonly turn: number
+  /** Seq of the last model-visible message the transcript was built from. */
+  readonly baseSeq: number
+  /** Ordered next-step candidates (one or more). */
+  readonly suggestions: readonly NextUpCandidate[]
+  /** Exact auxiliary LLM route. */
+  readonly route?: { readonly provider: string; readonly model: string }
+  /**
+   * Composer shortcut that accepts the selected candidate into the draft (for
+   * example `Tab` or `Alt+Slash`), as configured on the host plugin.
+   */
+  readonly acceptKey: string
+}
+
+/** Progressive preview while the auxiliary model is still streaming. */
+export interface NextUpPreview {
+  /** Completed turn whose completion this preview answers. */
+  readonly turn: number
+  /** Seq of the last model-visible message the transcript was built from. */
+  readonly baseSeq: number
+  /** Candidate lines parsed so far (completed lines plus the in-flight tail). */
+  readonly suggestions: readonly string[]
+  /** Exact auxiliary LLM route. */
+  readonly route?: { readonly provider: string; readonly model: string }
+  /** Shortcut that will accept the final suggestion (same as `acceptKey`). */
+  readonly acceptKey: string
+}
+
+/** The value the browser read endpoint returned before this fork existed. */
+export type NextUpProjection = NextUpSuggestion | null
+
+/**
+ * One model-visible user/assistant exchange retained for the suggestion
+ * transcript, with the log attribution needed to bound and cite it.
+ */
+export interface NextUpTranscriptEntry {
+  /** Log seq of the source `user/message` or `assistant/message` event. */
+  readonly seq: number
+  /** Speaker of the retained message. */
+  readonly role: 'user' | 'assistant'
+  /** Rendered, redacted, single-line text. */
+  readonly text: string
+  /** Turn this message belongs to (`0` before the first `turn/start`). */
+  readonly turn: number
+}
+
+/**
+ * One tool invocation observed in the retained window. Only the tool name,
+ * call id, and outcome are kept — never raw arguments or raw outputs — so the
+ * suggestion prompt can say what happened without exporting tool results.
+ */
+export interface NextUpToolActivityEntry {
+  /** Log seq of the source `tool/call` or `tool/result` event (last update). */
+  readonly seq: number
+  /** Turn the tool call belongs to. */
+  readonly turn: number
+  /** Call identity pairing `tool/call` and `tool/result`. */
+  readonly callId: string
+  /** Registered tool name. */
+  readonly name: string
+  /** `called` until a result arrives, then `ok` or `failed`. */
+  readonly status: 'called' | 'ok' | 'failed'
+  /** Stable failure code when the result carried one. */
+  readonly errorCode?: string
+}
+
+/**
+ * Host-only fold state backing the suggestion transcript. DSH >= 0.2.0
+ * deprecates synchronous session-history reads for new production callers, so
+ * the plugin reconstructs what it needs from committed events instead of
+ * scanning `session.events`.
+ */
+export interface NextUpTranscriptState {
+  /** Turn number of the newest `turn/end` seen, or `0` before any completes. */
+  readonly lastCompletedTurn: number
+  /** Turn-start seq per turn, oldest first (bounds the transcript window). */
+  readonly turnStarts: readonly { readonly turn: number; readonly seq: number }[]
+  /** Retained model-visible pairs, oldest first, bounded by a fixed window. */
+  readonly entries: readonly NextUpTranscriptEntry[]
+  /** Retained tool-activity summaries, oldest first, bounded by a fixed window. */
+  readonly tools: readonly NextUpToolActivityEntry[]
+  /** Newest suggestion record turn, or `-1`; the dedupe cursor. */
+  readonly lastSuggestedTurn: number
+}
+
+declare module '@deepseek-ai/dsh-session-projection/types' {
+  interface SessionProjectionStateMap {
+    /**
+     * Host-only transcript fold. Never client-visible: the retained text is
+     * consumed on the host to build the bounded auxiliary request.
+     */
+    nextUpTranscript: NextUpTranscriptState
+  }
+}

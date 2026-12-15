@@ -1,0 +1,171 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # dsh 0.3.0-rc.1 declares `engines.node: "^24.22.3 || >=26.13.1"`,
+        # and jsdom 31 requires ^24.15.0, so the 24.x patch floor is dsh's.
+        node: ['24.22.3']
+    steps:
+      - uses: actions/checkout@v7
+
+      # No explicit version: pnpm/action-setup reads `packageManager` from
+      # package.json (pnpm@9.15.0). Passing `version` here while package.json
+      # also pins `packageManager` trips the action's version-mismatch guard
+      # (ERR_PNPM_BAD_PM_VERSION), so let the field drive it.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+
+      # --ignore-scripts: the root `prepare` script runs `pnpm build` on
+      # install; we build explicitly below so CI can separate install from
+      # the build/typecheck/test gates.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      # `tsdown clean: false` + tsc into lib/types means a deleted source can
+      # leave a stale artifact in the package; the build script wipes `lib`
+      # first, and this assertion keeps it that way.
+      - name: Build
+        run: pnpm build
+
+      # The bundle evaluates only in a browser: a wrong registration id,
+      # an unseeded `require`, or a missing plugin face fails at page load and
+      # in none of typecheck/test/build. This is the release gate for that.
+      - name: Verify client bundle contract
+        run: pnpm verify:client
+
+      - name: Assert the package ships no stale build output
+        run: |
+          pnpm pack --pack-destination .pack-check >/dev/null
+          tar tzf .pack-check/*.tgz | grep -E 'lib/(invariant|types/tsconfig\.tsbuildinfo)' && {
+            echo "::error::stale build output is in the tarball (run \`pnpm build\` after deleting sources)"
+            exit 1
+          }
+          rm -rf .pack-check
+
+  # Browser e2e against a REAL `dsh web` (isolated $DSH_HOME): installs the
+  # bundle via `dsh plugin add`, drives the WebUI with Playwright, and checks
+  # that a ghost next-prompt suggestion appears after a real model round — plus
+  # that the native placeholder is hidden (no double ghost text) and that Tab
+  # adopts the suggestion.
+  #
+  # continue-on-error: this lane needs the DEEPSEEK_API_KEY secret and a live
+  # model round-trip, so it can fail for reasons outside a PR's control (quota,
+  # upstream latency, harness UI churn). It is a signal, not a gate; the `build`
+  # job is the gate. When DEEPSEEK_API_KEY is not configured the lane skips
+  # after an explicit notice instead of failing. Flip this to false once the
+  # lane has been green on `main` for a while.
+  e2e:
+    runs-on: ubuntu-latest
+    needs: build
+    continue-on-error: true
+    # Fork PRs cannot read the environment secret, so skip the lane entirely;
+    # never switch this to pull_request_target, which would expose the secret
+    # to untrusted PR code. Same-repo runs without the secret skip the heavy
+    # steps after an explicit notice instead of failing the PR.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.actor != 'dependabot[bot]')
+    # Reads the DEEPSEEK_API_KEY secret from this GitHub Environment (or a
+    # repository secret of the same name) when configured. The first step below
+    # turns its absence into a skip instead of a failed run.
+    environment: DEEPSEEK_API_KEY
+    steps:
+      - name: Check for DEEPSEEK_API_KEY
+        id: key
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          if [ -n "$DEEPSEEK_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Browser e2e skipped::DEEPSEEK_API_KEY is not configured; skipping the live-model browser e2e lane. The build job remains the CI gate."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.available == 'true'
+
+      # No explicit version (reads packageManager pnpm@9.15.0) — same reason
+      # as the build job; we upgrade pnpm to ≥10 below for dsh's use.
+      - uses: pnpm/action-setup@v6
+        if: steps.key.outputs.available == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.key.outputs.available == 'true'
+        with:
+          # Same floor as `engines.node`; dsh 0.3.0-rc.1 requires
+          # ^24.22.3 || >=26.13.1 and jsdom 31 requires ^24.15.0.
+          node-version: '24.22.3'
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.key.outputs.available == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build the plugin
+        if: steps.key.outputs.available == 'true'
+        run: pnpm build
+
+      # `dsh` manages a profile's plugins with the `pnpm` on PATH. The
+      # repo's own `packageManager` is pnpm 9, which rejects `pnpm add` to a
+      # workspace root, so expose pnpm ≥10 for the spawned `dsh web` install step
+      # (the test's resolvePnpmBinDir detects it on PATH and skips its corepack
+      # fallback).
+      #
+      # Use corepack (ships with Node) to activate pnpm@10 as the `pnpm` on
+      # PATH. `npm install -g pnpm@10` alone is unreliable here: setup-node
+      # prepends PNPM_HOME (setup-pnpm's pnpm@9 bin) and can shadow npm's
+      # global bin.
+      - name: Upgrade pnpm for dsh
+        if: steps.key.outputs.available == 'true'
+        run: |
+          corepack enable
+          corepack prepare pnpm@10 --activate
+          pnpm --version
+
+      # Pinned to the release the plugin's peer floor names, not `@next`: a
+      # floating tag turns the lane green or red for whichever harness happened
+      # to publish that day. Bump this together with `engines.node` and the
+      # `@deepseek-ai/dsh-*` peer range in package.json.
+      - name: Install dsh
+        if: steps.key.outputs.available == 'true'
+        run: npm i -g @deepseek-ai/dsh@0.3.0-rc.1
+
+      - name: Install Playwright browser
+        if: steps.key.outputs.available == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run browser e2e
+        if: steps.key.outputs.available == 'true'
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: pnpm test:e2e
+
+      # Upload failure evidence (screenshot + page-state JSON from saveFailureShot)
+      # so a ghost-timeout failure can be diagnosed from the DOM, not guessed at.
+      - name: Upload e2e failure artifacts
+        if: failure() && steps.key.outputs.available == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-failure
+          path: .artifacts/**
+          if-no-files-found: ignore

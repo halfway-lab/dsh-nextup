@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "NextUp suggestions",
+    "description": "Shows up to three next-step prompt candidates after each completed turn. One bounded auxiliary model call streams the candidates using your configured model tokens; it sends only the recent turn's user/assistant text plus a tool-name and outcome summary (no raw tool inputs or outputs, nothing written to the session log). The selected candidate appears as ghost text in the composer; Alt+↑/↓ or the toolbar arrows cycle candidates, and Tab or the accept button fills an editable draft without sending. Hidden while the agent is running or the draft is not empty. Configure candidate count, model route, and shortcut on the Plugins page under NextUp next-step suggestions."
+  }
+}
