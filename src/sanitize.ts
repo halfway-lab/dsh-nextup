@@ -17,6 +17,9 @@ interface SecretPattern {
 /** A key ending in a credential word, optionally namespace-prefixed/suffixed. */
 const SECRET_KEY = '[A-Za-z0-9_.-]*(?:authorization|token|secret|password|passwd|passphrase|credential|api[_-]?key)[A-Za-z0-9_.-]*'
 
+/** Whole-excerpt placeholder used when a credential quote cannot be closed safely. */
+export const TOOL_DETAIL_WITHHELD = '<tool detail withheld: unclosed quote>'
+
 /** Common credential shapes masked before the transcript reaches the model. */
 const SECRET_PATTERNS: readonly SecretPattern[] = [
   // AWS access key ids.
@@ -58,7 +61,7 @@ function isQuoteChar(char: string): boolean {
   return char === '"' || char === "'" || char === '`'
 }
 
-/** Index just past a quoted value that may span lines or contain escapes. */
+/** Index just past a quoted value that may span lines or contain escapes, or -1 if unclosed. */
 function skipQuotedValue(text: string, quoteIndex: number): number {
   const quote = text[quoteIndex]
   let index = quoteIndex + 1
@@ -71,7 +74,7 @@ function skipQuotedValue(text: string, quoteIndex: number): number {
     if (char === quote) return index + 1
     index += 1
   }
-  return text.length
+  return -1
 }
 
 /**
@@ -79,6 +82,7 @@ function skipQuotedValue(text: string, quoteIndex: number): number {
  * `\\'`), as found inside raw tool-call argument JSON. The closing escaped
  * quote is the next same quote preceded by a single backslash; longer
  * backslash runs are escaped content (e.g. JSON-encoded shell escapes).
+ * Returns -1 when the quote never closes.
  */
 function skipJsonEscapedQuotedValue(text: string, start: number): number {
   const quote = text[start + 1]
@@ -97,10 +101,10 @@ function skipJsonEscapedQuotedValue(text: string, start: number): number {
     }
     index += 1
   }
-  return text.length
+  return -1
 }
 
-/** Index just past a `$(...)` command substitution, honoring nested parens/quotes. */
+/** Index just past a `$(...)` command substitution, honoring nested parens/quotes, or -1 if unclosed. */
 function skipCommandSubstitution(text: string, parenIndex: number): number {
   let depth = 1
   let index = parenIndex + 1
@@ -111,7 +115,9 @@ function skipCommandSubstitution(text: string, parenIndex: number): number {
       continue
     }
     if (char !== undefined && isQuoteChar(char)) {
-      index = skipQuotedValue(text, index)
+      const quotedEnd = skipQuotedValue(text, index)
+      if (quotedEnd === -1) return -1
+      index = quotedEnd
       continue
     }
     if (char === '(') depth += 1
@@ -121,7 +127,13 @@ function skipCommandSubstitution(text: string, parenIndex: number): number {
     }
     index += 1
   }
-  return text.length
+  return -1
+}
+
+/** Result of parsing one assignment value: where it ends and whether a quote stayed open. */
+interface AssignmentValueScan {
+  readonly end: number
+  readonly unclosedQuote: boolean
 }
 
 /**
@@ -130,20 +142,33 @@ function skipCommandSubstitution(text: string, parenIndex: number): number {
  * quotes), `$(...)` substitutions, and unquoted words with backslash escapes
  * or line continuations. Stops at shell word delimiters.
  */
-function assignmentValueEnd(text: string, start: number): number {
+function assignmentValueEnd(text: string, start: number): AssignmentValueScan {
   const first = text[start]
-  if (first === undefined) return start
+  if (first === undefined) return { end: start, unclosedQuote: false }
   let quoteIndex = -1
   if (first === '\\' && start + 1 < text.length && isQuoteChar(text[start + 1] ?? '')) {
-    return skipJsonEscapedQuotedValue(text, start)
+    const end = skipJsonEscapedQuotedValue(text, start)
+    return end === -1
+      ? { end: text.length, unclosedQuote: true }
+      : { end, unclosedQuote: false }
   }
   if (isQuoteChar(first)) {
     quoteIndex = start
   } else if (first === '$' && start + 1 < text.length && isQuoteChar(text[start + 1] ?? '')) {
     quoteIndex = start + 1
   }
-  if (quoteIndex >= 0) return skipQuotedValue(text, quoteIndex)
-  if (first === '$' && text[start + 1] === '(') return skipCommandSubstitution(text, start + 1)
+  if (quoteIndex >= 0) {
+    const end = skipQuotedValue(text, quoteIndex)
+    return end === -1
+      ? { end: text.length, unclosedQuote: true }
+      : { end, unclosedQuote: false }
+  }
+  if (first === '$' && text[start + 1] === '(') {
+    const end = skipCommandSubstitution(text, start + 1)
+    return end === -1
+      ? { end: text.length, unclosedQuote: true }
+      : { end, unclosedQuote: false }
+  }
   let index = start
   while (index < text.length) {
     const char = text[index]
@@ -152,13 +177,15 @@ function assignmentValueEnd(text: string, start: number): number {
       continue
     }
     if (char === '$' && text[index + 1] === '(') {
-      index = skipCommandSubstitution(text, index + 1)
+      const substitutionEnd = skipCommandSubstitution(text, index + 1)
+      if (substitutionEnd === -1) return { end: text.length, unclosedQuote: true }
+      index = substitutionEnd
       continue
     }
     if (char === undefined || /[\s;|&<>),\]}'"`]/.test(char)) break
     index += 1
   }
-  return index
+  return { end: index, unclosedQuote: false }
 }
 
 /**
@@ -167,10 +194,11 @@ function assignmentValueEnd(text: string, start: number): number {
  * DB_PASSWORD="..."`, multiline quoted blocks, continuations, substitutions).
  * The key, separator, and Authorization scheme are preserved.
  */
-function redactCredentialAssignments(text: string): string {
+function redactCredentialAssignments(text: string): { readonly text: string; readonly unclosedQuote: boolean } {
   ASSIGNMENT_PATTERN.lastIndex = 0
   let out = ''
   let cursor = 0
+  let unclosedQuote = false
   let match: RegExpExecArray | null
   while ((match = ASSIGNMENT_PATTERN.exec(text)) !== null) {
     const key = match[1] ?? ''
@@ -185,16 +213,17 @@ function redactCredentialAssignments(text: string): string {
     }
     const first = text[valueStart]
     if (first === undefined || first === '\n' || first === '\r') continue
-    const end = assignmentValueEnd(text, valueStart)
-    if (end <= valueStart) {
+    const value = assignmentValueEnd(text, valueStart)
+    if (value.unclosedQuote) unclosedQuote = true
+    if (value.end <= valueStart) {
       ASSIGNMENT_PATTERN.lastIndex = valueStart + 1
       continue
     }
     out += text.slice(cursor, prefixEnd) + '<secret-token>'
-    cursor = end
-    ASSIGNMENT_PATTERN.lastIndex = end
+    cursor = value.end
+    ASSIGNMENT_PATTERN.lastIndex = value.end
   }
-  return out + text.slice(cursor)
+  return { text: out + text.slice(cursor), unclosedQuote }
 }
 
 /**
@@ -202,7 +231,7 @@ function redactCredentialAssignments(text: string): string {
  * @param text - transcript text.
  * @returns the same text with every matched secret replaced by a label.
  */
-export function redactSecrets(text: string): string {
+export function redactSecretsWithStatus(text: string): { readonly text: string; readonly unclosedQuote: boolean } {
   let out = text
   for (const { pattern, label, replace } of SECRET_PATTERNS) {
     pattern.lastIndex = 0
@@ -216,6 +245,15 @@ export function redactSecrets(text: string): string {
     })
   }
   return redactCredentialAssignments(out)
+}
+
+/**
+ * Mask secret-shaped substrings so the auxiliary model never receives them.
+ * @param text - transcript text.
+ * @returns the same text with every matched secret replaced by a label.
+ */
+export function redactSecrets(text: string): string {
+  return redactSecretsWithStatus(text).text
 }
 
 /**

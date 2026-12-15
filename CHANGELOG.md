@@ -6,7 +6,7 @@
 - New composer dock strip (`conversation.input.dock`) shows proactive suggestions with category labels; click fills the editable draft only. Hidden for follow-up-only results, non-empty drafts, running agents, or streaming previews.
 - Mixed mode now includes bounded (300-char) secret-redacted tool input/result excerpts in `[Tool Activity]`; follow-up mode keeps names/outcomes/error codes only. Transcript state version 3; defaults raised (maxRecentTurns 2, maxTranscriptChars 10000, maxInputBytes 40000, maxOutputTokens 800, maxSuggestionChars 360).
 - Rollback remains `mode: followup`; old records without kind/category remain readable. 15 test files / 272 tests pass; design notes in `docs/v0.3-advisor-mode.md`.
-- Security hardening: parse-style credential redaction now masks token/secret/password/Authorization values in bash/JSON tool args/results (quoted/multiline values, JSON escapes, substitutions, continuations), with red/negative leak tests.
+- Security hardening: parse-style credential redaction now masks token/secret/password/Authorization values in bash/JSON tool args/results (quoted/multiline values, JSON escapes, substitutions, continuations), with red/negative leak tests. Unclosed credential quotes mark the redaction status and replace the entire tool input/output excerpt with a withheld placeholder (no partial/trailing result kept); well-formed blocks keep subsequent non-sensitive text visible (tested).
 
 ## v0.2.0 (2026-12-15, mixed-mode prototype)
 

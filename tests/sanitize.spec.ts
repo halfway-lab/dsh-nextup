@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasCJK, redactSecrets, sanitizeSuggestion, shouldFilterSuggestion } from '../src/sanitize.ts'
+import { hasCJK, redactSecrets, redactSecretsWithStatus, sanitizeSuggestion, shouldFilterSuggestion } from '../src/sanitize.ts'
 
 describe('redactSecrets', () => {
   it('masks AWS, OpenAI, GitHub, Slack, JWT, and Stripe secret shapes', () => {
@@ -65,6 +65,7 @@ describe('redactSecrets', () => {
       'export SESSION_SECRET=continued\\',
       'lineValue',
       'export NEXT_SECRET=visible-after',
+      'echo ready',
     ].join('\n')
     const leaked = [
       'first part', 'second part with spaces', 'single quoted', 'multiline token value',
@@ -76,6 +77,20 @@ describe('redactSecrets', () => {
     expect(out).toContain('export DB_PASSWORD=<secret-token>')
     expect(out).toContain('export API_TOKEN=<secret-token>')
     expect(out).toContain('export NEXT_SECRET=<secret-token>')
+    expect(out).toContain('echo ready')
+  })
+
+  it('flags unclosed credential quotes while closed blocks keep following text visible', () => {
+    const closed = redactSecretsWithStatus('export DB_PASSWORD="closed secret"\necho ready')
+    expect(closed.unclosedQuote).toBe(false)
+    expect(closed.text).not.toContain('closed secret')
+    expect(closed.text).toContain('export DB_PASSWORD=<secret-token>')
+    expect(closed.text).toContain('echo ready')
+
+    const open = redactSecretsWithStatus('export DB_PASSWORD="still open secret\necho ready')
+    expect(open.unclosedQuote).toBe(true)
+    expect(open.text).not.toContain('still open secret')
+    expect(open.text).toContain('<secret-token>')
   })
 
   it('keeps benign mentions of token/secret/password untouched', () => {

@@ -22,6 +22,7 @@ import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE, TRANSCRIPT_RETAINED_TURNS } from '../src/transcript.ts'
 import { buildTranscript } from '../src/generate.ts'
+import { TOOL_DETAIL_WITHHELD } from '../src/sanitize.ts'
 import { createFixtureSession } from './storage.ts'
 
 let ctx: Context
@@ -258,6 +259,32 @@ describe('applyTranscriptProjection', () => {
     expect(state.tools[0]?.input).toContain('echo ready')
     expect(state.tools[0]?.input).not.toContain('db pass')
     expect(state.tools[0]?.output).not.toContain('result db pass')
+  })
+
+  it('withholds the whole tool detail with a placeholder when a credential quote is unclosed', async () => {
+    const session = await makeSession('tool-detail-unclosed-quote')
+    session.append('turn/start', { turn: 1 })
+    session.append('tool/call', {
+      turn: 1, step: 1, callId: 'uq-1' as never, name: 'bash',
+      arguments: JSON.stringify({
+        command: 'export DB_PASSWORD="unclosed secret value\necho ready',
+      }),
+    })
+    session.append('tool/result', {
+      turn: 1, step: 1,
+      message: createToolResultMessage({
+        callId: 'uq-1' as never,
+        content: [{ type: 'text', text: "export API_TOKEN='also unclosed secret\necho ready" }],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    const state = fold(session)
+    expect(state.tools[0]?.input).toBe(TOOL_DETAIL_WITHHELD)
+    expect(state.tools[0]?.output).toBe(TOOL_DETAIL_WITHHELD)
+    const dumped = JSON.stringify(state)
+    for (const text of ['unclosed secret value', 'also unclosed secret', 'echo ready', 'DB_PASSWORD', 'API_TOKEN']) {
+      expect(dumped, text).not.toContain(text)
+    }
   })
 
   it('redacts credential-like bash arguments and results before retaining tool details', async () => {

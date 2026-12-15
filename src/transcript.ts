@@ -21,7 +21,7 @@ import type { Message } from '@deepseek-ai/dsh-llm'
 import type {
   NextUpToolActivityEntry, NextUpTranscriptEntry, NextUpTranscriptState,
 } from './types.ts'
-import { redactSecrets } from './sanitize.ts'
+import { redactSecrets, redactSecretsWithStatus, TOOL_DETAIL_WITHHELD } from './sanitize.ts'
 
 /**
  * Retained-turn window for the fold. The transcript builder only ever reads
@@ -94,7 +94,9 @@ function trimTools(
 /** Redact, flatten, and bound one tool argument/result excerpt. */
 function toolDetail(text: unknown): string | undefined {
   if (typeof text !== 'string') return undefined
-  const clean = redactSecrets(text).replace(/\s+/g, ' ').trim()
+  const redacted = redactSecretsWithStatus(text)
+  if (redacted.unclosedQuote) return TOOL_DETAIL_WITHHELD
+  const clean = redacted.text.replace(/\s+/g, ' ').trim()
   if (clean === '') return undefined
   const chars = Array.from(clean)
   return chars.length > TOOL_DETAIL_MAX_CHARS
