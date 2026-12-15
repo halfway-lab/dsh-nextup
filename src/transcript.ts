@@ -55,6 +55,17 @@ function renderMessageText(message: Message): string {
 }
 
 /**
+ * Shared fail-closed redaction helper: runs the credential redactor and
+ * replaces the whole value with the caller's placeholder when a credential
+ * quote is unclosed. Every path that retains model-visible text must go
+ * through this instead of calling `redactSecrets` directly.
+ */
+function withholdOnUnclosedQuote(text: string, placeholder: string): string {
+  const redacted = redactSecretsWithStatus(text)
+  return redacted.unclosedQuote ? placeholder : redacted.text
+}
+
+/**
  * The retained entry for one user/assistant message event, or `undefined` when
  * the event carries nothing the suggestion prompt may see. Harness-injected
  * context is excluded: only `source.kind === 'user'` counts as genuine input.
@@ -68,11 +79,10 @@ function retainedEntry(
   const text = renderMessageText(message).trim()
   if (text.length === 0) return undefined
   if (message.role === 'user' && (message.source as { kind?: unknown }).kind !== 'user') return undefined
-  const redacted = redactSecretsWithStatus(text)
   return {
     seq: event.seq,
     role: message.role === 'user' ? 'user' : 'assistant',
-    text: redacted.unclosedQuote ? TEXT_WITHHELD : redacted.text,
+    text: withholdOnUnclosedQuote(text, TEXT_WITHHELD),
     turn,
   }
 }
@@ -95,9 +105,9 @@ function trimTools(
 /** Redact, flatten, and bound one tool argument/result excerpt. */
 function toolDetail(text: unknown): string | undefined {
   if (typeof text !== 'string') return undefined
-  const redacted = redactSecretsWithStatus(text)
-  if (redacted.unclosedQuote) return TOOL_DETAIL_WITHHELD
-  const clean = redacted.text.replace(/\s+/g, ' ').trim()
+  const redacted = withholdOnUnclosedQuote(text, TOOL_DETAIL_WITHHELD)
+  if (redacted === TOOL_DETAIL_WITHHELD) return TOOL_DETAIL_WITHHELD
+  const clean = redacted.replace(/\s+/g, ' ').trim()
   if (clean === '') return undefined
   const chars = Array.from(clean)
   return chars.length > TOOL_DETAIL_MAX_CHARS
