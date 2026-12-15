@@ -311,6 +311,33 @@ describe('applyTranscriptProjection', () => {
     expect(withholdOnUnclosedQuote(closed, TEXT_WITHHELD)).toBe(closed)
   })
 
+  it('detects unknown-name unclosed quotes across escaped, single-quoted, and = containing values', () => {
+    const unclosedCases: Array<[string, string, string[]]> = [
+      ['escaped double quote', 'export X="alpha\\"beta\ngamma', ['alpha', 'beta', 'gamma']],
+      ['single-quoted value', "export X='delta\nepsilon", ['delta', 'epsilon']],
+      ['multiline value with =', 'export X="line1=one\nline2=two', ['line1=one', 'line2=two']],
+    ]
+    for (const [label, input, fragments] of unclosedCases) {
+      const status = redactSecretsWithStatus(input)
+      expect(status.unclosedQuote, label).toBe(true)
+      expect(status.text, label).toBe('export X=<secret-token>')
+      for (const fragment of fragments) {
+        expect(status.text, `${label}: ${fragment}`).not.toContain(fragment)
+      }
+      expect(withholdOnUnclosedQuote(input, TEXT_WITHHELD), label).toBe(TEXT_WITHHELD)
+      expect(withholdOnUnclosedQuote(input, TOOL_DETAIL_WITHHELD), label).toBe(TOOL_DETAIL_WITHHELD)
+    }
+    const closedCases: Array<[string, string]> = [
+      ['escaped double quote', 'export X="alpha\\"beta\ngamma"'],
+      ['single-quoted value', "export X='delta\nepsilon'"],
+      ['multiline value with =', 'export X="line1=one\nline2=two"'],
+    ]
+    for (const [label, input] of closedCases) {
+      expect(redactSecretsWithStatus(input).unclosedQuote, label).toBe(false)
+      expect(withholdOnUnclosedQuote(input, TEXT_WITHHELD), label).toBe(input)
+    }
+  })
+
   it('withholds retained user/assistant text entirely when a credential quote is unclosed', async () => {
     const session = await makeSession('retained-unclosed-quote')
     session.append('turn/start', { turn: 1 })
