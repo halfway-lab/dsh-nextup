@@ -21,7 +21,7 @@ import type { Message } from '@deepseek-ai/dsh-llm'
 import type {
   NextUpToolActivityEntry, NextUpTranscriptEntry, NextUpTranscriptState,
 } from './types.ts'
-import { redactSecrets, redactSecretsWithStatus, TOOL_DETAIL_WITHHELD } from './sanitize.ts'
+import { redactSecretsWithStatus, TOOL_DETAIL_WITHHELD } from './sanitize.ts'
 
 /**
  * Retained-turn window for the fold. The transcript builder only ever reads
@@ -68,10 +68,11 @@ function retainedEntry(
   const text = renderMessageText(message).trim()
   if (text.length === 0) return undefined
   if (message.role === 'user' && (message.source as { kind?: unknown }).kind !== 'user') return undefined
+  const redacted = redactSecretsWithStatus(text)
   return {
     seq: event.seq,
     role: message.role === 'user' ? 'user' : 'assistant',
-    text: redactSecrets(text),
+    text: redacted.unclosedQuote ? TOOL_DETAIL_WITHHELD : redacted.text,
     turn,
   }
 }

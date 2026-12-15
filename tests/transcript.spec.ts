@@ -137,6 +137,33 @@ describe('applyTranscriptProjection', () => {
     expect(retained).toContain('<secret-token>')
   })
 
+  it('withholds retained user/assistant text entirely when a credential quote is unclosed', async () => {
+    const session = await makeSession('retained-unclosed-quote')
+    session.append('turn/start', { turn: 1 })
+    session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'export DB_PASSWORD="unclosed user secret\nfollowing user text' }],
+      source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+    session.append('assistant/message', {
+      turn: 1, step: 1,
+      message: createAssistantMessage({
+        content: [{ type: 'text', text: "export API_TOKEN='unclosed assistant secret\nfollowing assistant text" }],
+        source: { provider: 'main', model: 'main-model' },
+      }),
+    }, { surfaceOp: 'append' })
+    const state = fold(session)
+    expect(state.entries).toHaveLength(2)
+    expect(state.entries[0]?.text).toBe(TOOL_DETAIL_WITHHELD)
+    expect(state.entries[1]?.text).toBe(TOOL_DETAIL_WITHHELD)
+    const dumped = JSON.stringify(state)
+    for (const text of [
+      'unclosed user secret', 'following user text', 'unclosed assistant secret', 'following assistant text',
+      'DB_PASSWORD', 'API_TOKEN',
+    ]) {
+      expect(dumped, text).not.toContain(text)
+    }
+  })
+
   it('retains bounded, redacted tool inputs and outputs alongside name and outcome', async () => {
     const session = await makeSession('tool-activity')
     session.append('turn/start', { turn: 1 })
