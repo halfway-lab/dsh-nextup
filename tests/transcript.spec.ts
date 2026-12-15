@@ -296,6 +296,21 @@ describe('applyTranscriptProjection', () => {
     expect(withheld).not.toContain('DB_PASSWORD')
   })
 
+  it('withholds unknown-name assignments with an unclosed multiline quote', () => {
+    for (const name of ['X', 'MY_VALUE', 'lowercase_name']) {
+      const input = `export ${name}="first\nsecond`
+      const status = redactSecretsWithStatus(input)
+      expect(status.unclosedQuote, name).toBe(true)
+      expect(status.text, name).not.toContain('first')
+      expect(status.text, name).not.toContain('second')
+      expect(withholdOnUnclosedQuote(input, TEXT_WITHHELD), name).toBe(TEXT_WITHHELD)
+      expect(withholdOnUnclosedQuote(input, TOOL_DETAIL_WITHHELD), name).toBe(TOOL_DETAIL_WITHHELD)
+    }
+    const closed = 'export X="first\nsecond"'
+    expect(redactSecretsWithStatus(closed).unclosedQuote).toBe(false)
+    expect(withholdOnUnclosedQuote(closed, TEXT_WITHHELD)).toBe(closed)
+  })
+
   it('withholds retained user/assistant text entirely when a credential quote is unclosed', async () => {
     const session = await makeSession('retained-unclosed-quote')
     session.append('turn/start', { turn: 1 })

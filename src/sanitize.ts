@@ -230,6 +230,38 @@ function redactCredentialAssignments(text: string): { readonly text: string; rea
   return { text: out + text.slice(cursor), unclosedQuote }
 }
 
+/** Any `NAME=value` assignment, regardless of whether the name looks credential-like. */
+const GENERIC_ASSIGNMENT_PATTERN = /(?<![A-Za-z0-9_.-])([A-Za-z_][A-Za-z0-9_]*)([ \t]*=[ \t]*)/g
+
+/**
+ * Detect assignments whose name did not match the credential-key regex but
+ * whose value still has an unclosed quote. Such values are masked to the end
+ * and reported through `unclosedQuote`, so fail-closed decisions do not rely
+ * solely on variable-name regexes.
+ */
+function redactUnclosedGenericAssignments(text: string): { readonly text: string; readonly unclosedQuote: boolean } {
+  GENERIC_ASSIGNMENT_PATTERN.lastIndex = 0
+  let out = ''
+  let cursor = 0
+  let unclosedQuote = false
+  let match: RegExpExecArray | null
+  while ((match = GENERIC_ASSIGNMENT_PATTERN.exec(text)) !== null) {
+    const valueStart = match.index + match[0].length
+    const first = text[valueStart]
+    if (first === undefined || first === '\n' || first === '\r') continue
+    const value = assignmentValueEnd(text, valueStart)
+    if (!value.unclosedQuote || value.end <= valueStart) {
+      if (value.end > GENERIC_ASSIGNMENT_PATTERN.lastIndex) GENERIC_ASSIGNMENT_PATTERN.lastIndex = value.end
+      continue
+    }
+    unclosedQuote = true
+    out += text.slice(cursor, valueStart) + SECRET_TOKEN_PLACEHOLDER
+    cursor = value.end
+    GENERIC_ASSIGNMENT_PATTERN.lastIndex = value.end
+  }
+  return { text: out + text.slice(cursor), unclosedQuote }
+}
+
 /**
  * Mask secret-shaped substrings so the auxiliary model never receives them.
  * @param text - transcript text.
@@ -248,7 +280,9 @@ export function redactSecretsWithStatus(text: string): { readonly text: string; 
       return replace(match, groups)
     })
   }
-  return redactCredentialAssignments(out)
+  const assignment = redactCredentialAssignments(out)
+  const generic = redactUnclosedGenericAssignments(assignment.text)
+  return { text: generic.text, unclosedQuote: assignment.unclosedQuote || generic.unclosedQuote }
 }
 
 /**
