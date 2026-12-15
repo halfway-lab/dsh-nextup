@@ -33,7 +33,7 @@ v0.1 only predicts the user's next message. v0.2 adds an opt-in **mixed** strate
 
 Design notes and limitations: [docs/v0.2-mixed-mode.md](docs/v0.2-mixed-mode.md).
 
-### v0.3 advisor-led mixed mode (prototype)
+### v0.3 advisor-led mixed mode
 
 The shipped default is now advisor-led `mixed` mode; v0.2 mixed was still mostly predicting the next prompt and hid proactive candidates. v0.3 changes the prompt, context and UI:
 
@@ -117,7 +117,7 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 
 设计说明与限制：[docs/v0.2-mixed-mode.md](docs/v0.2-mixed-mode.md)。
 
-### v0.3 顾问式混合模式（原型）
+### v0.3 顾问式混合模式
 
 当前默认模式改为顾问式 `mixed`（v0.2 的 mixed 仍偏预测下一句、主动建议藏在切换后）。v0.3 改动：
 
