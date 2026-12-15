@@ -268,6 +268,20 @@ describe('applyTranscriptProjection', () => {
     expect(withholdOnUnclosedQuote('plain text', TEXT_WITHHELD)).toBe('plain text')
   })
 
+  it('withholds truly multiline unclosed credential quotes with TEXT_WITHHELD', () => {
+    const unclosedCommand = [
+      'export DB_PASSWORD="first line',
+      'second line without closing quote',
+      'echo ready',
+    ].join('\n')
+    const status = redactSecretsWithStatus(unclosedCommand)
+    expect(status.unclosedQuote).toBe(true)
+    expect(withholdOnUnclosedQuote(unclosedCommand, TEXT_WITHHELD)).toBe(TEXT_WITHHELD)
+    expect(withholdOnUnclosedQuote(unclosedCommand, TOOL_DETAIL_WITHHELD)).toBe(TOOL_DETAIL_WITHHELD)
+    expect(TEXT_WITHHELD).not.toContain('first line')
+    expect(TEXT_WITHHELD).not.toContain('echo ready')
+  })
+
   it('withholds retained user/assistant text entirely when a credential quote is unclosed', async () => {
     const session = await makeSession('retained-unclosed-quote')
     session.append('turn/start', { turn: 1 })
