@@ -22,7 +22,7 @@ import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE, TRANSCRIPT_RETAINED_TURNS, withholdOnUnclosedQuote } from '../src/transcript.ts'
 import { buildTranscript } from '../src/generate.ts'
-import { TEXT_WITHHELD, TOOL_DETAIL_WITHHELD } from '../src/sanitize.ts'
+import { redactSecretsWithStatus, TEXT_WITHHELD, TOOL_DETAIL_WITHHELD } from '../src/sanitize.ts'
 import { createFixtureSession } from './storage.ts'
 
 let ctx: Context
@@ -242,6 +242,20 @@ describe('applyTranscriptProjection', () => {
     expect(withholdOnUnclosedQuote(multilineEcho, TOOL_DETAIL_WITHHELD)).toBe(multilineEcho)
     expect(withholdOnUnclosedQuote('export DB_PASSWORD="a\nb"\necho "c\nd"', TEXT_WITHHELD))
       .toBe('export DB_PASSWORD=<secret-token>\necho "c\nd"')
+    // Truly multiline (real newline characters inside paired quotes): the
+    // redactor must not classify quote-internal newlines as an unclosed quote.
+    const multilineCommand = [
+      'export DB_PASSWORD="first line',
+      'second line"',
+      'echo "echo-line-one',
+      'echo-line-two"',
+    ].join('\n')
+    const multilineStatus = redactSecretsWithStatus(multilineCommand)
+    expect(multilineStatus.unclosedQuote).toBe(false)
+    expect(multilineStatus.text)
+      .toBe('export DB_PASSWORD=<secret-token>\necho "echo-line-one\necho-line-two"')
+    expect(withholdOnUnclosedQuote(multilineCommand, TEXT_WITHHELD)).toBe(multilineStatus.text)
+    expect(withholdOnUnclosedQuote(multilineCommand, TEXT_WITHHELD)).not.toBe(TEXT_WITHHELD)
     expect(withholdOnUnclosedQuote('export DB_PASSWORD="open secret\necho ready', TEXT_WITHHELD))
       .toBe(TEXT_WITHHELD)
     expect(withholdOnUnclosedQuote("export API_TOKEN='open secret", TOOL_DETAIL_WITHHELD))
