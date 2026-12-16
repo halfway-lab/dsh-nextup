@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -44,6 +45,26 @@ async function writeStore(root: string, options: { sessions?: NextUpStorageRecor
 }
 
 describe('verify:exposure real-data gate', () => {
+  it('passes the fixed real-data snapshot with accepted > 0 and a non-null overall acceptedRate', () => {
+    const snapshot = JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/exposure-gate-snapshot.json', import.meta.url)), 'utf8'))
+    const exposure = snapshot.report.summary.exposure
+    expect(exposure.accepted).toBeGreaterThan(0)
+    expect(exposure.acceptedRate).not.toBeNull()
+    expect(exposure.overall.acceptedRate).not.toBeNull()
+    expect(exposure.overall.acceptedRate).toBe(exposure.acceptedRate)
+    const evaluation = evaluateExposureGate({ report: snapshot.report, diagnosis: snapshot.diagnosis })
+    expect(evaluation.ok).toBe(true)
+    expect(evaluation.failures).toEqual([])
+    expect(evaluation.details).toMatchObject({
+      acceptedSignals: 17, accepted: 10, exposed: 64, acceptedRate: 0.15625, overallAcceptedRate: 0.15625,
+      legacyAccepted: 7, unbackedAccepted: 7,
+      legacyByCause: { overwritten: 7, 'missing-suggestion-record': 0, 'candidate-not-found': 0 },
+      recoverable: 0, unattributed: 0,
+    })
+    expect(snapshot.report.validRows).toBe(17)
+    expect(snapshot.report.validExposures).toBe(64)
+  })
+
   it('passes a backfilled snapshot when every unbacked accepted maps to a legacy cause', async () => {
     const root = await mkdtemp(join(tmpdir(), 'nextup-gate-pass-'))
     try {
@@ -59,7 +80,7 @@ describe('verify:exposure real-data gate', () => {
       expect(result.evaluation).toMatchObject({
         ok: true, skipped: false, failures: [],
         details: {
-          acceptedSignals: 4, accepted: 1, exposed: 2, acceptedRate: 0.5,
+          acceptedSignals: 4, accepted: 1, exposed: 2, acceptedRate: 0.5, overallAcceptedRate: 0.5,
           legacyAccepted: 3, unbackedAccepted: 3,
           legacyByCause: { overwritten: 1, 'missing-suggestion-record': 1, 'candidate-not-found': 1 },
           recoverable: 0, unattributed: 0,

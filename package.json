@@ -60,6 +60,7 @@
     "test": "vitest run",
     "verify:test-counts": "node scripts/verify-test-counts.mjs",
     "verify:exposure": "node scripts/verify-exposure.mjs",
+    "verify:exposure:fixture": "vitest run tests/verify-exposure-gate.spec.ts",
     "verify:secrets": "node scripts/check-no-credentials.mjs",
     "verify:client": "node scripts/verify-client-bundle.mjs",
     "check": "pnpm typecheck && pnpm verify:secrets && pnpm verify:test-counts && pnpm verify:exposure && pnpm build && pnpm verify:client",
