@@ -7,7 +7,7 @@ NextUp is a fork of studyzy/dsh-suggest-prompt (MIT) targeting DSH 0.3.0-rc.2. I
 ```sh
 pnpm install --ignore-scripts
 pnpm typecheck
-pnpm test            # 369 unit tests (vitest)
+pnpm test            # 370 unit tests (vitest)
 pnpm verify:secrets  # scans working tree, staged diff and latest commits for credential literals
 SECRETS_HISTORY_DEPTH=0 pnpm verify:secrets # scan all history (default: last 5 commits)
 SECRETS_SCAN_ROOTS=../dsh-nextup-kanban-bridge pnpm verify:secrets # also scan a sibling workspace root
@@ -28,7 +28,7 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + build +
 - Versions: peer/dev dependencies pinned to 0.3.0-rc.2; `zod` must stay 4.6.6 to match the harness; keep handler packages in peerDependencies (never dependencies).
 - `plugin_manager install_bundle` installed the local directory into the desktop profile as a linked bundle (`dsh-nextup` row active).
 - Registration: the client registers the package-page config (`plugins.bundle.config`, keyed by `dsh-nextup`) and the 0.3 `settings.section` (id `nextup`), sharing one face; it deliberately does NOT register `plugins.item`, which is reserved for official settings pages.
-- Tests: 21 files / 369 tests. E2E files under `tests/e2e` require a live model key and were not run here.
+- Tests: 21 files / 370 tests. E2E files under `tests/e2e` require a live model key and were not run here.
 ## v0.2 mixed-mode prototype
 
 - `Config.mode` (`followup` default | `mixed`) is validated in `resolveNextUpConfig`, is a volatile field (schema uses `z.union([z.const('followup'), z.const('mixed')])`), and defaults to `followup` in `cordis.patch.yml` so v0.1 behavior rolls back by config.
@@ -41,7 +41,7 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + build +
 - `generate.ts` mixed prompt is a senior-advisor review across correctness/tests/performance/security/stability/content/ux/maintainability; prefixes: `A[category]:`, legacy `P[category]:`/`P:`, `F:` (optional follow-up). `NextUpAdvisoryCategory` lives in types; category is stored/previewed optionally and defaults to `general` for P lines/unknown tokens.
 - `transcript.ts` keeps bounded (300-char) redacted `input`/`output` excerpts per tool row; state schema version 3. Only mixed mode includes those excerpts in `[Tool Activity]`; followup mode keeps v0.1 names/outcomes only.
 - Browser half adds `AdvisorSuggestions` in `conversation.input.dock` (id `nextup-advisor`, locale `nextup.actions`) showing proactive candidates with category labels; click fills draft. Advisory category locale keys live in `action-locales.ts`.
-- Tests: 21 files / 369 tests. Design doc: `docs/v0.3-advisor-mode.md`.
+- Tests: 21 files / 370 tests. Design doc: `docs/v0.3-advisor-mode.md`.
 
 - `sanitize.ts` now redacts credential assignments with parse-style grouping (key + `[:=]`, then whole value: quoted/multiline values, JSON-escaped quotes, `$(...)` substitutions, backslash/line continuations, CLI flags, URL credentials, Authorization schemes). Secrets in tool inputs/outputs are replaced before clipping. Tests cover multiline export blocks with quoted values via `redactSecrets`, `fold`, `buildTranscript`, and the mixed-mode framed prompt. Unclosed credential quotes are reported by `redactSecretsWithStatus`; both `toolDetail` (tool input/output excerpts) and `retainedEntry` (user/assistant transcript text) withhold the whole text via shared helper `withholdOnUnclosedQuote(text, placeholder)` (no partial redaction retained): tool details use `TOOL_DETAIL_WITHHELD` and transcript text uses `TEXT_WITHHELD`, while well-formed export blocks keep following text such as `echo ready` visible. A transcript source-structure test (comments/strings stripped, function bodies matched) asserts `unclosedQuote` is referenced only inside the helper and both paths call it; a direct unit test covers closed (including truly multiline paired quote values such as `echo "a\nb"` and multiline `export` blocks) and unclosed helper inputs, explicitly asserting quote-internal newlines keep `unclosedQuote=false`, redacted output contains exported `SECRET_TOKEN_PLACEHOLDER` (raw value fragments absent), and a truly multiline input missing its closing quote returns `TEXT_WITHHELD`/`TOOL_DETAIL_WITHHELD` with `unclosedQuote=true`; a multiline unclosed `DB_PASSWORD` input with a distinct plaintext secret is asserted to return `TEXT_WITHHELD` without any pre-redaction secret or key fragments. Unknown-name assignments (`export X="...`, `MY_VALUE`, lowercase names) with unclosed multiline quotes are also detected by the generic assignment pass, report `unclosedQuote=true`, and return `TEXT_WITHHELD`; closed unknown-name assignments stay untouched. Quote-shape coverage includes escaped double quotes (`export X="a\"b\nc`), single-quoted values, and multiline values containing `=`; `redactSecretsWithStatus().text` is asserted free of plaintext fragments for all unclosed forms.
 
@@ -81,9 +81,11 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + build +
 ## v0.7 standalone core
 
 - `src/prompt.ts` is the DSH-free prompt/parser core (prompt builders, transcript framing, suggestionLanguage, candidate parsing, buildTranscript). `src/standalone.ts` builds the same system prompt from a plain JSON work snapshot (transcript, optional Goal/Task Context, optional feedback rows and a weak-only [Feedback Calibration] block) and exposes `requestStandaloneCandidates` for OpenAI-compatible /chat/completions.
-- `scripts/nextup-cli.mjs` supports `prompt`, `parse`, `suggest` (reads snapshot JSON from --input or stdin); `scripts/nextup-mcp.mjs` is a stdio newline JSON-RPC MCP server exposing `nextup_prompt` and `nextup_suggest`. `tests/standalone.spec.ts` covers 10 tests including a copied-src node_modules-free import check, CLI mock-server suggestion, and MCP initialize/list/call. Design doc: `docs/v0.7-standalone-core.md`.
+- `scripts/nextup-cli.mjs` supports `prompt`, `parse`, `suggest` (reads snapshot JSON from --input or stdin); `scripts/nextup-mcp.mjs` is a stdio newline JSON-RPC MCP server exposing `nextup_prompt` and `nextup_suggest`. `tests/standalone.spec.ts` covers 11 tests including a copied-src isolation check (only zod copied; no DSH packages), CLI mock-server suggestion, MCP initialize/list/call, and progress-ledger parity. Design doc: `docs/v0.7-standalone-core.md`.
 - v0.7 is an in-progress slice: real feedback results and ranking calibration remain; the persistent board progress ledger is now wired. `withholdOnUnclosedQuote` now lives in `src/sanitize.ts` (re-exported by transcript.ts for compatibility).
 
 - Host feedback calibration: index.ts `feedbackSummaryOf(opened)` reads `readFeedback(domain)` and `summarizeNextUpFeedback`; `generateSuggestion(..., feedbackSummary)` appends `frameFeedbackCalibration` in mixed mode only. Zero rows leaves the prompt unchanged. Read failure logs and falls back to no block. Both automatic and manual paths are wired. Prompt text calls the block a weak prior with no exposure denominator. Docs: `docs/v0.7-feedback-calibration.md`.
 
 - Board progress ledger: new pure `src/progress-ledger.ts` (snapshot diff, 20-observation bound, `progressStorageKey`, `frameProgressLedger`), `progress` additive table in `nextupDomainSpec`, `readProgressLedger`/`writeProgressLedger`, and host `observeProgress` calls in read/manual task-context paths. `generateSuggestion(..., progressLedger?)` appends `[Board Progress]` in mixed mode only, gated on a present Task Context. `docs/v0.7-progress-ledger.md`; tests in `tests/progress-ledger.spec.ts` + provider integration.
+
+- Standalone progress parity: `NextUpStandaloneSnapshot.progressLedger` is validated with `nextUpProgressLedgerSchema`; `buildStandalonePrompt` emits the same mixed-only `[Board Progress]` block. MCP snapshot schema exposes the field. The isolation test now copies only zod (allowed dependency) plus src, no DSH packages.

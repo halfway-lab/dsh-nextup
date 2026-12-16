@@ -39,6 +39,7 @@ const snapshotSchema = {
     taskContext: { type: 'object', description: 'Optional board task context: goal, milestone, acceptanceCriteria, openSubtasks, todo/progress.' },
     toolActivity: { type: 'array', items: { type: 'object' }, description: 'Optional bounded tool activity records.' },
     feedback: { type: 'array', items: { type: 'object' }, description: 'Optional real-user feedback rows (accepted/dismissed/worth_it/not_worth_it).' },
+    progressLedger: { type: 'object', description: 'Optional durable board-progress ledger (observations of Task Context snapshot deltas).' },
     mode: { enum: ['mixed', 'followup'] },
     language: { type: 'string', description: 'auto (default), 简体中文, or English.' },
     maxCandidates: { type: 'integer', minimum: 1, maximum: 5 },

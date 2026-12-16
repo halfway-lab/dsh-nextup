@@ -14,6 +14,7 @@ import { finalCandidates, frameTranscript, suggestionLanguage, systemPrompt, typ
 import { rankCandidates } from './browser/candidate-ranking.ts'
 import type { NextUpCandidate } from './types.ts'
 import { normalizeNextUpTaskContext } from './task-context.ts'
+import { frameProgressLedger, nextUpProgressLedgerSchema, type NextUpProgressLedger } from './progress-ledger.ts'
 import type {
   NextUpMode, NextUpSessionContext, NextUpTaskContext, NextUpToolActivityEntry,
 } from './types.ts'
@@ -42,6 +43,8 @@ export interface NextUpStandaloneSnapshot {
   readonly taskContext?: unknown
   /** Real-user feedback rows; summarized into a descriptive calibration block. */
   readonly feedback?: readonly NextUpFeedbackRecord[]
+  /** Optional durable board-progress ledger (host progress table record). */
+  readonly progressLedger?: unknown
   /** Defaults to mixed. */
   readonly mode?: NextUpMode
   /** "auto" (default), "简体中文", or "English". */
@@ -62,6 +65,7 @@ export interface NextUpStandalonePrompt {
   readonly maxSuggestionChars: number
   readonly taskContext: NextUpTaskContext | undefined
   readonly feedbackSummary: NextUpFeedbackSummary | undefined
+  readonly progressLedger: NextUpProgressLedger | undefined
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -100,6 +104,13 @@ function validateLanguage(value: unknown): string | undefined {
   if (value === undefined || value === 'auto') return undefined
   if (typeof value !== 'string' || value.trim() === '') throw new Error('nextup: language must be "auto", "简体中文", or "English"')
   return value
+}
+
+function validateProgressLedger(value: unknown): NextUpProgressLedger | undefined {
+  if (value === undefined) return undefined
+  const parsed = nextUpProgressLedgerSchema.safeParse(value)
+  if (!parsed.success) throw new Error('nextup: snapshot.progressLedger is not a valid progress ledger')
+  return parsed.data
 }
 
 function validateMode(value: unknown): NextUpMode {
@@ -143,6 +154,7 @@ export function buildStandalonePrompt(snapshot: NextUpStandaloneSnapshot): NextU
   const maxSuggestionChars = validateMaxChars(snapshot.maxSuggestionChars)
   const taskContext = normalizeNextUpTaskContext(snapshot.taskContext)
   const feedbackSummary = snapshot.feedback === undefined ? undefined : summarizeNextUpFeedback(snapshot.feedback)
+  const progressLedger = validateProgressLedger(snapshot.progressLedger)
   const framed = frameTranscript(
     transcript,
     snapshot.toolActivity ?? [],
@@ -151,15 +163,18 @@ export function buildStandalonePrompt(snapshot: NextUpStandaloneSnapshot): NextU
     taskContext,
   )
   const calibration = mode === 'mixed' && feedbackSummary !== undefined ? frameFeedbackCalibration(feedbackSummary) : undefined
+  const progress = mode === 'mixed' ? frameProgressLedger(progressLedger) : undefined
+  const contextBlocks = [calibration, progress].filter((block): block is string => block !== undefined)
   return {
     system: systemPrompt(maxSuggestionChars, language, maxCandidates, mode),
-    user: calibration === undefined ? framed : framed + '\n\n' + calibration,
+    user: contextBlocks.length === 0 ? framed : framed + '\n\n' + contextBlocks.join('\n\n'),
     language,
     mode,
     maxCandidates,
     maxSuggestionChars,
     taskContext,
     feedbackSummary,
+    progressLedger,
   }
 }
 

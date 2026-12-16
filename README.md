@@ -82,7 +82,7 @@ Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-nex
 ### v0.7 standalone core (in progress)
 
 - DSH-free boundary: `src/prompt.ts` now owns the prompt builders, transcript framing, language heuristic and candidate parser; `src/sanitize.ts` owns shared quote-withholding; `src/standalone.ts` builds prompts from a plain work snapshot with optional Goal/Task Context and feedback calibration block.
-- Adapters: `scripts/nextup-cli.mjs` (prompt / parse / suggest) and `scripts/nextup-mcp.mjs` (stdio MCP `nextup_prompt` / `nextup_suggest`). A copied-src, no-`node_modules` test proves the standalone path has no DSH runtime dependency.
+- Adapters: `scripts/nextup-cli.mjs` (prompt / parse / suggest) and `scripts/nextup-mcp.mjs` (stdio MCP `nextup_prompt` / `nextup_suggest`). A copied-src, zod-only isolation test proves the standalone path has no DSH runtime dependency.
 - Host feedback calibration: both automatic and manual mixed generation now read feedback rows, summarize them, and append a descriptive `[Feedback Calibration]` weak-prior block; no block when rows are empty and no calibration in followup mode. See [docs/v0.7-feedback-calibration.md](docs/v0.7-feedback-calibration.md).
 - Board progress ledger: the host persists normalized Task Context snapshot deltas per session in the nextup storage domain (bounded, deduped) and adds a `[Board Progress]` block to mixed prompts only; clearing Task Context hides the block. See [docs/v0.7-progress-ledger.md](docs/v0.7-progress-ledger.md).
 - Still pending: real feedback data and ranking calibration.
@@ -209,7 +209,7 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 ### v0.7 解耦核心（进行中）
 
 - 无 DSH 运行时依赖的 prompt 核心已抽到 `src/prompt.ts`，`src/standalone.ts` 接受纯 JSON 工作快照（transcript / Goal 上下文 / Task Context / 反馈校准行）；`scripts/nextup-cli.mjs` 和 stdio MCP `scripts/nextup-mcp.mjs` 复用同一核心。
-- 验证：把 `src` 复制到无 `node_modules` 的临时目录仍可 import 并构建 prompt；21 个测试文件 / 369 个测试通过。host mixed 生成现已读取反馈聚合并附加 `[Feedback Calibration]` 弱先验块；看板进度快照差分也持久化到 `progress` 表并附加 `[Board Progress]`。待做：真实反馈数据与排序校准。详见 [docs/v0.7-progress-ledger.md](docs/v0.7-progress-ledger.md)。
+- 验证：把 `src` 复制到临时目录并只带入 `zod` 依赖（无 `@deepseek-ai/*`）仍可 import 并构建 prompt；21 个测试文件 / 370 个测试通过。host mixed 生成现已读取反馈聚合并附加 `[Feedback Calibration]` 弱先验块；看板进度快照差分也持久化到 `progress` 表并附加 `[Board Progress]`，standalone snapshot 也接受该 ledger。待做：真实反馈数据与排序校准。详见 [docs/v0.7-progress-ledger.md](docs/v0.7-progress-ledger.md)。
 
 ### 安装
 

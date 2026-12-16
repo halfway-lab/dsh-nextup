@@ -10,6 +10,7 @@ import { promisify } from 'node:util'
 import { buildStandalonePrompt, frameFeedbackCalibration, parseStandaloneCandidates } from '../src/standalone.ts'
 import { systemPrompt } from '../src/prompt.ts'
 import { summarizeNextUpFeedback } from '../src/feedback.ts'
+import { appendProgressObservation } from '../src/progress-ledger.ts'
 import type { NextUpFeedbackRecord } from '../src/domain.ts'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
@@ -71,6 +72,27 @@ describe('DSH-free standalone snapshot prompt', () => {
     expect(built.user).not.toContain('[Feedback Calibration]')
     expect(built.feedbackSummary?.rows).toBe(0)
     expect(frameFeedbackCalibration(built.feedbackSummary!)).toBeUndefined()
+  })
+
+  it('adds a validated Board Progress block from a standalone ledger in mixed mode only', () => {
+    const first = appendProgressObservation(undefined, 'standalone-progress', {
+      title: 'Ship the standalone ledger', milestone: 'Record the first snapshot',
+      openSubtasks: ['Add parser'], todoDone: 1, todoTotal: 2, progress: 50,
+    }, 1)!
+    const ledger = appendProgressObservation(first, 'standalone-progress', {
+      title: 'Ship the standalone ledger', milestone: 'Feed the delta into the prompt',
+      openSubtasks: ['Add test'], todoDone: 2, todoTotal: 2, progress: 75,
+    }, 2)!
+    const built = buildStandalonePrompt({ ...snapshot, progressLedger: ledger })
+    expect(built.progressLedger).toEqual(ledger)
+    expect(built.user).toContain('[Board Progress]')
+    expect(built.user).toContain('Board progress: 50% → 75%')
+    expect(built.user).toContain('no longer open: "Add parser"')
+    expect(built.user).toContain('newly open: "Add test"')
+    const followup = buildStandalonePrompt({ ...snapshot, progressLedger: ledger, mode: 'followup' })
+    expect(followup.user).not.toContain('[Board Progress]')
+    expect(() => buildStandalonePrompt({ ...snapshot, progressLedger: { version: 1 } }))
+      .toThrow('snapshot.progressLedger is not a valid progress ledger')
   })
 
   it('uses the shared suggestionLanguage when language is auto', () => {
@@ -184,10 +206,11 @@ describe('DSH-free standalone adapter', () => {
     }
   })
 
-  it('can import and build prompts in a temp copy of src without node_modules', async () => {
+  it('can import and build prompts in a temp src copy with only zod, no @deepseek-ai packages', async () => {
     const temp = await mkdtemp(join(tmpdir(), 'nextup-dsh-free-'))
     try {
       await cp(join(ROOT, 'src'), join(temp, 'src'), { recursive: true })
+      await cp(join(ROOT, 'node_modules', 'zod'), join(temp, 'node_modules', 'zod'), { recursive: true })
       const script = "import(" + JSON.stringify(pathToFileURL(join(temp, 'src', 'standalone.ts')).href) + ").then(m => console.log(typeof m.buildStandalonePrompt))"
       const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
         cwd: temp, encoding: 'utf8', env: { PATH: process.env.PATH ?? '' }, timeout: 30000,
