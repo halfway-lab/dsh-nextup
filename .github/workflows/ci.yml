@@ -40,6 +40,8 @@ jobs:
         run: pnpm typecheck
 
       - name: Verify no hardcoded credentials
+        env:
+          SECRETS_HISTORY_DEPTH: '0'
         run: pnpm verify:secrets
 
       - name: Test and verify documented test counts

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { findCredentialFindings, findCredentialFindingsInPatch } from '../scripts/check-no-credentials.mjs'
+import {
+  findCredentialFindings, findCredentialFindingsInPatch, RECENT_COMMIT_WINDOW, resolveHistoryDepth,
+} from '../scripts/check-no-credentials.mjs'
 
 function labels(text: string): string[] {
   return findCredentialFindings(text).map(finding => finding.label)
@@ -48,5 +50,14 @@ describe('credential scanner', () => {
       { commit: 'a'.repeat(40), file: '.artifacts/tmp.sh', line: 2, label: 'literal environment credential' },
       { commit: 'a'.repeat(40), file: '.artifacts/tmp.sh', line: 3, label: 'GitHub token' },
     ])
+  })
+
+  it('resolves SECRETS_HISTORY_DEPTH with 0 as full history', () => {
+    expect(resolveHistoryDepth(undefined)).toBe(RECENT_COMMIT_WINDOW)
+    expect(resolveHistoryDepth('')).toBe(RECENT_COMMIT_WINDOW)
+    expect(resolveHistoryDepth('0')).toBe(0)
+    expect(resolveHistoryDepth('12')).toBe(12)
+    expect(() => resolveHistoryDepth('-1')).toThrow('SECRETS_HISTORY_DEPTH must be a non-negative integer')
+    expect(() => resolveHistoryDepth('all')).toThrow('SECRETS_HISTORY_DEPTH must be a non-negative integer')
   })
 })
