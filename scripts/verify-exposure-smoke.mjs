@@ -13,13 +13,15 @@
  * All temp data is removed before exit; no user data is read.
  */
 import { spawnSync } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildExposureRecords } from '../src/exposure.ts'
 
-const gateScript = join(dirname(fileURLToPath(import.meta.url)), 'verify-exposure.mjs')
+const scriptsDirectory = dirname(fileURLToPath(import.meta.url))
+const gateScript = join(scriptsDirectory, 'verify-exposure.mjs')
+const projectRoot = join(scriptsDirectory, '..')
 const SESSION_ID = 's-exposure-smoke'
 const STORED = {
   version: 2, turn: 2, baseSeq: 20, acceptKey: 'Tab',
@@ -114,16 +116,52 @@ export async function runExposureGateSmoke() {
   }
 }
 
+/**
+ * Red regression check: a temp copy of verify-exposure.mjs has its
+ * other-attribution check removed (legacy behaviour). Running the smoke script
+ * from that copy must itself exit 1, proving the smoke gate can catch healthy
+ * but regressed gate code, not only corrupted data files.
+ */
+export async function runExposureGateSmokeRed() {
+  const root = await mkdtemp(join(projectRoot, '.verify-exposure-smoke-red-'))
+  try {
+    await cp(join(projectRoot, 'scripts'), join(root, 'scripts'), { recursive: true })
+    await cp(join(projectRoot, 'src'), join(root, 'src'), { recursive: true })
+    await cp(join(projectRoot, 'package.json'), join(root, 'package.json'))
+    const copiedGate = join(root, 'scripts', 'verify-exposure.mjs')
+    const original = await readFile(copiedGate, 'utf8')
+    const attribution = "    if ((byCause.other ?? 0) > 0) failures.push(byCause.other + ' accepted feedback row(s) have an unattributed source (cause=other)')\n"
+    if (!original.includes(attribution)) throw new Error('red check: other-attribution anchor was not found in verify-exposure.mjs')
+    await writeFile(copiedGate, original.replace(attribution, '    // red regression: legacy logic omitted the other-attribution failure\n'))
+    const run = spawnSync(process.execPath, [join(root, 'scripts', 'verify-exposure-smoke.mjs')], {
+      encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 120000,
+      env: { ...process.env, NEXTUP_EXPOSURE_SMOKE_SKIP_RED: '1' },
+    })
+    let output = null
+    try { output = JSON.parse(run.stdout) } catch { /* reported below */ }
+    const other = output?.cases?.find(entry => entry.name === 'other')
+    const detected = run.status === 1 && output?.status === 'fail' && other?.ok === false
+    return { ok: detected, status: run.status, mutation: 'removed other-attribution check', otherCase: other ?? null, stderr: run.stderr ?? '' }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+}
+
 if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1]) {
   const result = await runExposureGateSmoke()
-  process.stdout.write(JSON.stringify({ kind: 'nextup-exposure-gate-smoke', status: result.ok ? 'pass' : 'fail', ...result }, null, 2) + '\n')
-  if (result.ok) {
-    process.stderr.write('verify:exposure:smoke: PASS — live temp-dir negative gate: recoverable, other\n')
+  const red = process.env.NEXTUP_EXPOSURE_SMOKE_SKIP_RED === '1'
+    ? { ok: true, skipped: true }
+    : await runExposureGateSmokeRed()
+  const ok = result.ok && red.ok
+  process.stdout.write(JSON.stringify({ kind: 'nextup-exposure-gate-smoke', status: ok ? 'pass' : 'fail', ...result, red }, null, 2) + '\n')
+  if (ok) {
+    process.stderr.write('verify:exposure:smoke: PASS — live temp-dir negative gate: recoverable, other; red mutation detected (mutated gate -> exit 1)\n')
   } else {
-    process.stderr.write('verify:exposure:smoke: FAIL — a temp-dir negative case did not exit 1 with its attribution reason\n')
+    process.stderr.write('verify:exposure:smoke: FAIL — a temp-dir negative case or the red regression check did not behave as required\n')
     for (const entry of result.cases) {
       if (!entry.ok) process.stderr.write('  - ' + entry.name + ' (status ' + entry.status + '): ' + entry.stderr.replaceAll('\n', ' | ') + '\n')
     }
+    if (!red.ok) process.stderr.write('  - red regression: mutated gate status ' + red.status + '\n')
     process.exitCode = 1
   }
 }
