@@ -77,13 +77,15 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
   const phase = useInput(state => state.phase)
   const [dismissed, setDismissed] = useState<{ sessionId: string; baseSeq: number } | null>(null)
   const { suggestion, preview, generating } = useSuggestionSource(sessionId)
+  const suggestionBaseSeq = suggestion?.baseSeq
+  const hasSuggestion = suggestion !== null
   useEffect(() => {
     if (dismissed === null) return
-    if (suggestion === null || dismissed.sessionId !== sessionId
-      || typeof suggestion.baseSeq !== 'number' || dismissed.baseSeq !== suggestion.baseSeq) {
+    if (!hasSuggestion || dismissed.sessionId !== sessionId
+      || typeof suggestionBaseSeq !== 'number' || dismissed.baseSeq !== suggestionBaseSeq) {
       setDismissed(null)
     }
-  }, [dismissed, sessionId, suggestion])
+  }, [dismissed, sessionId, hasSuggestion, suggestionBaseSeq])
   const candidates = suggestion === null ? [] : suggestion.suggestions
   const selectionKey = candidateSelectionKey(sessionId, suggestion?.turn)
   const { select } = useCandidateSelection(selectionKey, candidates.length)

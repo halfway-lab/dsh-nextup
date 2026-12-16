@@ -179,6 +179,33 @@ describe('AdvisorSuggestions', () => {
     expect(view.queryByRole('button', { name: '隐藏建议' })).toBeNull()
   })
 
+  it('keeps the same baseSeq hidden across two consecutive polls', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+
+    for (let poll = 0; poll < 2; poll += 1) {
+      const previousCalls = k.fetchMock.mock.calls.length
+      k.setSuggestion({
+        ...SUGGESTION,
+        baseSeq: 20,
+        suggestions: [{
+          text: '同一 baseSeq 的轮询建议 ' + String(poll),
+          truncated: false,
+          kind: 'proactive',
+          category: 'tests',
+        }],
+      })
+      await waitFor(() => {
+        expect(k.fetchMock.mock.calls.length).toBeGreaterThan(previousCalls)
+      }, { timeout: 2500 })
+      await new Promise(resolve => setTimeout(resolve, 50))
+      expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+    }
+  })
+
   it('hides for follow-up-only suggestions, non-empty drafts, running agents, and streaming previews', async () => {
     const noAdvisors: NextUpSuggestion = {
       ...SUGGESTION,
