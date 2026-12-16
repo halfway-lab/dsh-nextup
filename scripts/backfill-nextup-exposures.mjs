@@ -83,7 +83,7 @@ export async function backfillExposuresFromSessions(sessionsDir, exposureDir, no
 }
 
 /** Read the newest stored suggestion per session for diagnosis / reporting. */
-async function readStoredSuggestions(sessionsDir) {
+export async function readStoredSuggestions(sessionsDir) {
   const map = new Map()
   let files = []
   try { files = (await readdir(sessionsDir)).filter(name => name.endsWith('.json')).sort() } catch (error) { if (error?.code !== 'ENOENT') throw error }

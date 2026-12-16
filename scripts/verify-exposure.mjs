@@ -1,0 +1,150 @@
+#!/usr/bin/env node
+/**
+ * Real-data exposure gate.
+ *
+ * Runs scripts/summarize-nextup-feedback.mjs against the local NextUp store and
+ * checks that:
+ *   - every accepted signal is either exposure-matched or explicitly classed as
+ *     legacy (legacyAccepted === unbackedAccepted);
+ *   - no accepted signal that could still be recovered by a backfill remains
+ *     (recoverable > 0 means the backfill was not run);
+ *   - no accepted signal is left unattributed (other > 0);
+ *   - invalid rows are not silently skipped;
+ *   - a non-empty exposure denominator gives a usable headline acceptedRate.
+ *
+ * A machine with no local NextUp feedback is a SKIP by default so this can run
+ * inside pnpm check on CI too. Pass --require-data to make an empty store fail.
+ *
+ * Usage: node scripts/verify-exposure.mjs [--feedback-dir path] [--exposure-dir path] [--sessions-dir path] [--require-data]
+ */
+import { spawnSync } from 'node:child_process'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { diagnoseUnbackedAccepted } from '../src/exposure.ts'
+import { loadExposureDirectory, loadFeedbackDirectory } from './summarize-nextup-feedback.mjs'
+import { readStoredSuggestions } from './backfill-nextup-exposures.mjs'
+
+export const LEGACY_CAUSES = ['overwritten', 'missing-suggestion-record', 'candidate-not-found']
+const scriptsDirectory = dirname(fileURLToPath(import.meta.url))
+const summarizeScript = join(scriptsDirectory, 'summarize-nextup-feedback.mjs')
+
+function optionValue(args, name, fallback) {
+  const index = args.indexOf(name)
+  return index >= 0 && args[index + 1] !== undefined ? args[index + 1] : fallback
+}
+
+export function exposureGatePaths(args = process.argv.slice(2)) {
+  const dshHome = process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== ''
+    ? process.env.DSH_HOME : join(homedir(), '.dsh')
+  const feedbackArg = optionValue(args, '--feedback-dir', optionValue(args, '--dir', join(dshHome, 'storages', 'nextup', 'feedback')))
+  return {
+    feedbackDirectory: resolve(feedbackArg),
+    exposureDirectory: resolve(optionValue(args, '--exposure-dir', join(dshHome, 'storages', 'nextup', 'exposure'))),
+    sessionsDirectory: resolve(optionValue(args, '--sessions-dir', join(dshHome, 'storages', 'nextup', 'sessions'))),
+    requireData: args.includes('--require-data'),
+  }
+}
+
+/**
+ * Evaluate a parsed summarize-nextup-feedback report plus its diagnosis.
+ * Pure so failure branches (no backfill / unattributed accepted) are unit tested.
+ */
+export function evaluateExposureGate({ report, diagnosis, requireData = false }) {
+  const failures = []
+  const exposure = report?.summary?.exposure
+  if (exposure === undefined || exposure === null) {
+    return { ok: false, skipped: false, failures: ['summary.exposure is missing'], details: null }
+  }
+  const hasData = (report.filesRead ?? 0) > 0 || (report.validRows ?? 0) > 0
+  if (!hasData) {
+    if (requireData) failures.push('no local NextUp feedback rows found (required by --require-data)')
+    else return { ok: true, skipped: true, failures: [], details: null }
+  }
+  if ((report.invalidFiles ?? []).length > 0) failures.push('invalid feedback files: ' + report.invalidFiles.length)
+  if ((report.invalidExposureFiles ?? []).length > 0) failures.push('invalid exposure files: ' + report.invalidExposureFiles.length)
+
+  const numeric = ['acceptedSignals', 'accepted', 'exposed', 'unbackedAccepted']
+  for (const key of numeric) {
+    if (!Number.isInteger(exposure[key]) || exposure[key] < 0) failures.push('summary.exposure.' + key + ' is not a non-negative integer')
+  }
+  if (!Number.isInteger(exposure.legacyAccepted) || exposure.legacyAccepted < 0) {
+    failures.push('summary.exposure.legacyAccepted is missing (accepted signals would be a silent gap)')
+  } else if (exposure.legacyAccepted !== exposure.unbackedAccepted) {
+    failures.push('legacyAccepted (' + exposure.legacyAccepted + ') !== unbackedAccepted (' + exposure.unbackedAccepted + ')')
+  }
+  if (Number.isInteger(exposure.acceptedSignals) && Number.isInteger(exposure.accepted) && Number.isInteger(exposure.legacyAccepted)
+    && exposure.accepted + exposure.legacyAccepted !== exposure.acceptedSignals) {
+    failures.push('accepted (' + exposure.accepted + ') + legacyAccepted (' + exposure.legacyAccepted + ') !== acceptedSignals (' + exposure.acceptedSignals + ')')
+  }
+  if ((report.validExposures ?? 0) === 0 && (exposure.acceptedSignals ?? 0) > 0) {
+    failures.push('no exposure rows recorded while accepted feedback exists: exposure backfill was not run')
+  }
+  if ((exposure.exposed ?? 0) > 0 && exposure.acceptedRate === null) failures.push('exposure.acceptedRate is null despite a positive exposed denominator')
+  if ((exposure.exposed ?? 0) > 0 && exposure.overall?.acceptedRate === null) failures.push('exposure.overall.acceptedRate is null despite a positive exposed denominator')
+
+  if (diagnosis === undefined || diagnosis === null) failures.push('exposure diagnosis is missing')
+  else {
+    const byCause = diagnosis.byCause ?? {}
+    const legacyClassified = LEGACY_CAUSES.reduce((sum, cause) => sum + (byCause[cause] ?? 0), 0)
+    if (diagnosis.unbackedAccepted !== exposure.unbackedAccepted) failures.push('diagnosis unbacked count differs from summary unbackedAccepted')
+    if (diagnosis.acceptedSignals !== exposure.acceptedSignals) failures.push('diagnosis acceptedSignals differs from summary acceptedSignals')
+    if (diagnosis.matchedAccepted !== exposure.accepted) failures.push('diagnosis matchedAccepted differs from summary accepted')
+    if (legacyClassified !== exposure.legacyAccepted) failures.push('unbacked accepted sources do not all map to explicit legacy causes (' + legacyClassified + ' of ' + exposure.legacyAccepted + ')')
+    if ((byCause.recoverable ?? 0) > 0) failures.push(byCause.recoverable + ' accepted feedback row(s) are still recoverable from a stored suggestion: run backfill-nextup-exposures.mjs')
+    if ((byCause.other ?? 0) > 0) failures.push(byCause.other + ' accepted feedback row(s) have an unattributed source (cause=other)')
+  }
+
+  const details = {
+    acceptedSignals: exposure.acceptedSignals,
+    accepted: exposure.accepted,
+    exposed: exposure.exposed,
+    acceptedRate: exposure.acceptedRate,
+    overallAcceptedRate: exposure.overall?.acceptedRate ?? null,
+    legacyAccepted: exposure.legacyAccepted,
+    unbackedAccepted: exposure.unbackedAccepted,
+    legacyByCause: diagnosis === undefined || diagnosis === null ? null : Object.fromEntries(LEGACY_CAUSES.map(cause => [cause, diagnosis.byCause[cause] ?? 0])),
+    recoverable: diagnosis?.byCause?.recoverable ?? null,
+    unattributed: diagnosis?.byCause?.other ?? null,
+  }
+  return { ok: failures.length === 0, skipped: false, failures, details }
+}
+
+/** Execute the documented summarize script, diagnose unbacked sources, and evaluate the gate. */
+export async function verifyExposureData(options) {
+  const { feedbackDirectory, exposureDirectory, sessionsDirectory } = options
+  const run = spawnSync(process.execPath, [summarizeScript, '--dir', feedbackDirectory, '--exposure-dir', exposureDirectory], {
+    encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+  })
+  if (run.status !== 0) throw new Error('summarize-nextup-feedback.mjs exited ' + run.status + ': ' + (run.stderr ?? '').trim())
+  let report
+  try { report = JSON.parse(run.stdout) } catch (error) { throw new Error('summarize-nextup-feedback.mjs did not return JSON: ' + String(error)) }
+  const feedback = await loadFeedbackDirectory(feedbackDirectory)
+  const exposure = await loadExposureDirectory(exposureDirectory)
+  const storedSuggestions = await readStoredSuggestions(sessionsDirectory)
+  const diagnosis = diagnoseUnbackedAccepted(feedback.records, exposure.records, storedSuggestions)
+  return { report, diagnosis, evaluation: evaluateExposureGate({ report, diagnosis, requireData: Boolean(options.requireData) }) }
+}
+
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const paths = exposureGatePaths()
+  const { report, diagnosis, evaluation } = await verifyExposureData(paths)
+  const output = {
+    kind: 'nextup-exposure-gate',
+    status: evaluation.skipped ? 'skip' : evaluation.ok ? 'pass' : 'fail',
+    feedbackDirectory: paths.feedbackDirectory,
+    exposureDirectory: paths.exposureDirectory,
+    sessionsDirectory: paths.sessionsDirectory,
+    ...evaluation,
+  }
+  process.stdout.write(JSON.stringify(output, null, 2) + '\n')
+  if (evaluation.skipped) process.stderr.write('verify:exposure: SKIP — no local NextUp feedback at ' + paths.feedbackDirectory + '\n')
+  else if (!evaluation.ok) {
+    process.stderr.write('verify:exposure: FAIL\n')
+    for (const failure of evaluation.failures) process.stderr.write('  - ' + failure + '\n')
+    process.exitCode = 1
+  } else {
+    const d = evaluation.details
+    process.stderr.write('verify:exposure: PASS — accepted ' + d.accepted + '/' + d.exposed + ' (' + (d.acceptedRate * 100).toFixed(2) + '%), legacyAccepted ' + d.legacyAccepted + ' [' + LEGACY_CAUSES.map(cause => cause + ' ' + d.legacyByCause[cause]).join(', ') + ']\n')
+  }
+}

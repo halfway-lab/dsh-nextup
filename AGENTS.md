@@ -7,15 +7,16 @@ NextUp is a fork of studyzy/dsh-suggest-prompt (MIT) targeting DSH 0.3.0-rc.2. I
 ```sh
 pnpm install --ignore-scripts
 pnpm typecheck
-pnpm test            # 383 unit tests (vitest)
+pnpm test            # 388 unit tests (vitest)
 pnpm verify:secrets  # scans working tree, staged diff and latest commits for credential literals
 SECRETS_HISTORY_DEPTH=0 pnpm verify:secrets # scan all history (default: last 5 commits)
 SECRETS_SCAN_ROOTS=../dsh-nextup-kanban-bridge pnpm verify:secrets # also scan a sibling workspace root
 pnpm verify:test-counts # runs unit tests, then fails if CHANGELOG/AGENTS counts drift
+pnpm verify:exposure # real-data gate: run summary, assert every unbacked accepted is explicit legacy; empty store skips
 pnpm verify:test-counts --write # rewrites AGENTS.md + latest CHANGELOG counts after test changes
 pnpm build           # rm -rf lib, tsc -b + tsdown -> lib/index.js, lib/client.js
 pnpm verify:client   # executes built client bundle against the platform module contract
-pnpm check           # typecheck + verify:secrets + verify:test-counts + build + verify:client
+pnpm check           # typecheck + verify:secrets + verify:test-counts + verify:exposure + build + verify:client
 ```
 
 ## v0.1 architecture notes
@@ -28,7 +29,7 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + build +
 - Versions: peer/dev dependencies pinned to 0.3.0-rc.2; `zod` must stay 4.6.6 to match the harness; keep handler packages in peerDependencies (never dependencies).
 - `plugin_manager install_bundle` installed the local directory into the desktop profile as a linked bundle (`dsh-nextup` row active).
 - Registration: the client registers the package-page config (`plugins.bundle.config`, keyed by `dsh-nextup`) and the 0.3 `settings.section` (id `nextup`), sharing one face; it deliberately does NOT register `plugins.item`, which is reserved for official settings pages.
-- Tests: 22 files / 383 tests. E2E files under `tests/e2e` require a live model key and were not run here.
+- Tests: 23 files / 388 tests. E2E files under `tests/e2e` require a live model key and were not run here.
 ## v0.2 mixed-mode prototype
 
 - `Config.mode` (`followup` default | `mixed`) is validated in `resolveNextUpConfig`, is a volatile field (schema uses `z.union([z.const('followup'), z.const('mixed')])`), and defaults to `followup` in `cordis.patch.yml` so v0.1 behavior rolls back by config.
@@ -41,7 +42,7 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + build +
 - `generate.ts` mixed prompt is a senior-advisor review across correctness/tests/performance/security/stability/content/ux/maintainability; prefixes: `A[category]:`, legacy `P[category]:`/`P:`, `F:` (optional follow-up). `NextUpAdvisoryCategory` lives in types; category is stored/previewed optionally and defaults to `general` for P lines/unknown tokens.
 - `transcript.ts` keeps bounded (300-char) redacted `input`/`output` excerpts per tool row; state schema version 3. Only mixed mode includes those excerpts in `[Tool Activity]`; followup mode keeps v0.1 names/outcomes only.
 - Browser half adds `AdvisorSuggestions` in `conversation.input.dock` (id `nextup-advisor`, locale `nextup.actions`) showing proactive candidates with category labels; click fills draft. Advisory category locale keys live in `action-locales.ts`.
-- Tests: 22 files / 383 tests. Design doc: `docs/v0.3-advisor-mode.md`.
+- Tests: 23 files / 388 tests. Design doc: `docs/v0.3-advisor-mode.md`.
 
 - `sanitize.ts` now redacts credential assignments with parse-style grouping (key + `[:=]`, then whole value: quoted/multiline values, JSON-escaped quotes, `$(...)` substitutions, backslash/line continuations, CLI flags, URL credentials, Authorization schemes). Secrets in tool inputs/outputs are replaced before clipping. Tests cover multiline export blocks with quoted values via `redactSecrets`, `fold`, `buildTranscript`, and the mixed-mode framed prompt. Unclosed credential quotes are reported by `redactSecretsWithStatus`; both `toolDetail` (tool input/output excerpts) and `retainedEntry` (user/assistant transcript text) withhold the whole text via shared helper `withholdOnUnclosedQuote(text, placeholder)` (no partial redaction retained): tool details use `TOOL_DETAIL_WITHHELD` and transcript text uses `TEXT_WITHHELD`, while well-formed export blocks keep following text such as `echo ready` visible. A transcript source-structure test (comments/strings stripped, function bodies matched) asserts `unclosedQuote` is referenced only inside the helper and both paths call it; a direct unit test covers closed (including truly multiline paired quote values such as `echo "a\nb"` and multiline `export` blocks) and unclosed helper inputs, explicitly asserting quote-internal newlines keep `unclosedQuote=false`, redacted output contains exported `SECRET_TOKEN_PLACEHOLDER` (raw value fragments absent), and a truly multiline input missing its closing quote returns `TEXT_WITHHELD`/`TOOL_DETAIL_WITHHELD` with `unclosedQuote=true`; a multiline unclosed `DB_PASSWORD` input with a distinct plaintext secret is asserted to return `TEXT_WITHHELD` without any pre-redaction secret or key fragments. Unknown-name assignments (`export X="...`, `MY_VALUE`, lowercase names) with unclosed multiline quotes are also detected by the generic assignment pass, report `unclosedQuote=true`, and return `TEXT_WITHHELD`; closed unknown-name assignments stay untouched. Quote-shape coverage includes escaped double quotes (`export X="a\"b\nc`), single-quoted values, and multiline values containing `=`; `redactSecretsWithStatus().text` is asserted free of plaintext fragments for all unclosed forms.
 
@@ -102,3 +103,5 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + build +
 - Unbacked accepted diagnosis: `diagnoseUnbackedAccepted(feedback, exposures, storedSuggestionsMap)` in `src/exposure.ts` classifies recoverable / overwritten / missing-suggestion-record / candidate-not-found / other. Backfill CLI composes before/after diagnosis report fields and `byCause`; tests in `tests/exposure.spec.ts` cover all branches. Latest local snapshot: 10 accepted, 2 matched pre → after diagnostic backfill 3 matched / 46 exposed = 6.52%, 7 unbacked all overwritten.
 
 - Headline exposure metric: `NextUpFeedbackExposureSummary.legacyAccepted` (= unbackedAccepted) names excluded accepted; `acceptedRate`/`legacyExcluded`/`overall.acceptedRate` all use the legacy-excluded exposure-backed cohort (null only when exposed=0). New provider test accepts turn1 and turn2 across later suggestion-record overwrites and asserts summary still matches exposures (2 accepted / 9 exposed, legacyAccepted 0). Latest live summary: 12 accepted signals, 5 matched, 7 legacyAccepted, 48 exposures, acceptedRate 5/48 (10.42%).
+
+- Exposure real-data gate: new `scripts/verify-exposure.mjs` (`pnpm verify:exposure`, wired into `pnpm check`). It runs `summarize-nextup-feedback.mjs`, diagnoses unbacked accepted sources with stored suggestions, and fails when exposure is missing (backfill not run), `recoverable>0`, `other>0`, `legacyAccepted` missing/mismatch, invalid files, null headline rate with exposed>0, or accepted with zero exposures. It skips an empty local store (CI); `--require-data` turns that into failure. Tests: `tests/verify-exposure-gate.spec.ts` (5). Latest real gate PASS: accepted 6/54 (11.11%), legacyAccepted 7 all overwritten, acceptedSignals 13 (and exposed 54).

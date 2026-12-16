@@ -107,7 +107,7 @@ node scripts/backfill-nextup-exposures.mjs
 node scripts/summarize-nextup-feedback.mjs
 ```
 
-The first command reads the newest stored suggestion per session (honouring `DSH_HOME`) and writes its real candidate list into the exposure denominator, so a new environment does not show a misleading null `acceptedRate`. It is idempotent; older overwritten suggestion records stay unbacked and appear only in `acceptedSignals`/`unbackedAccepted` — no denominator is invented. A fresh install reports zero work. The report also prints `unbackedAcceptedBefore` / `unbackedAcceptedAfter` with `byCause` (recoverable, overwritten, missing-suggestion-record, candidate-not-found, other) so missing suggestion records are explicit. Details: [docs/v0.7-exposure-denominator.md](docs/v0.7-exposure-denominator.md).
+The first command reads the newest stored suggestion per session (honouring `DSH_HOME`) and writes its real candidate list into the exposure denominator, so a new environment does not show a misleading null `acceptedRate`. It is idempotent; older overwritten suggestion records stay unbacked and appear only in `acceptedSignals`/`unbackedAccepted` — no denominator is invented. A fresh install reports zero work. The report also prints `unbackedAcceptedBefore` / `unbackedAcceptedAfter` with `byCause` (recoverable, overwritten, missing-suggestion-record, candidate-not-found, other) so missing suggestion records are explicit. `pnpm verify:exposure` runs inside `pnpm check`: it executes the summary against the real store and fails if a backfill is still needed or any unbacked accepted lacks a legacy cause; a store with no feedback is skipped. Details: [docs/v0.7-exposure-denominator.md](docs/v0.7-exposure-denominator.md).
 
 ### Use
 
@@ -242,7 +242,7 @@ node scripts/backfill-nextup-exposures.mjs
 node scripts/summarize-nextup-feedback.mjs
 ```
 
-第一条命令会读取每个 session 最新保留的 suggestion record（遵循 `DSH_HOME`），把真实候选列表回填到 exposure 分母，避免新环境把 `acceptedRate` 误显示为 null。命令幂等；更早被覆盖的 suggestion record 仍是无 exposure 的 unbacked，只计入 `acceptedSignals`/`unbackedAccepted`，不会臆造分母。全新安装会报告零工作量。报告同时打印 `unbackedAcceptedBefore` / `unbackedAcceptedAfter` 及 `byCause`（recoverable / overwritten / missing-suggestion-record / candidate-not-found / other），明确哪些 accepted 可回填、哪些已因覆盖不可恢复。详见 [docs/v0.7-exposure-denominator.md](docs/v0.7-exposure-denominator.md)。
+第一条命令会读取每个 session 最新保留的 suggestion record（遵循 `DSH_HOME`），把真实候选列表回填到 exposure 分母，避免新环境把 `acceptedRate` 误显示为 null。命令幂等；更早被覆盖的 suggestion record 仍是无 exposure 的 unbacked，只计入 `acceptedSignals`/`unbackedAccepted`，不会臆造分母。全新安装会报告零工作量。报告同时打印 `unbackedAcceptedBefore` / `unbackedAcceptedAfter` 及 `byCause`（recoverable / overwritten / missing-suggestion-record / candidate-not-found / other），明确哪些 accepted 可回填、哪些已因覆盖不可恢复。`pnpm verify:exposure` 已纳入 `pnpm check`：它对真实本地数据运行 summary，若仍待回填或存在没有 legacy 归因的 unbacked accepted 就失败；没有任何反馈的全新环境跳过。详见 [docs/v0.7-exposure-denominator.md](docs/v0.7-exposure-denominator.md)。
 
 ### 使用
 
