@@ -280,4 +280,38 @@ describe('verify-test-counts parsing', () => {
       docs.cleanup()
     }
   })
+
+  it('leaves no partial backups when the second backup write fails', () => {
+    const docs = makeTempDocs(VALID_AGENTS, VALID_CHANGELOG)
+    const beforeEntries = readdirSync(docs.dir).sort()
+    try {
+      let calls = 0
+      const result = writeDocumentedCounts({
+        agents: VALID_AGENTS,
+        changelog: VALID_CHANGELOG,
+        agentsPath: docs.agentsPath,
+        changelogPath: docs.changelogPath,
+        fileCount: 16,
+        testCount: 310,
+        writeFile: (path, content) => {
+          calls += 1
+          // Calls 1-2 are the backup writes; the second backup fails before any document write.
+          if (calls === 2) throw new Error('EIO on backup')
+          writeFileSync(path, content)
+        },
+      })
+      expect(calls).toBe(2)
+      expect(result).toEqual({
+        changed: [],
+        failures: ['backup write failed for CHANGELOG.md: EIO on backup'],
+      })
+      expect(readFileSync(docs.agentsPath, 'utf8')).toBe(VALID_AGENTS)
+      expect(readFileSync(docs.changelogPath, 'utf8')).toBe(VALID_CHANGELOG)
+      const afterEntries = readdirSync(docs.dir).sort()
+      expect(afterEntries).toEqual(beforeEntries)
+      expect(afterEntries.some(name => name.includes('-backup-'))).toBe(false)
+    } finally {
+      docs.cleanup()
+    }
+  })
 })
