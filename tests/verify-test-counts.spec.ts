@@ -314,4 +314,45 @@ describe('verify-test-counts parsing', () => {
       docs.cleanup()
     }
   })
+
+  it('keeps both the backup-write error and cleanup error when backup cleanup fails', () => {
+    const docs = makeTempDocs(VALID_AGENTS, VALID_CHANGELOG)
+    try {
+      let writes = 0
+      let removals = 0
+      const result = writeDocumentedCounts({
+        agents: VALID_AGENTS,
+        changelog: VALID_CHANGELOG,
+        agentsPath: docs.agentsPath,
+        changelogPath: docs.changelogPath,
+        fileCount: 16,
+        testCount: 310,
+        writeFile: (path, content) => {
+          writes += 1
+          if (writes === 2) throw new Error('EIO on backup')
+          writeFileSync(path, content)
+        },
+        removeFile: (path) => {
+          removals += 1
+          // The first cleanup targets the failed current backup; the second targets
+          // the AGENTS.md backup that was written successfully.
+          if (removals === 2) throw new Error('EIO on cleanup')
+          rmSync(path, { force: true })
+        },
+      })
+      expect(writes).toBe(2)
+      expect(removals).toBe(2)
+      expect(result).toEqual({
+        changed: [],
+        failures: [
+          'backup write failed for CHANGELOG.md: EIO on backup',
+          'backup cleanup failed for AGENTS.md: EIO on cleanup',
+        ],
+      })
+      expect(readFileSync(docs.agentsPath, 'utf8')).toBe(VALID_AGENTS)
+      expect(readFileSync(docs.changelogPath, 'utf8')).toBe(VALID_CHANGELOG)
+    } finally {
+      docs.cleanup()
+    }
+  })
 })
