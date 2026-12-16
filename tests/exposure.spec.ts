@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { NextUpCandidate } from '../src/types.ts'
 import type { NextUpExposureRecord, NextUpFeedbackRecord, NextUpStorageRecord } from '../src/domain.ts'
-import { buildExposureRecords, exposureStorageKey } from '../src/exposure.ts'
+import { buildExposureRecords, diagnoseUnbackedAccepted, exposureStorageKey } from '../src/exposure.ts'
 import { summarizeNextUpFeedback } from '../src/feedback.ts'
 import { frameFeedbackCalibration } from '../src/standalone.ts'
 import { nextUpDomainSpec, readExposureRecords, writeExposureRecords } from '../src/records.ts'
@@ -151,6 +151,40 @@ describe('exposure denominator', () => {
       const summary = summarizeNextUpFeedback([accepted(7, 2867, 85)], loaded.records)
       expect(summary.exposure).toMatchObject({ accepted: 1, exposed: 2, acceptedRate: 0.5 })
     } finally { await rm(dir, { recursive: true, force: true }) }
+  })
+
+  it('diagnoses unbacked accepted rows as recoverable, overwritten, missing-record or candidate-not-found', () => {
+    const matched = buildExposureRecords('s-feedback', RECORD)[1]!
+    const feedback = [
+      accepted(4, 20, 90),
+      { ...accepted(4, 20, 10), candidateIndex: 1 },
+      { ...accepted(4, 20, 99), candidateIndex: 99 },
+      { ...accepted(1, 1, 80), sessionId: 's-overwritten' },
+      { ...accepted(1, 1, 80), sessionId: 's-missing' },
+    ]
+    const stored = new Map([
+      ['s-feedback', RECORD],
+      ['s-overwritten', { ...RECORD, turn: 5, baseSeq: 30 }],
+    ])
+    const diagnosis = diagnoseUnbackedAccepted(feedback, [matched], stored)
+    expect(diagnosis).toMatchObject({
+      acceptedSignals: 5,
+      matchedAccepted: 1,
+      unbackedAccepted: 4,
+      recoverable: 1,
+      unrecoverable: 3,
+      byCause: {
+        recoverable: 1, overwritten: 1, 'missing-suggestion-record': 1, 'candidate-not-found': 1, other: 0,
+      },
+    })
+    expect(diagnosis.entries.map(entry => entry.cause).sort()).toEqual([
+      'candidate-not-found', 'missing-suggestion-record', 'overwritten', 'recoverable',
+    ])
+    // Once the legitimate backfill replays the stored record, the recoverable
+    // row becomes matched and only the genuinely unrecoverable rows remain.
+    const afterBackfill = diagnoseUnbackedAccepted(feedback, buildExposureRecords('s-feedback', RECORD), stored)
+    expect(afterBackfill).toMatchObject({ matchedAccepted: 2, unbackedAccepted: 3, recoverable: 0, unrecoverable: 3 })
+    expect(afterBackfill.byCause.overwritten).toBe(1)
   })
 
   it('follows the README first-run backfill flow on a clean DSH_HOME and matches the exposure summary contract', async () => {

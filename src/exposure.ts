@@ -9,7 +9,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import type { NextUpExposureRecord, NextUpStorageRecord } from './domain.ts'
+import type { NextUpExposureRecord, NextUpFeedbackRecord, NextUpStorageRecord } from './domain.ts'
 import { isDirectionFallbackNote, rankCandidates } from './browser/candidate-ranking.ts'
 
 /**
@@ -52,4 +52,101 @@ export function buildExposureRecords(
     selectable: !isDirectionFallbackNote(candidate),
     createdAt: now,
   }))
+}
+
+/** Why an accepted feedback row has no matching exposure and whether it is recoverable. */
+export type NextUpUnbackedAcceptedCause =
+  | 'recoverable'
+  | 'overwritten'
+  | 'missing-suggestion-record'
+  | 'candidate-not-found'
+  | 'other'
+
+/** One unbacked accepted feedback row with its diagnosis. */
+export interface NextUpUnbackedAcceptedEntry {
+  readonly sessionId: string
+  readonly turn: number
+  readonly baseSeq: number
+  readonly candidateIndex: number | null
+  readonly cause: NextUpUnbackedAcceptedCause
+}
+
+/** Recovery-oriented diagnosis of accepted feedback not represented in the exposure denominator. */
+export interface NextUpUnbackedAcceptedDiagnosis {
+  readonly acceptedSignals: number
+  readonly matchedAccepted: number
+  readonly unbackedAccepted: number
+  readonly recoverable: number
+  readonly unrecoverable: number
+  readonly byCause: Record<NextUpUnbackedAcceptedCause, number>
+  readonly entries: readonly NextUpUnbackedAcceptedEntry[]
+}
+
+function acceptedDiagnosisKey(sessionId: string, turn: number, baseSeq: number, candidateIndex: number): string {
+  return JSON.stringify([sessionId, turn, baseSeq, candidateIndex])
+}
+
+/**
+ * Distinguish unbacked accepted feedback that the backfill can still recover
+ * from the newest stored suggestion, from rows whose suggestion record was
+ * overwritten, missing on disk, or lacks the accepted candidate. Only a genuine
+ * candidate list from a stored record counts as recoverable.
+ * @param feedbackRecords - all feedback rows.
+ * @param exposureRecords - already recorded exposure rows (before or after a backfill).
+ * @param storedSuggestions - the one retained suggestion record per session.
+ */
+export function diagnoseUnbackedAccepted(
+  feedbackRecords: readonly NextUpFeedbackRecord[],
+  exposureRecords: readonly NextUpExposureRecord[],
+  storedSuggestions: ReadonlyMap<string, NextUpStorageRecord>,
+): NextUpUnbackedAcceptedDiagnosis {
+  const exposedKeys = new Set<string>()
+  for (const exposure of exposureRecords) {
+    if (exposure.selectable) exposedKeys.add(acceptedDiagnosisKey(exposure.sessionId, exposure.turn, exposure.baseSeq, exposure.candidateIndex))
+  }
+  const byCause: Record<NextUpUnbackedAcceptedCause, number> = {
+    recoverable: 0,
+    overwritten: 0,
+    'missing-suggestion-record': 0,
+    'candidate-not-found': 0,
+    other: 0,
+  }
+  const entries: NextUpUnbackedAcceptedEntry[] = []
+  let acceptedSignals = 0
+  let matchedAccepted = 0
+  for (const feedback of feedbackRecords) {
+    if (feedback.signal !== 'accepted') continue
+    acceptedSignals += 1
+    if (feedback.candidateIndex !== null
+      && exposedKeys.has(acceptedDiagnosisKey(feedback.sessionId, feedback.turn, feedback.baseSeq, feedback.candidateIndex))) {
+      matchedAccepted += 1
+      continue
+    }
+    let cause: NextUpUnbackedAcceptedCause
+    const stored = storedSuggestions.get(feedback.sessionId)
+    if (stored === undefined) cause = 'missing-suggestion-record'
+    else if (stored.turn === feedback.turn && stored.baseSeq === feedback.baseSeq) {
+      const candidate = feedback.candidateIndex === null
+        ? undefined
+        : buildExposureRecords(feedback.sessionId, stored).find(row => row.candidateIndex === feedback.candidateIndex && row.selectable)
+      cause = candidate === undefined ? 'candidate-not-found' : 'recoverable'
+    } else if (stored.turn > feedback.turn || (stored.turn === feedback.turn && stored.baseSeq > feedback.baseSeq)) {
+      cause = 'overwritten'
+    } else cause = 'other'
+    byCause[cause] += 1
+    entries.push({
+      sessionId: feedback.sessionId, turn: feedback.turn, baseSeq: feedback.baseSeq,
+      candidateIndex: feedback.candidateIndex, cause,
+    })
+  }
+  const recoverable = byCause.recoverable
+  return {
+    acceptedSignals,
+    matchedAccepted,
+    unbackedAccepted: entries.length,
+    recoverable,
+    unrecoverable: entries.length - recoverable,
+    byCause,
+    entries,
+  }
 }
