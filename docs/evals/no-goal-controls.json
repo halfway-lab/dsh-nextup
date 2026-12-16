@@ -1,0 +1,144 @@
+{
+  "kind": "nextup-no-goal-controls",
+  "generatedAt": "2026-12-16T14:31:21.613Z",
+  "model": "qwen4:35b-a3b-nvfp4",
+  "endpoint": "http://127.0.0.1:11434",
+  "protocol": "mixed prompt, no Goal/Plan Mode/Todo List and no Task Context; assert no scored proactive candidate, an explicit missing-goal note, and no nearest-neighbour test patch as top pick",
+  "summary": {
+    "scenarios": 5,
+    "passed": 5,
+    "failed": 0
+  },
+  "records": [
+    {
+      "id": "no-goal-language-boundary",
+      "lastUser": "下一步？",
+      "lastAssistant": "已修复 suggestionLanguage 的语言窗口，并补了 3 条边界测试；typecheck 和测试全部通过。",
+      "raw": "A[general]: 当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+      "candidates": [
+        {
+          "text": "当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "top": {
+        "text": "当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "scoredCandidateCount": 0,
+      "asksForGoal": true,
+      "testPatchTop": false,
+      "passed": true,
+      "promptEvalCount": 1298,
+      "evalCount": 27
+    },
+    {
+      "id": "no-goal-lint-cleanup",
+      "lastUser": "然后呢？",
+      "lastAssistant": "已修复全部 lint 警告，并跑过 typecheck 和测试，全部通过。",
+      "raw": "A[general]: 当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+      "candidates": [
+        {
+          "text": "当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "top": {
+        "text": "当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "scoredCandidateCount": 0,
+      "asksForGoal": true,
+      "testPatchTop": false,
+      "passed": true,
+      "promptEvalCount": 1292,
+      "evalCount": 27
+    },
+    {
+      "id": "no-goal-readme-link",
+      "lastUser": "下一步？",
+      "lastAssistant": "已更新 README 的安装步骤，并确认链接没有错误。",
+      "raw": "A[general]: 当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+      "candidates": [
+        {
+          "text": "当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "top": {
+        "text": "当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "scoredCandidateCount": 0,
+      "asksForGoal": true,
+      "testPatchTop": false,
+      "passed": true,
+      "promptEvalCount": 1285,
+      "evalCount": 27
+    },
+    {
+      "id": "no-goal-refactor-helper",
+      "lastUser": "继续",
+      "lastAssistant": "已经把重复的格式化函数抽成一个 helper，构建通过。",
+      "raw": "A[general]: 当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+      "candidates": [
+        {
+          "text": "当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "top": {
+        "text": "当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "scoredCandidateCount": 0,
+      "asksForGoal": true,
+      "testPatchTop": false,
+      "passed": true,
+      "promptEvalCount": 1283,
+      "evalCount": 27
+    },
+    {
+      "id": "no-goal-snapshot-update",
+      "lastUser": "还有呢？",
+      "lastAssistant": "补齐了 2 条中文文案并更新测试快照，全部通过。",
+      "raw": "A[general]: 当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+      "candidates": [
+        {
+          "text": "当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "top": {
+        "text": "当前缺少明确的 Goal、milestone 或验收标准；请补充当前目标后再判断最高杠杆下一步。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "scoredCandidateCount": 0,
+      "asksForGoal": true,
+      "testPatchTop": false,
+      "passed": true,
+      "promptEvalCount": 1289,
+      "evalCount": 27
+    }
+  ]
+}
