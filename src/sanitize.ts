@@ -493,3 +493,15 @@ export function shouldFilterProactiveSuggestion(text: string): boolean {
   if (EVALUATIVE.test(value)) return true
   return false
 }
+
+
+/**
+ * Shared fail-closed redaction helper: runs the credential redactor and
+ * replaces the whole value with the caller's placeholder when a credential
+ * quote is unclosed. Every path that retains model-visible text must go
+ * through this instead of calling `redactSecrets` directly.
+ */
+export function withholdOnUnclosedQuote(text: string, placeholder: string): string {
+  const redacted = redactSecretsWithStatus(text)
+  return redacted.unclosedQuote ? placeholder : redacted.text
+}

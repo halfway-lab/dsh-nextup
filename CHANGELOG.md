@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — v0.6 evaluation pilot
+## Unreleased — v0.6 evaluation pilot + v0.7 standalone core
 
 - Added `scripts/eval-highest-leverage.mjs`: six fixed project-realistic scenarios; treatment is the v0.5 mixed highest-leverage prompt plus task context (top proactive candidate by `rankCandidates`), baseline is the v0.1 follow-up prompt without goal context; a blind local Ollama judge scores both in reversed order.
 - First pilot (6 valid): NextUp 6 wins / 0 losses / 0 ties; mean judging score 8.58 vs 3.75; mean 2.08 s vs 0.40 s latency; mean prompt tokens 1,179.5 vs 472.2; mean top-candidate length 171.7 vs 17.7 chars. Explicit caveats: n=6 scenarios constructed by us, same model as judge, unequal detail/length, one weak baseline, judge proxy not real feedback. See `docs/v0.6-evaluation-pilot.md` and `docs/evals/highest-leverage-pilot.json`.
@@ -13,7 +13,8 @@
 - Fresh holdout validation: froze 16 normal + 3 fallback-control scenarios in commit 28e3817 before running. Local qwen4: 12 wins / 1 loss / 2 ties (15 valid), mean 7.70 vs 5.70; independent DeepSeek two-pass opposite-label combined: 11 wins / 1 loss / 4 ties, mean 7.97 vs 6.50; stable loss image-thumbnail. **Fallback controls 2/3 — vendor-wait failed the expectation** (scored pre-audit checklist); recorded as an accepted open limitation in `docs/v0.6-evidence-ledger.md`. See `docs/v0.6-holdout.md` and `docs/evals/holdout-*`.
 - Language context fix: when the newest user message has no CJK (for example an English quotation in a Chinese conversation), `suggestionLanguage` now also checks the bounded eight-message preamble including assistant replies before falling back to English. The caller passes only older transcript entries as history to avoid double-counting the current window. Keeps Chinese suggestions after one English message in a Chinese conversation; an English-only conversation still stays English. Boundary tests pin the exactly-two-of-four Chinese user short-circuit (including an empty or path-only latest user message) and the no-Chinese-context controls.
 - No-Goal/no-Task-Context controls: added 5 no-goal controls and an evaluator that asserts no numeric-leverage top pick, an explicit missing-goal response, and no nearest-neighbour test patch top pick. Mixed prompts now have a highest-priority missing-Goal branch returning exactly one unscored A[general] asking for the goal; after two wording revisions the controls pass 5/5 (0/5 before).
-- Tests: 19 test files / 349 tests pass (24 added: feedback path, roll-up, prompt-contract, language-context, and no-goal-control coverage).
+- DSH-free standalone core: prompt builders, transcript framing, language heuristic and candidate parser moved to `src/prompt.ts`; shared quote withholding moved to pure `src/sanitize.ts`; new `src/standalone.ts` turns a plain work snapshot into a prompt with optional Goal/Task Context and a descriptive feedback calibration block. Added CLI (`prompt`/`parse`/`suggest`) and stdio MCP server (`nextup_prompt`/`nextup_suggest`). A copied-src/node_modules-free test proves the standalone path has no DSH runtime dependency. See `docs/v0.7-standalone-core.md`.
+- Tests: 20 test files / 359 tests pass (34 added: feedback path, roll-up, prompt-contract, language-context, no-goal-control, and standalone-core coverage).
 
 ## v0.5.0 (2026-12-15, highest-leverage next step)
 

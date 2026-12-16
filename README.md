@@ -79,6 +79,12 @@ Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-nex
 - Feedback capture is wired: accepted/dismissed implicit signals and explicit worth-it/not-worth-it buttons on the scored top pick POST to /api/nextup/feedback. The host re-reads the stored suggestion, validates turn/baseSeq/candidate index, and stores canonical feedback rows in an additive plugin-domain table (never the session log). Details: [docs/v0.6-feedback-capture.md](docs/v0.6-feedback-capture.md).
 - Feedback summary CLI: node scripts/summarize-nextup-feedback.mjs reads and validates the feedback rows and prints signal counts, worth-it rate, accepted candidate indexes and leverage buckets without claiming an acceptance rate (no exposure denominator yet).
 
+### v0.7 standalone core (in progress)
+
+- DSH-free boundary: `src/prompt.ts` now owns the prompt builders, transcript framing, language heuristic and candidate parser; `src/sanitize.ts` owns shared quote-withholding; `src/standalone.ts` builds prompts from a plain work snapshot with optional Goal/Task Context and feedback calibration block.
+- Adapters: `scripts/nextup-cli.mjs` (prompt / parse / suggest) and `scripts/nextup-mcp.mjs` (stdio MCP `nextup_prompt` / `nextup_suggest`). A copied-src, no-`node_modules` test proves the standalone path has no DSH runtime dependency.
+- Still pending: host feedback-driven calibration, persistent board progress ledger, real feedback rows. See [docs/v0.7-standalone-core.md](docs/v0.7-standalone-core.md).
+
 ### Install
 
 Local checkout (linked bundle; verified in the Desktop profile through the DSH plugin manager):
@@ -197,6 +203,11 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 - 无 Goal/无 Task Context 对照组：5 段没有 Goal、milestone、验收标准或 Task Context 的短 transcript，断言 mixed prompt 不会给出杠杆分，也不会把最近邻测试修补当作首选。新增的最高优先级缺目标分支只输出一条不带分的 A[general] 并请用户补充目标；对照现在 5/5 通过。详见 [docs/v0.6-no-goal-controls.md](docs/v0.6-no-goal-controls.md)。
 - 反馈采集已接上：采纳/隐藏的隐式反馈，以及给最高分首选的“值得/不值得”按钮，都 POST 到 /api/nextup/feedback。宿主重新读取已存建议，校验 turn/baseSeq/candidate index，并把规范化的反馈写入插件域的新增表（不写会话日志）。详见 [docs/v0.6-feedback-capture.md](docs/v0.6-feedback-capture.md)。
 - 反馈汇总 CLI：node scripts/summarize-nextup-feedback.mjs 读取并校验反馈行，输出各信号计数、值得投入比例、被采纳候选的索引与杠杆分桶；由于还没有曝光分母，不宣称采纳率。
+
+### v0.7 解耦核心（进行中）
+
+- 无 DSH 运行时依赖的 prompt 核心已抽到 `src/prompt.ts`，`src/standalone.ts` 接受纯 JSON 工作快照（transcript / Goal 上下文 / Task Context / 反馈校准行）；`scripts/nextup-cli.mjs` 和 stdio MCP `scripts/nextup-mcp.mjs` 复用同一核心。
+- 验证：把 `src` 复制到无 `node_modules` 的临时目录仍可 import 并构建 prompt；20 个测试文件 / 359 个测试通过。待做：host 的反馈校准接入、看板进度持久化账本和真实反馈数据。详见 [docs/v0.7-standalone-core.md](docs/v0.7-standalone-core.md)。
 
 ### 安装
 

@@ -23,8 +23,9 @@ import type {
   NextUpTranscriptState,
 } from './types.ts'
 import {
-  redactSecretsWithStatus, sanitizeSuggestion, TEXT_WITHHELD, TOOL_DETAIL_WITHHELD,
+  sanitizeSuggestion, TEXT_WITHHELD, TOOL_DETAIL_WITHHELD, withholdOnUnclosedQuote,
 } from './sanitize.ts'
+export { withholdOnUnclosedQuote } from './sanitize.ts'
 
 /**
  * Retained-turn window for the fold. The transcript builder only ever reads
@@ -67,17 +68,6 @@ function renderMessageText(message: Message): string {
     if (block.type === 'text') out += block.text
   }
   return out
-}
-
-/**
- * Shared fail-closed redaction helper: runs the credential redactor and
- * replaces the whole value with the caller's placeholder when a credential
- * quote is unclosed. Every path that retains model-visible text must go
- * through this instead of calling `redactSecrets` directly.
- */
-export function withholdOnUnclosedQuote(text: string, placeholder: string): string {
-  const redacted = redactSecretsWithStatus(text)
-  return redacted.unclosedQuote ? placeholder : redacted.text
 }
 
 /** Whether a runtime value is a plain record. */

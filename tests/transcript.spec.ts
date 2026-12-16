@@ -146,6 +146,7 @@ describe('applyTranscriptProjection', () => {
   it('keeps every unclosedQuote decision inside the shared helper used by both paths', async () => {
     const { readFile } = await import('node:fs/promises')
     const source = await readFile(new URL('../src/transcript.ts', import.meta.url), 'utf8')
+    const sanitizeSource = await readFile(new URL('../src/sanitize.ts', import.meta.url), 'utf8')
 
     const stripCommentsAndStrings = (input: string): string => {
       let out = ''
@@ -231,9 +232,9 @@ describe('applyTranscriptProjection', () => {
     }
 
     const code = stripCommentsAndStrings(source)
-    const helper = functionBody(code, 'withholdOnUnclosedQuote')
+    const helper = functionBody(sanitizeSource, 'withholdOnUnclosedQuote')
     expect(helper).toMatch(/\bunclosedQuote\b/)
-    expect(code.replace(helper, '')).not.toMatch(/\bunclosedQuote\b/)
+    expect(code).not.toMatch(/\bunclosedQuote\b/)
     expect(functionBody(code, 'retainedEntry')).toMatch(/\bwithholdOnUnclosedQuote\s*\(/)
     expect(functionBody(code, 'toolDetail')).toMatch(/\bwithholdOnUnclosedQuote\s*\(/)
   })
