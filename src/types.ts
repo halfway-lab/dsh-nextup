@@ -130,6 +130,32 @@ export interface NextUpToolActivityEntry {
   readonly output?: string
 }
 
+/** The current goal snapshot retained for advisor context (bounded and redacted). */
+export interface NextUpGoalContext {
+  /** Goal objective text. */
+  readonly objective: string
+  /** Lifecycle phase reported by the goal projection (for example active/paused). */
+  readonly phase: string
+}
+
+/** One current todo item retained for advisor context. */
+export interface NextUpTodoItem {
+  /** Task text. */
+  readonly content: string
+  /** Lifecycle state from the latest `todo/write` snapshot. */
+  readonly status: 'pending' | 'in_progress' | 'completed'
+}
+
+/** Session-level planning context shown to the advisor (mixed mode only). */
+export interface NextUpSessionContext {
+  /** Latest goal snapshot, or null when no goal / cleared. */
+  readonly goal: NextUpGoalContext | null
+  /** Whether the session is currently in plan mode. */
+  readonly planActive: boolean
+  /** Latest todo snapshot, bounded and redacted. */
+  readonly todos: readonly NextUpTodoItem[]
+}
+
 /**
  * Host-only fold state backing the suggestion transcript. DSH >= 0.2.0
  * deprecates synchronous session-history reads for new production callers, so
@@ -147,6 +173,8 @@ export interface NextUpTranscriptState {
   readonly tools: readonly NextUpToolActivityEntry[]
   /** Newest suggestion record turn, or `-1`; the dedupe cursor. */
   readonly lastSuggestedTurn: number
+  /** Bounded goal / plan-mode / todo context from the latest session events. */
+  readonly context: NextUpSessionContext
 }
 
 declare module '@deepseek-ai/dsh-session-projection/types' {

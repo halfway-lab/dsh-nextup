@@ -1728,3 +1728,69 @@ describe('NextUp v0.3 advisor redaction in the mixed prompt', () => {
     expect(framed).toContain('echo ready')
   })
 })
+
+describe('NextUp v0.4 session context in the mixed prompt', () => {
+  function appendContext(session: Session): void {
+    session.append('goal/change' as never, {
+      operation: 'set',
+      version: 1,
+      goal: { id: 'goal-1', revision: 1, objective: 'ship session-aware advice', phase: 'active', maxGoalRounds: 3 },
+      roundsStarted: 0,
+      createdAt: 1,
+      updatedAt: 2,
+    } as never)
+    session.append('plan/mode' as never, { active: true } as never)
+    session.append('todo/write' as never, { todos: [
+      { content: 'finish context tests', status: 'in_progress' },
+      { content: 'ship the batch', status: 'pending' },
+    ] } as never)
+  }
+
+  async function sessionWithContext(ctx: Context, id: string): Promise<Session> {
+    const session = await createBenchSession(ctx, SessionId(id))
+    session.append('turn/start', { turn: 1 })
+    session.append('user/message', userMessage('继续'), { surfaceOp: 'append' })
+    session.append('assistant/message', { turn: 1, step: 1, message: assistantMessage('已更新') }, { surfaceOp: 'append' })
+    appendContext(session)
+    session.append('request/header', { header: { config: { provider: 'main', model: 'main-model' } }, reason: 'initial' })
+    session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    return session
+  }
+
+  function framedRequest(adapter: ImmediateAdapter): string {
+    return adapter.requests[0]?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ') ?? ''
+  }
+
+  it('adds goal, plan mode, and todo context in mixed mode but not in followup mode', async () => {
+    const mixed = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
+    const mixedAdapter = new ImmediateAdapter('A[tests]: Add a context test.')
+    mixed.ctx.llm.registerAdapter(['main'], mixedAdapter)
+    await sessionWithContext(mixed.ctx, 'context-mixed')
+
+    await settle()
+    const mixedFramed = framedRequest(mixedAdapter)
+    expect(mixedAdapter.requests[0]?.system).toContain('[Goal]')
+    expect(mixedAdapter.requests[0]?.system).toContain('[Todo List]')
+    expect(mixedFramed).toContain('[Goal]')
+    expect(mixedFramed).toContain('ship session-aware advice (phase: active)')
+    expect(mixedFramed).toContain('[Plan Mode]')
+    expect(mixedFramed).toContain('active')
+    expect(mixedFramed).toContain('[Todo List]')
+    expect(mixedFramed).toContain('- [in_progress] finish context tests')
+
+    const follow = await bench({ ...CONFIG, mode: 'followup', maxCandidates: 2 })
+    const followAdapter = new ImmediateAdapter('run the tests')
+    follow.ctx.llm.registerAdapter(['main'], followAdapter)
+    await sessionWithContext(follow.ctx, 'context-followup')
+
+    await settle()
+    const followFramed = framedRequest(followAdapter)
+    expect(followFramed).not.toContain('[Goal]')
+    expect(followFramed).not.toContain('[Plan Mode]')
+    expect(followFramed).not.toContain('[Todo List]')
+    expect(followFramed).not.toContain('finish context tests')
+  })
+})

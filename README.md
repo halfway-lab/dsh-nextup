@@ -44,6 +44,15 @@ The shipped default is now advisor-led `mixed` mode; v0.2 mixed was still mostly
 
 Design notes and limits: [docs/v0.3-advisor-mode.md](docs/v0.3-advisor-mode.md).
 
+### v0.4 session-aware advisor (batch 1)
+
+- **Session context in mixed mode**: the transcript fold now retains bounded, redacted goal (objective/phase), plan-mode flag and latest todo list from `goal/change`, `plan/mode` and `todo/write`; the framed request includes `[Goal]`, `[Plan Mode]` and `[Todo List]` before the conversation. Followup mode stays v0.1-compatible.
+- **Dismissible advice strip**: the advisor strip has a Dismiss button; it hides for the current suggestion and returns automatically when a newer suggestion arrives. Clicking advice still only fills the draft.
+- **Transcript state version 4**; context is secret-redacted, control-stripped, capped at 280 chars for the goal, 12 todo items and 160 chars per todo; unclosed quotes use the withheld placeholder.
+- Grounding/dedupe, diff/project context and suggestion chips remain scheduled for later batches.
+
+Design notes: [docs/v0.4-advisor-context.md](docs/v0.4-advisor-context.md).
+
 ### Install
 
 Local checkout (linked bundle; verified in the Desktop profile through the DSH plugin manager):
@@ -127,6 +136,15 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 - **可回退**：设置 `mode: followup` 即回到 v0.1 保守预测；旧记录缺少 `kind`/`category` 仍可读取。
 
 设计说明与限制：[docs/v0.3-advisor-mode.md](docs/v0.3-advisor-mode.md)。
+
+### v0.4 会话感知顾问（第 1 批）
+
+- **mixed 模式上下文**：转录折叠现在保留有界、脱敏的目标（objective/phase）、计划模式标志和最新待办列表（来自 `goal/change`、`plan/mode`、`todo/write`）；请求在对话前包含 `[Goal]`、`[Plan Mode]`、`[Todo List]`。followup 模式保持 v0.1 兼容。
+- **建议条可隐藏**：建议条新增「隐藏建议」按钮，仅在当前建议下隐藏；新建议到来时自动恢复。点击建议仍只填草稿、不发送。
+- **转录状态版本 4**：上下文经密钥脱敏、控制字符清理并限制长度（目标 280 字符、最多 12 条待办、每条 160 字符）；未闭合引号使用占位符。
+- grounding/去重、diff/项目指令上下文和建议 chips 仍留在后续批次。
+
+设计说明：[docs/v0.4-advisor-context.md](docs/v0.4-advisor-context.md)。
 
 ### 安装
 

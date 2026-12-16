@@ -94,6 +94,17 @@ const transcriptStateSchema: ZodType<NextUpTranscriptState> = zod.object({
     output: zod.string().optional(),
   })),
   lastSuggestedTurn: zod.number().int().min(-1),
+  context: zod.object({
+    goal: zod.object({
+      objective: zod.string(),
+      phase: zod.string(),
+    }).nullable(),
+    planActive: zod.boolean(),
+    todos: zod.array(zod.object({
+      content: zod.string(),
+      status: zod.union([zod.literal('pending'), zod.literal('in_progress'), zod.literal('completed')]),
+    })),
+  }),
 }) as ZodType<NextUpTranscriptState>
 
 /** Per-session generation state: last committed turn and one in-flight call. */
@@ -325,7 +336,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
       stateSchema: transcriptStateSchema,
       init: () => EMPTY_TRANSCRIPT_STATE,
       apply: applyTranscriptProjection,
-      stateVersion: 3,
+      stateVersion: 4,
     })
 
   /** The retained transcript fold for one session. */

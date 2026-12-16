@@ -5,6 +5,7 @@
  * sends. Hidden for follow-up-only results or while the agent is busy.
  */
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { useState } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from './action-locales.ts'
 import type { SuggestionActionKey } from './action-locales.ts'
@@ -34,8 +35,21 @@ const CSS = `
   background: var(--dsw-alias-bg-layer-3);
 }
 .dsh-nextup-advisor-title {
-  margin: 0 0 6px; font-size: 12px; line-height: 1.4; font-weight: 500;
+  margin: 0; font-size: 12px; line-height: 1.4; font-weight: 500;
   color: var(--dsw-alias-label-secondary);
+}
+.dsh-nextup-advisor-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 0 6px;
+}
+.dsh-nextup-advisor-dismiss {
+  flex: none; padding: 2px 6px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 1.4;
+  cursor: pointer;
+}
+.dsh-nextup-advisor-dismiss:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.dsh-nextup-advisor-dismiss:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px;
 }
 .dsh-nextup-advisor-list { display: flex; flex-direction: column; gap: 4px; }
 .dsh-nextup-advisor-item {
@@ -61,6 +75,7 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
   const running = useSession(state => state.running)
   const draft = useInput(state => state.draft)
   const phase = useInput(state => state.phase)
+  const [dismissedBaseSeq, setDismissedBaseSeq] = useState<number | null>(null)
   const { suggestion, preview, generating } = useSuggestionSource(sessionId)
   const candidates = suggestion === null ? [] : suggestion.suggestions
   const selectionKey = candidateSelectionKey(sessionId, suggestion?.turn)
@@ -72,10 +87,22 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
     .map((candidate, index) => ({ candidate, index }))
     .filter(({ candidate }) => candidate.kind === 'proactive')
   if (!editable || suggestion === null || advisors.length === 0) return null
+  if (dismissedBaseSeq === suggestion.baseSeq) return null
   return (
     <div className="dsh-nextup-advisor" data-nextup-advisor="">
       <style>{CSS}</style>
-      <div className="dsh-nextup-advisor-title">{t('advisorTitle')}</div>
+      <div className="dsh-nextup-advisor-head">
+        <div className="dsh-nextup-advisor-title">{t('advisorTitle')}</div>
+        <button
+          type="button"
+          className="dsh-nextup-advisor-dismiss"
+          title={t('advisorDismiss')}
+          aria-label={t('advisorDismiss')}
+          onClick={() => { setDismissedBaseSeq(suggestion.baseSeq) }}
+        >
+          {t('advisorDismiss')}
+        </button>
+      </div>
       <div className="dsh-nextup-advisor-list">
         {advisors.map(({ candidate, index }) => {
           const category = candidate.category ?? 'general'

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0 (2026-12-15, session-aware advisor batch 1)
+
+- Fold `goal/change`, `plan/mode` and `todo/write` into bounded, redacted transcript context (goal/plan flag/todos); mixed-mode framing and prompt include `[Goal]`, `[Plan Mode]` and `[Todo List]`, while followup mode remains unchanged. Transcript state version 4.
+- Advisor strip adds a localized Dismiss button; dismissal applies to the current suggestion and does not fill or send the draft.
+- Tests: 16 test files / 298 tests pass (synced by verify:test-counts). Design notes: `docs/v0.4-advisor-context.md`. Remaining v0.4 batches: grounding/dedupe, diff/project instructions, chips/feedback, live e2e/budgets.
+
 ## v0.3.0 (2026-12-15, advisor-led mixed mode)
 
 - Default mode switched to advisor-led `mixed`: senior-advisor prompt with review dimensions (correctness, tests, performance, security, stability, content, UX, maintainability), categorized `A[category]:` candidates (1–3 sentences, action + evidence + verification), optional single `F:` follow-up, explicit "at least one A when improvement exists" guidance.

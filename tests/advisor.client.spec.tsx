@@ -62,6 +62,16 @@ describe('AdvisorSuggestions', () => {
     expect(k.submit).not.toHaveBeenCalled()
   })
 
+  it('hides the strip after dismissal without filling the draft', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+    expect(k.setDraft).not.toHaveBeenCalled()
+    expect(k.submit).not.toHaveBeenCalled()
+  })
+
   it('hides for follow-up-only suggestions, non-empty drafts, running agents, and streaming previews', async () => {
     const noAdvisors: NextUpSuggestion = {
       ...SUGGESTION,

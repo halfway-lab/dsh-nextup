@@ -20,7 +20,10 @@ import { Context } from '@deepseek-ai/cordis'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE, TRANSCRIPT_RETAINED_TURNS, withholdOnUnclosedQuote } from '../src/transcript.ts'
+import {
+  applyTranscriptProjection, CONTEXT_GOAL_MAX_CHARS, CONTEXT_TODO_MAX_CHARS, CONTEXT_TODO_MAX_ITEMS,
+  EMPTY_TRANSCRIPT_STATE, TRANSCRIPT_RETAINED_TURNS, withholdOnUnclosedQuote,
+} from '../src/transcript.ts'
 import { buildTranscript } from '../src/generate.ts'
 import {
   redactSecretsWithStatus, SECRET_TOKEN_PLACEHOLDER, TEXT_WITHHELD, TOOL_DETAIL_WITHHELD,
@@ -649,5 +652,84 @@ describe('buildTranscript over fold state', () => {
     appendTurn(session, 2, '新问题', '新回答')
     const transcript = buildTranscript(fold(session), 1, 500)
     expect(transcript?.pairs.map(pair => pair.text)).toEqual(['新问题', '新回答'])
+  })
+})
+
+describe('session context fold', () => {
+  it('folds goal, plan mode, latest todo snapshot, and redacts unclosed values', async () => {
+    const session = await makeSession('context-fold')
+    session.append('turn/start', { turn: 1 })
+    session.append('todo/write' as never, { todos: [
+      { content: 'inspect auth flow', status: 'completed' },
+      { content: 'write failing test', status: 'in_progress' },
+      { content: 'export DB_PASSWORD="open', status: 'pending' },
+      { content: 'drop invalid status', status: 'bogus' },
+    ] } as never)
+    session.append('plan/mode' as never, { active: true } as never)
+    session.append('goal/change' as never, {
+      operation: 'set',
+      version: 1,
+      goal: { id: 'g1', revision: 1, objective: 'ship session-aware advice', phase: 'active', maxGoalRounds: 3 },
+      roundsStarted: 0,
+      createdAt: 1,
+      updatedAt: 2,
+    } as never)
+    appendTurn(session, 1, '继续', '已更新')
+
+    let state = fold(session)
+    expect(state.context).toEqual({
+      goal: { objective: 'ship session-aware advice', phase: 'active' },
+      planActive: true,
+      todos: [
+        { content: 'inspect auth flow', status: 'completed' },
+        { content: 'write failing test', status: 'in_progress' },
+        { content: TEXT_WITHHELD, status: 'pending' },
+      ],
+    })
+    expect(buildTranscript(state, 1, 5000)?.context).toEqual(state.context)
+
+    session.append('todo/write' as never, { todos: [{ content: 'next task', status: 'pending' }] } as never)
+    session.append('plan/mode' as never, { active: false } as never)
+    session.append('goal/change' as never, {
+      operation: 'clear', version: 1, cleared: { id: 'g1', revision: 1 }, clearedAt: 3,
+    } as never)
+    state = fold(session)
+    expect(state.context).toEqual({
+      goal: null,
+      planActive: false,
+      todos: [{ content: 'next task', status: 'pending' }],
+    })
+    expect(buildTranscript(state, 1, 5000)?.context).toEqual(state.context)
+  })
+
+  it('bounds retained context and ignores malformed context events', () => {
+    let state = applyTranscriptProjection(EMPTY_TRANSCRIPT_STATE, {
+      type: 'todo/write', data: { todos: 'not an array' },
+    } as never)
+    expect(state).toBe(EMPTY_TRANSCRIPT_STATE)
+    state = applyTranscriptProjection(EMPTY_TRANSCRIPT_STATE, {
+      type: 'plan/mode', data: { active: 'yes' },
+    } as never)
+    expect(state).toBe(EMPTY_TRANSCRIPT_STATE)
+    state = applyTranscriptProjection(EMPTY_TRANSCRIPT_STATE, {
+      type: 'goal/change', data: { operation: 'set', goal: { objective: 42, phase: 'active' } },
+    } as never)
+    expect(state).toBe(EMPTY_TRANSCRIPT_STATE)
+
+    state = applyTranscriptProjection(EMPTY_TRANSCRIPT_STATE, {
+      type: 'goal/change',
+      data: { operation: 'set', goal: { objective: 'g'.repeat(400), phase: 'active' } },
+    } as never)
+    expect(state.context.goal?.objective.length).toBe(CONTEXT_GOAL_MAX_CHARS)
+
+    const manyTodos = Array.from({ length: CONTEXT_TODO_MAX_ITEMS + 5 }, (_, index) => ({
+      content: 't'.repeat(CONTEXT_TODO_MAX_CHARS + 50) + String(index),
+      status: 'pending',
+    }))
+    state = applyTranscriptProjection(EMPTY_TRANSCRIPT_STATE, {
+      type: 'todo/write', data: { todos: manyTodos },
+    } as never)
+    expect(state.context.todos).toHaveLength(CONTEXT_TODO_MAX_ITEMS)
+    expect(state.context.todos.every(todo => todo.content.length <= CONTEXT_TODO_MAX_CHARS)).toBe(true)
   })
 })
