@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import type { NextUpFeedbackRecord, NextUpStorageRecord } from '../src/domain.ts'
 import { buildExposureRecords, diagnoseUnbackedAccepted } from '../src/exposure.ts'
 import { summarizeNextUpFeedback } from '../src/feedback.ts'
-import { evaluateExposureGate, LEGACY_CAUSES, verifyExposureData } from '../scripts/verify-exposure.mjs'
+import { evaluateExposureGate, evaluateExposureFixtureSnapshot, LEGACY_CAUSES, verifyExposureData } from '../scripts/verify-exposure.mjs'
 
 const STORED: NextUpStorageRecord = {
   version: 2, turn: 2, baseSeq: 20, acceptKey: 'Tab',
@@ -45,6 +45,42 @@ async function writeStore(root: string, options: { sessions?: NextUpStorageRecor
 }
 
 describe('verify:exposure real-data gate', () => {
+  it('declares and validates three negative fixtures with named attribution reasons', () => {
+    const snapshot = JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/exposure-gate-snapshot.json', import.meta.url)), 'utf8'))
+    expect(snapshot.negativeFixtures.map((fixture: { name: string }) => fixture.name)).toEqual([
+      'recoverable', 'other', 'legacyAccepted-missing',
+    ])
+    const suite = evaluateExposureFixtureSnapshot(snapshot)
+    expect(suite.ok).toBe(true)
+    expect(suite.results).toHaveLength(4)
+    const result = (name: string) => suite.results.find((entry: { name: string }) => entry.name === name)!
+    expect(result('recoverable').failures.join('\n')).toContain('still recoverable from a stored suggestion')
+    expect(result('other').failures.join('\n')).toContain('unattributed source (cause=other)')
+    expect(result('legacyAccepted-missing').failures.join('\n')).toContain('summary.exposure.legacyAccepted is missing')
+  })
+
+  it('fixture CLI exits 0 for the valid snapshot and 1 for a deliberately broken snapshot, printing the attribution reason', async () => {
+    const script = fileURLToPath(new URL('../scripts/verify-exposure.mjs', import.meta.url))
+    const snapshotPath = fileURLToPath(new URL('./fixtures/exposure-gate-snapshot.json', import.meta.url))
+    const good = spawnSync(process.execPath, [script, '--fixture', snapshotPath], { encoding: 'utf8' })
+    expect(good.status).toBe(0)
+    expect(good.stderr).toContain('3 negative fixtures fail with their named attribution reasons')
+
+    const root = await mkdtemp(join(tmpdir(), 'nextup-gate-broken-snapshot-'))
+    try {
+      const broken = JSON.parse(readFileSync(snapshotPath, 'utf8'))
+      broken.diagnosis.byCause.other = 1
+      broken.diagnosis.byCause.overwritten = 6
+      const brokenPath = join(root, 'broken-snapshot.json')
+      await writeFile(brokenPath, JSON.stringify(broken))
+      const bad = spawnSync(process.execPath, [script, '--fixture', brokenPath], { encoding: 'utf8' })
+      expect(bad.status).toBe(1)
+      expect(bad.stderr).toContain('FIXTURE FAIL')
+      expect(bad.stderr).toContain('unattributed source (cause=other)')
+      expect(JSON.parse(bad.stdout).failures.join('\n')).toContain('unattributed source (cause=other)')
+    } finally { await rm(root, { recursive: true, force: true }) }
+  })
+
   it('passes the fixed real-data snapshot with accepted > 0 and a non-null overall acceptedRate', () => {
     const snapshot = JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/exposure-gate-snapshot.json', import.meta.url)), 'utf8'))
     const exposure = snapshot.report.summary.exposure

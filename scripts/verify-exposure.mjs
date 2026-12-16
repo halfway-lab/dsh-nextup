@@ -15,9 +15,17 @@
  * A machine with no local NextUp feedback is a SKIP by default so this can run
  * inside pnpm check on CI too. Pass --require-data to make an empty store fail.
  *
+ * Fixture mode: `node scripts/verify-exposure.mjs --fixture tests/fixtures/exposure-gate-snapshot.json`
+ * replays the fixed positive snapshot and all declared negative fixtures. Each
+ * negative fixture must fail for its named reason (recoverable / other /
+ * missing legacyAccepted), proving CI runs the failure assertions without the
+ * local store. A mutated/broken fixture makes this command exit 1.
+ *
  * Usage: node scripts/verify-exposure.mjs [--feedback-dir path] [--exposure-dir path] [--sessions-dir path] [--require-data]
+ *        node scripts/verify-exposure.mjs --fixture path
  */
 import { spawnSync } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -90,7 +98,7 @@ export function evaluateExposureGate({ report, diagnosis, requireData = false })
     if (diagnosis.unbackedAccepted !== exposure.unbackedAccepted) failures.push('diagnosis unbacked count differs from summary unbackedAccepted')
     if (diagnosis.acceptedSignals !== exposure.acceptedSignals) failures.push('diagnosis acceptedSignals differs from summary acceptedSignals')
     if (diagnosis.matchedAccepted !== exposure.accepted) failures.push('diagnosis matchedAccepted differs from summary accepted')
-    if (legacyClassified !== exposure.legacyAccepted) failures.push('unbacked accepted sources do not all map to explicit legacy causes (' + legacyClassified + ' of ' + exposure.legacyAccepted + ')')
+    if (Number.isInteger(exposure.legacyAccepted) && legacyClassified !== exposure.legacyAccepted) failures.push('unbacked accepted sources do not all map to explicit legacy causes (' + legacyClassified + ' of ' + exposure.legacyAccepted + ')')
     if ((byCause.recoverable ?? 0) > 0) failures.push(byCause.recoverable + ' accepted feedback row(s) are still recoverable from a stored suggestion: run backfill-nextup-exposures.mjs')
     if ((byCause.other ?? 0) > 0) failures.push(byCause.other + ' accepted feedback row(s) have an unattributed source (cause=other)')
   }
@@ -109,6 +117,42 @@ export function evaluateExposureGate({ report, diagnosis, requireData = false })
   }
   return { ok: failures.length === 0, skipped: false, failures, details }
 }
+/**
+ * Evaluate a frozen gate snapshot plus its negative fixtures.
+ * The positive report must pass; every negative report must fail and include
+ * its expectedFailure text, so CI exercises both sides without the live store.
+ */
+export function evaluateExposureFixtureSnapshot(snapshot) {
+  const failures = []
+  const results = []
+  const positive = evaluateExposureGate({ report: snapshot.report, diagnosis: snapshot.diagnosis })
+  if (!positive.ok) failures.push(...positive.failures.map(failure => 'positive snapshot: ' + failure))
+  results.push({ name: 'positive', expectation: 'pass', ok: positive.ok, failures: positive.failures })
+
+  const negativeFixtures = Array.isArray(snapshot.negativeFixtures) ? snapshot.negativeFixtures : []
+  if (negativeFixtures.length === 0) failures.push('snapshot declares no negativeFixtures')
+  for (const fixture of negativeFixtures) {
+    const evaluation = evaluateExposureGate({ report: fixture.report, diagnosis: fixture.diagnosis })
+    const text = evaluation.failures.join('\n')
+    const expected = fixture.expectedFailure
+    let matched = !evaluation.ok
+    if (evaluation.ok) failures.push('negative fixture ' + fixture.name + ': unexpectedly passed')
+    else if (typeof expected === 'string' && expected !== '' && !text.includes(expected)) {
+      matched = false
+      failures.push('negative fixture ' + fixture.name + ': failed without expected reason "' + expected + '"; got: ' + text.replaceAll('\n', ' | '))
+    }
+    results.push({
+      name: fixture.name, expectation: 'fail', expectedFailure: expected,
+      matched, failures: evaluation.failures, attribution: {
+        recoverable: evaluation.details?.recoverable ?? null,
+        unattributed: evaluation.details?.unattributed ?? null,
+        legacyAccepted: evaluation.details?.legacyAccepted ?? null,
+      },
+    })
+  }
+  return { ok: failures.length === 0, failures, results }
+}
+
 
 /** Execute the documented summarize script, diagnose unbacked sources, and evaluate the gate. */
 export async function verifyExposureData(options) {
@@ -127,24 +171,48 @@ export async function verifyExposureData(options) {
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const paths = exposureGatePaths()
-  const { report, diagnosis, evaluation } = await verifyExposureData(paths)
-  const output = {
-    kind: 'nextup-exposure-gate',
-    status: evaluation.skipped ? 'skip' : evaluation.ok ? 'pass' : 'fail',
-    feedbackDirectory: paths.feedbackDirectory,
-    exposureDirectory: paths.exposureDirectory,
-    sessionsDirectory: paths.sessionsDirectory,
-    ...evaluation,
-  }
-  process.stdout.write(JSON.stringify(output, null, 2) + '\n')
-  if (evaluation.skipped) process.stderr.write('verify:exposure: SKIP — no local NextUp feedback at ' + paths.feedbackDirectory + '\n')
-  else if (!evaluation.ok) {
-    process.stderr.write('verify:exposure: FAIL\n')
-    for (const failure of evaluation.failures) process.stderr.write('  - ' + failure + '\n')
-    process.exitCode = 1
+  const args = process.argv.slice(2)
+  const fixturePath = optionValue(args, '--fixture', undefined)
+  if (fixturePath !== undefined) {
+    const snapshot = JSON.parse(await readFile(resolve(fixturePath), 'utf8'))
+    const evaluation = evaluateExposureFixtureSnapshot(snapshot)
+    process.stdout.write(JSON.stringify({
+      kind: 'nextup-exposure-gate-fixture',
+      status: evaluation.ok ? 'pass' : 'fail',
+      fixturePath: resolve(fixturePath),
+      ...evaluation,
+    }, null, 2) + '\n')
+    if (!evaluation.ok) {
+      process.stderr.write('verify:exposure: FIXTURE FAIL\n')
+      for (const failure of evaluation.failures) process.stderr.write('  - ' + failure + '\n')
+      process.exitCode = 1
+    } else {
+      process.stderr.write('verify:exposure: FIXTURE PASS — positive snapshot passes; ' + (evaluation.results.length - 1) + ' negative fixtures fail with their named attribution reasons\n')
+      for (const result of evaluation.results.slice(1)) {
+        const named = result.failures.find(failure => typeof result.expectedFailure === 'string' && failure.includes(result.expectedFailure)) ?? result.failures[0]
+        process.stderr.write('  - ' + result.name + ': ' + named + '\n')
+      }
+    }
   } else {
-    const d = evaluation.details
-    process.stderr.write('verify:exposure: PASS — accepted ' + d.accepted + '/' + d.exposed + ' (' + (d.acceptedRate * 100).toFixed(2) + '%), legacyAccepted ' + d.legacyAccepted + ' [' + LEGACY_CAUSES.map(cause => cause + ' ' + d.legacyByCause[cause]).join(', ') + ']\n')
+    const paths = exposureGatePaths()
+    const { report, diagnosis, evaluation } = await verifyExposureData(paths)
+    const output = {
+      kind: 'nextup-exposure-gate',
+      status: evaluation.skipped ? 'skip' : evaluation.ok ? 'pass' : 'fail',
+      feedbackDirectory: paths.feedbackDirectory,
+      exposureDirectory: paths.exposureDirectory,
+      sessionsDirectory: paths.sessionsDirectory,
+      ...evaluation,
+    }
+    process.stdout.write(JSON.stringify(output, null, 2) + '\n')
+    if (evaluation.skipped) process.stderr.write('verify:exposure: SKIP — no local NextUp feedback at ' + paths.feedbackDirectory + '\n')
+    else if (!evaluation.ok) {
+      process.stderr.write('verify:exposure: FAIL\n')
+      for (const failure of evaluation.failures) process.stderr.write('  - ' + failure + '\n')
+      process.exitCode = 1
+    } else {
+      const d = evaluation.details
+      process.stderr.write('verify:exposure: PASS — accepted ' + d.accepted + '/' + d.exposed + ' (' + (d.acceptedRate * 100).toFixed(2) + '%), legacyAccepted ' + d.legacyAccepted + ' [' + LEGACY_CAUSES.map(cause => cause + ' ' + d.legacyByCause[cause]).join(', ') + ']\n')
+    }
   }
 }
