@@ -4,6 +4,7 @@ import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from './action-locales.ts'
 import type { SuggestionActionKey } from './action-locales.ts'
+import { rankCandidates } from './candidate-ranking.ts'
 import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
 import { requestSuggestion, useSuggestionSource } from './suggestion-source.ts'
 import type { NextUpCandidateKind } from '../types.ts'
@@ -57,12 +58,21 @@ export function SuggestionActions({ sessionId, useSession, useInput, inputAction
   const phase = useInput(state => state.phase)
   const { suggestion, preview, generating, refresh } = useSuggestionSource(sessionId)
   const streaming = preview !== null && preview.suggestions.length > 0
-  const candidates: readonly { readonly text: string; readonly kind: NextUpCandidateKind }[] = streaming
-    ? preview.suggestions.map(candidate => ({ text: candidate.text, kind: candidate.kind }))
+  const candidates: readonly {
+    readonly text: string
+    readonly kind: NextUpCandidateKind
+    readonly leverage?: number | undefined
+  }[] = rankCandidates(streaming
+    ? preview.suggestions.map(candidate => ({
+      text: candidate.text,
+      kind: candidate.kind,
+      leverage: candidate.leverage,
+    }))
     : suggestion === null ? [] : suggestion.suggestions.map(candidate => ({
       text: candidate.text,
       kind: candidate.kind ?? 'followup',
-    }))
+      leverage: candidate.leverage,
+    })))
   const acceptKey = (streaming ? preview.acceptKey : suggestion?.acceptKey) ?? 'Tab'
   const selectionKey = candidateSelectionKey(sessionId, streaming ? preview.turn : suggestion?.turn)
   const { index, select } = useCandidateSelection(selectionKey, candidates.length)

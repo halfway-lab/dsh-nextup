@@ -7,7 +7,7 @@ NextUp is a fork of studyzy/dsh-suggest-prompt (MIT) targeting DSH 0.3.0-rc.2. I
 ```sh
 pnpm install --ignore-scripts
 pnpm typecheck
-pnpm test            # 320 unit tests (vitest)
+pnpm test            # 323 unit tests (vitest)
 pnpm verify:secrets  # scans working tree, staged diff and latest commits for credential literals
 SECRETS_HISTORY_DEPTH=0 pnpm verify:secrets # scan all history (default: last 5 commits)
 SECRETS_SCAN_ROOTS=../dsh-nextup-kanban-bridge pnpm verify:secrets # also scan a sibling workspace root
@@ -28,7 +28,7 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + build +
 - Versions: peer/dev dependencies pinned to 0.3.0-rc.2; `zod` must stay 4.6.6 to match the harness; keep handler packages in peerDependencies (never dependencies).
 - `plugin_manager install_bundle` installed the local directory into the desktop profile as a linked bundle (`dsh-nextup` row active).
 - Registration: the client registers the package-page config (`plugins.bundle.config`, keyed by `dsh-nextup`) and the 0.3 `settings.section` (id `nextup`), sharing one face; it deliberately does NOT register `plugins.item`, which is reserved for official settings pages.
-- Tests: 18 files / 320 tests. E2E files under `tests/e2e` require a live model key and were not run here.
+- Tests: 18 files / 323 tests. E2E files under `tests/e2e` require a live model key and were not run here.
 ## v0.2 mixed-mode prototype
 
 - `Config.mode` (`followup` default | `mixed`) is validated in `resolveNextUpConfig`, is a volatile field (schema uses `z.union([z.const('followup'), z.const('mixed')])`), and defaults to `followup` in `cordis.patch.yml` so v0.1 behavior rolls back by config.
@@ -41,7 +41,7 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + build +
 - `generate.ts` mixed prompt is a senior-advisor review across correctness/tests/performance/security/stability/content/ux/maintainability; prefixes: `A[category]:`, legacy `P[category]:`/`P:`, `F:` (optional follow-up). `NextUpAdvisoryCategory` lives in types; category is stored/previewed optionally and defaults to `general` for P lines/unknown tokens.
 - `transcript.ts` keeps bounded (300-char) redacted `input`/`output` excerpts per tool row; state schema version 3. Only mixed mode includes those excerpts in `[Tool Activity]`; followup mode keeps v0.1 names/outcomes only.
 - Browser half adds `AdvisorSuggestions` in `conversation.input.dock` (id `nextup-advisor`, locale `nextup.actions`) showing proactive candidates with category labels; click fills draft. Advisory category locale keys live in `action-locales.ts`.
-- Tests: 18 files / 320 tests. Design doc: `docs/v0.3-advisor-mode.md`.
+- Tests: 18 files / 323 tests. Design doc: `docs/v0.3-advisor-mode.md`.
 
 - `sanitize.ts` now redacts credential assignments with parse-style grouping (key + `[:=]`, then whole value: quoted/multiline values, JSON-escaped quotes, `$(...)` substitutions, backslash/line continuations, CLI flags, URL credentials, Authorization schemes). Secrets in tool inputs/outputs are replaced before clipping. Tests cover multiline export blocks with quoted values via `redactSecrets`, `fold`, `buildTranscript`, and the mixed-mode framed prompt. Unclosed credential quotes are reported by `redactSecretsWithStatus`; both `toolDetail` (tool input/output excerpts) and `retainedEntry` (user/assistant transcript text) withhold the whole text via shared helper `withholdOnUnclosedQuote(text, placeholder)` (no partial redaction retained): tool details use `TOOL_DETAIL_WITHHELD` and transcript text uses `TEXT_WITHHELD`, while well-formed export blocks keep following text such as `echo ready` visible. A transcript source-structure test (comments/strings stripped, function bodies matched) asserts `unclosedQuote` is referenced only inside the helper and both paths call it; a direct unit test covers closed (including truly multiline paired quote values such as `echo "a\nb"` and multiline `export` blocks) and unclosed helper inputs, explicitly asserting quote-internal newlines keep `unclosedQuote=false`, redacted output contains exported `SECRET_TOKEN_PLACEHOLDER` (raw value fragments absent), and a truly multiline input missing its closing quote returns `TEXT_WITHHELD`/`TOOL_DETAIL_WITHHELD` with `unclosedQuote=true`; a multiline unclosed `DB_PASSWORD` input with a distinct plaintext secret is asserted to return `TEXT_WITHHELD` without any pre-redaction secret or key fragments. Unknown-name assignments (`export X="...`, `MY_VALUE`, lowercase names) with unclosed multiline quotes are also detected by the generic assignment pass, report `unclosedQuote=true`, and return `TEXT_WITHHELD`; closed unknown-name assignments stay untouched. Quote-shape coverage includes escaped double quotes (`export X="a\"b\nc`), single-quoted values, and multiline values containing `=`; `redactSecretsWithStatus().text` is asserted free of plaintext fragments for all unclosed forms.
 
@@ -63,3 +63,4 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + build +
 - Tests cover the new prompt contract (no forced A line, highest-leverage/top-1 wording) and the top-pick badge. Design notes: `docs/v0.5-high-leverage-next-step.md`.
 - Advisor ordering tests pin tie and partial-score boundaries: equal top scores keep original array order (earlier index wins the only badge); in partially scored lists, scored candidates sort before unscored ones by score while unscored candidates retain relative order.
 - No-high-value fallback: when no candidate clears the highest-leverage bar, the prompt requires either another high-value direction/content (normally scored A) or one unscored `A[general]:` note saying no high-value direction is available and suggesting a low-priority edge-case robustness batch. It must not pad with low-value tests or split one low-value item into repeated work. The unscored note is shown without a top-pick badge.
+- Shared ranking: `candidate-ranking.ts` is used by the ghost, toolbar and advisor strip before `useCandidateSelection`, so default index 0 is the highest-ranked candidate. All-unscored lists keep original order with no badge; the recognized direction-fallback note sorts after unscored real candidates and cannot become the default selection when a real unscored candidate exists.

@@ -347,6 +347,49 @@ describe('Touch suggestion actions', () => {
     expect(k.submit).not.toHaveBeenCalled()
   })
 
+  it('uses leverage-ranked order for the default selection and ghost text', async () => {
+    const scored: NextUpSuggestion = {
+      ...SUGGESTION,
+      turn: 42,
+      suggestions: [
+        { text: '低杠杆候选', truncated: false, kind: 'proactive', category: 'tests', leverage: 10 },
+        { text: '最高杠杆候选', truncated: false, kind: 'proactive', category: 'correctness', leverage: 90 },
+      ],
+    }
+    const k = kit(scored)
+    const view = render(<><GhostSuggestion {...k.props} /><SuggestionActions {...k.props} /></>)
+    await view.findByRole('button', { name: '采纳' })
+    expect(view.getByText('1/2')).toBeTruthy()
+    expect(document.querySelector('.dsh-nextup-ghost')?.textContent).toBe('最高杠杆候选')
+    fireEvent.click(view.getByRole('button', { name: '采纳' }))
+    expect(k.setDraft).toHaveBeenCalledExactlyOnceWith('最高杠杆候选')
+  })
+
+  it('keeps original order and default selection for all-unscored lists, with a direction fallback last', async () => {
+    const unscored: NextUpSuggestion = {
+      ...SUGGESTION,
+      turn: 43,
+      suggestions: [
+        {
+          text: '目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。',
+          truncated: false, kind: 'proactive', category: 'general',
+        },
+        { text: '真实但无分的候选一', truncated: false, kind: 'proactive', category: 'correctness' },
+        { text: '真实但无分的候选二', truncated: false, kind: 'proactive', category: 'tests' },
+      ],
+    }
+    const k = kit(unscored)
+    const view = render(<><GhostSuggestion {...k.props} /><SuggestionActions {...k.props} /></>)
+    await view.findByRole('button', { name: '采纳' })
+    expect(view.getByText('1/3')).toBeTruthy()
+    expect(document.querySelector('.dsh-nextup-ghost')?.textContent).toBe('真实但无分的候选一')
+    fireEvent.click(view.getByRole('button', { name: '下一条建议' }))
+    await waitFor(() => { expect(document.querySelector('.dsh-nextup-ghost')?.textContent).toBe('真实但无分的候选二') })
+    fireEvent.click(view.getByRole('button', { name: '下一条建议' }))
+    await waitFor(() => { expect(document.querySelector('.dsh-nextup-ghost')?.textContent).toContain('目前方向没有高价值投入方向') })
+    expect(view.getByText('3/3')).toBeTruthy()
+  })
+
   it('shows a streaming preview as generating and does not offer acceptance until complete', async () => {
     const k = kit(null, {
       turn: 2, baseSeq: 6, suggestions: [{ text: '流式建议', kind: 'followup' }], acceptKey: 'Tab',

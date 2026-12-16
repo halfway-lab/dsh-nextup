@@ -148,6 +148,30 @@ describe('AdvisorSuggestions', () => {
     expect(topPicks[0]?.textContent).toContain('有 70 分的候选。')
   })
 
+  it('keeps unscored real candidates ahead of an unscored direction fallback note', async () => {
+    const fallbackFirst: NextUpSuggestion = {
+      ...SUGGESTION,
+      suggestions: [
+        {
+          text: '目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。',
+          truncated: false, kind: 'proactive', category: 'general',
+        },
+        { text: '真实但无分的候选一。', truncated: false, kind: 'proactive', category: 'correctness' },
+        { text: '真实但无分的候选二。', truncated: false, kind: 'proactive', category: 'tests' },
+      ],
+    }
+    const view = render(<AdvisorSuggestions {...kit(fallbackFirst).props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    const items = [...view.container.querySelectorAll('.dsh-nextup-advisor-item')]
+    expect(items.map(item => item.textContent)).toEqual([
+      expect.stringContaining('真实但无分的候选一。'),
+      expect.stringContaining('真实但无分的候选二。'),
+      expect.stringContaining('目前方向没有高价值投入方向'),
+    ])
+    expect(view.container.querySelector('[data-top-pick="true"]')).toBeNull()
+    expect(view.container.querySelector('.dsh-nextup-top')).toBeNull()
+  })
+
   it('hides the strip after dismissal without filling the draft', async () => {
     const k = kit()
     const view = render(<AdvisorSuggestions {...k.props} />)

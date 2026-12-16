@@ -10,6 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from './action-locales.ts'
 import type { SuggestionActionKey } from './action-locales.ts'
 import type { NextUpAdvisoryCategory } from '../types.ts'
+import { rankCandidates } from './candidate-ranking.ts'
 import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
 import { useSuggestionSource } from './suggestion-source.ts'
 
@@ -116,28 +117,15 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
   const previewing = preview !== null && preview.suggestions.length > 0
   const editable = !running && draft.trim() === '' && (phase === undefined || phase === 'plain')
     && !generating && !previewing
-  const advisors = candidates
+  const advisors = rankCandidates(candidates)
     .map((candidate, index) => ({ candidate, index }))
     .filter(({ candidate }) => candidate.kind === 'proactive')
   if (!editable || suggestion === null || advisors.length === 0) return null
   if (dismissed !== null && dismissed.sessionId === sessionId && dismissed.baseSeq === suggestion.baseSeq) {
     return null
   }
-  const rankedAdvisors = advisors.slice().sort((left, right) => {
-    const leftScore = left.candidate.leverage
-    const rightScore = right.candidate.leverage
-    if (leftScore !== undefined && rightScore !== undefined) {
-      if (leftScore !== rightScore) return rightScore - leftScore
-    } else if (leftScore !== undefined) {
-      return -1
-    } else if (rightScore !== undefined) {
-      return 1
-    }
-    // Equal scores (or both unscored) keep their original suggestions order.
-    return left.index - right.index
-  })
-  const topPickIndex = typeof rankedAdvisors[0]?.candidate.leverage === 'number'
-    ? rankedAdvisors[0].index
+  const topPickIndex = typeof advisors[0]?.candidate.leverage === 'number'
+    ? advisors[0].index
     : undefined
   return (
     <div className="dsh-nextup-advisor" data-nextup-advisor="">
@@ -155,7 +143,7 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
         </button>
       </div>
       <div className="dsh-nextup-advisor-list">
-        {rankedAdvisors.map(({ candidate, index }) => {
+        {advisors.map(({ candidate, index }) => {
           const category = candidate.category ?? 'general'
           return (
             <button

@@ -24,6 +24,7 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { NextUpCandidateKind } from '../types.ts'
 import { parseAcceptKey } from './accept-key.ts'
 import type { AcceptKeyMatcher } from './accept-key.ts'
+import { rankCandidates } from './candidate-ranking.ts'
 import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
 import { findComposerCard, measureGhostBox, sameGhostBox } from './ghost-geometry.ts'
 import type { GhostBox } from './ghost-geometry.ts'
@@ -129,12 +130,21 @@ export function GhostSuggestion({
   // lines arrive. Once the final record lands the preview clears and the
   // stored candidate list takes over.
   const streaming = preview !== null && preview.suggestions.length > 0
-  const candidates: readonly { readonly text: string; readonly kind: NextUpCandidateKind }[] = streaming
-    ? preview.suggestions.map(candidate => ({ text: candidate.text, kind: candidate.kind }))
+  const candidates: readonly {
+    readonly text: string
+    readonly kind: NextUpCandidateKind
+    readonly leverage?: number | undefined
+  }[] = rankCandidates(streaming
+    ? preview.suggestions.map(candidate => ({
+      text: candidate.text,
+      kind: candidate.kind,
+      leverage: candidate.leverage,
+    }))
     : suggestion === null ? [] : suggestion.suggestions.map(candidate => ({
       text: candidate.text,
       kind: candidate.kind ?? 'followup',
-    }))
+      leverage: candidate.leverage,
+    })))
   const turn = streaming ? preview.turn : suggestion?.turn
   const acceptKey = (streaming ? preview.acceptKey : suggestion?.acceptKey) ?? DEFAULT_ACCEPT_KEY
   const { index, select } = useCandidateSelection(candidateSelectionKey(sessionId, turn), candidates.length)
