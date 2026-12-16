@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findCredentialFindings } from '../scripts/check-no-credentials.mjs'
+import { findCredentialFindings, findCredentialFindingsInPatch } from '../scripts/check-no-credentials.mjs'
 
 function labels(text: string): string[] {
   return findCredentialFindings(text).map(finding => finding.label)
@@ -22,5 +22,31 @@ describe('credential scanner', () => {
     expect(findCredentialFindings('env: DEEPSEEK_API_KEY: $' + '{{ secrets.DEEPSEEK_API_KEY }}')).toEqual([])
     expect(findCredentialFindings('GH_TOKEN=<secret-token>')).toEqual([])
     expect(findCredentialFindings('token budget and password reset flow')).toEqual([])
+  })
+
+  it('scans added lines in diffs, including ignored-directory files, but not removed lines', () => {
+    const fakeToken = 'ghp_' + 'A'.repeat(40)
+    const envSecret = 'GH_TOKEN=' + 'e'.repeat(24)
+    const patch = [
+      'commit:' + 'a'.repeat(40),
+      'diff --git a/.artifacts/tmp.sh b/.artifacts/tmp.sh',
+      'new file mode 100644',
+      '--- /dev/null',
+      '+++ b/.artifacts/tmp.sh',
+      '@@ -0,0 +1,3 @@',
+      '+#!/bin/sh',
+      '+' + envSecret,
+      '+' + fakeToken,
+      'diff --git a/removed.txt b/removed.txt',
+      'deleted file mode 100644',
+      '--- a/removed.txt',
+      '+++ /dev/null',
+      '@@ -1 +0,0 @@',
+      '-' + fakeToken,
+    ].join('\n')
+    expect(findCredentialFindingsInPatch(patch)).toEqual([
+      { commit: 'a'.repeat(40), file: '.artifacts/tmp.sh', line: 2, label: 'literal environment credential' },
+      { commit: 'a'.repeat(40), file: '.artifacts/tmp.sh', line: 3, label: 'GitHub token' },
+    ])
   })
 })
