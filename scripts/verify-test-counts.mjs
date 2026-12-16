@@ -99,6 +99,71 @@ export function rewriteDocumentedCounts({ agents, changelog, fileCount, testCoun
 }
 
 /**
+ * Write documented-count updates with all-or-nothing validation and rollback.
+ * Every replacement is computed and validated before disk is touched; if a
+ * later file write fails, already-written files are restored from the
+ * in-memory originals. `writeFile` is injectable for failure-path tests.
+ */
+export function writeDocumentedCounts({
+  agents,
+  changelog,
+  agentsPath,
+  changelogPath,
+  fileCount,
+  testCount,
+  writeFile = writeFileSync,
+}) {
+  const rewritten = rewriteDocumentedCounts({ agents, changelog, fileCount, testCount })
+  const failures = verifyDocumentedCounts({
+    agents: rewritten.agents,
+    changelog: rewritten.changelog,
+    fileCount,
+    testCount,
+  })
+  if (failures.length > 0) return { changed: [], failures }
+
+  const pending = []
+  if (rewritten.agents !== agents) {
+    pending.push({ name: 'AGENTS.md', path: agentsPath, before: agents, after: rewritten.agents })
+  }
+  if (rewritten.changelog !== changelog) {
+    pending.push({
+      name: 'CHANGELOG.md', path: changelogPath, before: changelog, after: rewritten.changelog,
+    })
+  }
+
+  const written = []
+  let current = null
+  try {
+    for (const entry of pending) {
+      current = entry
+      writeFile(entry.path, entry.after)
+      written.push(entry)
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    const writeFailures = [
+      'write failed for ' + (current === null ? 'unknown file' : current.name) + ': ' + message,
+    ]
+    const rollbackTargets = written.slice()
+    if (current !== null && !rollbackTargets.includes(current)) rollbackTargets.push(current)
+    for (const entry of rollbackTargets.reverse()) {
+      try {
+        writeFile(entry.path, entry.before)
+      } catch (rollbackError) {
+        const rollbackMessage = rollbackError instanceof Error
+          ? rollbackError.message
+          : String(rollbackError)
+        writeFailures.push('rollback failed for ' + entry.name + ': ' + rollbackMessage)
+      }
+    }
+    return { changed: [], failures: writeFailures }
+  }
+
+  return { changed: pending.map(entry => entry.name), failures: [] }
+}
+
+/**
  * Compare AGENTS.md and the latest CHANGELOG release entry against the suite.
  * Historical CHANGELOG sections are intentionally ignored.
  */
@@ -218,36 +283,23 @@ function main() {
     const agents = readFileSync(agentsPath, 'utf8')
     const changelog = readFileSync(changelogPath, 'utf8')
     if (writeMode) {
-      const rewritten = rewriteDocumentedCounts({
+      const result = writeDocumentedCounts({
         agents,
         changelog,
+        agentsPath,
+        changelogPath,
         fileCount: summary.fileCount,
         testCount: summary.testCount,
       })
-      const remainingFailures = verifyDocumentedCounts({
-        agents: rewritten.agents,
-        changelog: rewritten.changelog,
-        fileCount: summary.fileCount,
-        testCount: summary.testCount,
-      })
-      if (remainingFailures.length > 0) {
-        for (const failure of remainingFailures) console.error('  - ' + failure)
-        console.error('verify-test-counts: could not rewrite documented counts; no files written')
+      if (result.failures.length > 0) {
+        for (const failure of result.failures) console.error('  - ' + failure)
+        console.error('verify-test-counts: failed to update documented counts')
         exitCode = 1
         return
       }
-      const changed = []
-      if (rewritten.agents !== agents) {
-        writeFileSync(agentsPath, rewritten.agents)
-        changed.push('AGENTS.md')
-      }
-      if (rewritten.changelog !== changelog) {
-        writeFileSync(changelogPath, rewritten.changelog)
-        changed.push('CHANGELOG.md')
-      }
-      if (changed.length > 0) {
+      if (result.changed.length > 0) {
         console.log(
-          'verify-test-counts: updated ' + changed.join(', ') + ' to ' + summary.fileCount +
+          'verify-test-counts: updated ' + result.changed.join(', ') + ' to ' + summary.fileCount +
           ' test files / ' + summary.testCount + ' tests',
         )
       } else {

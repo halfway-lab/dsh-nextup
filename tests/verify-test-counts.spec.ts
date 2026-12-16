@@ -7,6 +7,7 @@ import {
   summarizeVitestReport,
   verifyDocumentedCounts,
   vitestReportIssues,
+  writeDocumentedCounts,
 } from '../scripts/verify-test-counts.mjs'
 
 const VALID_AGENTS = [
@@ -150,5 +151,60 @@ describe('verify-test-counts parsing', () => {
       fileCount: 16,
       testCount: 310,
     })).toEqual([])
+  })
+
+  it('does not write either file when one documented count cannot be rewritten', () => {
+    const writes = []
+    const result = writeDocumentedCounts({
+      agents: VALID_AGENTS,
+      changelog: [
+        '# Changelog',
+        '',
+        '## v0.9.0',
+        '',
+        '- Notes only',
+        '',
+        '## v0.8.0',
+        '',
+        '- 16 test files / 300 tests pass',
+      ].join('\n'),
+      agentsPath: '/repo/AGENTS.md',
+      changelogPath: '/repo/CHANGELOG.md',
+      fileCount: 16,
+      testCount: 310,
+      writeFile: (path, content) => writes.push([path, content]),
+    })
+    expect(writes).toEqual([])
+    expect(result).toEqual({
+      changed: [],
+      failures: ['CHANGELOG.md (latest entry): no test count documented'],
+    })
+  })
+
+  it('rolls back the first file when writing the second file fails', () => {
+    const files = new Map([
+      ['/repo/AGENTS.md', VALID_AGENTS],
+      ['/repo/CHANGELOG.md', VALID_CHANGELOG],
+    ])
+    let calls = 0
+    const result = writeDocumentedCounts({
+      agents: VALID_AGENTS,
+      changelog: VALID_CHANGELOG,
+      agentsPath: '/repo/AGENTS.md',
+      changelogPath: '/repo/CHANGELOG.md',
+      fileCount: 16,
+      testCount: 310,
+      writeFile: (path, content) => {
+        calls += 1
+        if (calls === 2) throw new Error('EIO')
+        files.set(path, content)
+      },
+    })
+    expect(result).toEqual({
+      changed: [],
+      failures: ['write failed for CHANGELOG.md: EIO'],
+    })
+    expect(files.get('/repo/AGENTS.md')).toBe(VALID_AGENTS)
+    expect(files.get('/repo/CHANGELOG.md')).toBe(VALID_CHANGELOG)
   })
 })
