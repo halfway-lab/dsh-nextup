@@ -35,10 +35,12 @@ import { generateSuggestion, resolveNextUpConfig } from './generate.ts'
 import {
   clearSuggestion,
   readFeedback,
+  readProgressLedger,
   readSuggestion,
   NEXTUP_DOMAIN_NAME,
   nextUpDomainSpec,
   writeFeedback,
+  writeProgressLedger,
   writeSuggestion,
 } from './records.ts'
 import type { NextUpDomain } from './records.ts'
@@ -59,6 +61,7 @@ import {
   summarizeNextUpFeedback,
 } from './feedback.ts'
 import type { NextUpFeedbackSummary } from './feedback.ts'
+import { appendProgressObservation, type NextUpProgressLedger } from './progress-ledger.ts'
 import type { NextUpMode, NextUpPreview, NextUpSuggestion, NextUpTaskContext, NextUpTranscriptState } from './types.ts'
 
 // The pure payload outlet (./types.ts, ONE home of the `nextUp`
@@ -330,6 +333,30 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
     }
   }
 
+  /** Read one session's durable board-progress ledger (advisory; errors are logged). */
+  const progressLedgerOf = (opened: NextUpDomain, sessionId: string): NextUpProgressLedger | undefined => {
+    try {
+      return readProgressLedger(opened, sessionId)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      ctx.logger.warn(`nextup: could not read progress ledger: ${message}`)
+      return undefined
+    }
+  }
+
+  /** Append a changed Task Context snapshot and persist its delta, if any. */
+  const observeProgress = async (opened: NextUpDomain, sessionId: string, taskContext: NextUpTaskContext | undefined): Promise<void> => {
+    if (taskContext === undefined) return
+    try {
+      const ledger = readProgressLedger(opened, sessionId)
+      const next = appendProgressObservation(ledger, sessionId, taskContext, Date.now())
+      if (next !== undefined) await writeProgressLedger(opened, next)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      ctx.logger.warn(`nextup: could not record progress ledger: ${message}`)
+    }
+  }
+
   // Close the handle this mount owns when the fiber unloads. Without it every
   // reload leaves the name reserved and the next mount's reads reject with
   // `already-open` — the plugin looks active while its endpoint answers errors.
@@ -406,7 +433,10 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
     if (taskContextField.present && session !== undefined) {
       const state = stateOf(session)
       if (taskContextField.context === null) delete state.taskContext
-      else state.taskContext = taskContextField.context
+      else {
+        state.taskContext = taskContextField.context
+        await observeProgress(opened, sessionId, taskContextField.context)
+      }
     }
     let preview: NextUpPreview | null = null
     let generating = false
@@ -555,7 +585,9 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
       // answers `null` instead of a suggestion this turn has already replaced.
       await retirePrevious()
       if (state.pending?.controller !== controller) return
-      const feedbackSummary = feedbackSummaryOf(await domain())
+      const opened = await domain()
+      const feedbackSummary = feedbackSummaryOf(opened)
+      const progressLedger = state.taskContext === undefined ? undefined : progressLedgerOf(opened, session.id)
       if (state.pending?.controller !== controller) return
       // The transcript fold reflects every event up to and including this
       // turn/end, so reading it here yields the completed turn's messages.
@@ -567,6 +599,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
         },
         state.taskContext,
         feedbackSummary,
+        progressLedger,
       )
     }).then(
       (suggested) => persist(suggested),
@@ -652,6 +685,8 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
         const resolved = resolveNextUpConfig(config)
         const opened = await domain()
         if (!ownsFlight()) return reply('busy', 409)
+        await observeProgress(opened, session.id, state.taskContext)
+        if (!ownsFlight()) return reply('busy', 409)
         // Unlike automatic generation, this turn may already be answered: a
         // transient model failure must not trade a stored tip for nothing, so
         // retire only when nothing answers the turn the user is asking about.
@@ -662,6 +697,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
           if (!ownsFlight()) return reply('busy', 409)
         }
         const feedbackSummary = feedbackSummaryOf(opened)
+        const progressLedger = state.taskContext === undefined ? undefined : progressLedgerOf(opened, session.id)
         const result = await generateSuggestion(
           ctx, resolved, session, turn, transcript, controller.signal,
           (draft) => {
@@ -670,6 +706,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
           },
           state.taskContext,
           feedbackSummary,
+          progressLedger,
         )
         if (!ownsFlight()) return reply('busy', 409)
         if (result === undefined) {

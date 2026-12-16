@@ -15,6 +15,7 @@ import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { NextUpFeedbackRecord, NextUpStorageRecord } from './domain.ts'
+import { nextUpProgressLedgerSchema, progressStorageKey, type NextUpProgressLedger } from './progress-ledger.ts'
 import type { NextUpSuggestion } from './types.ts'
 
 /** The stored-record name; also the domain's identity on the medium. */
@@ -78,6 +79,7 @@ export const nextUpDomainSpec = defineDomain({
   tables: {
     sessions: domainTable<SessionId, NextUpStorageRecord>(storedSuggestionSchema),
     feedback: domainTable<string, NextUpFeedbackRecord>(feedbackRecordSchema),
+    progress: domainTable<string, NextUpProgressLedger>(nextUpProgressLedgerSchema),
   },
 })
 
@@ -196,4 +198,14 @@ export async function writeFeedback(
 /** Read every feedback row; used by the export/aggregate step, not by UI reads. */
 export function readFeedback(domain: NextUpDomain): NextUpFeedbackRecord[] {
   return [...domain.table('feedback').entries()].map(([, record]) => record)
+}
+
+/** Read one session's durable board-progress ledger, if any. */
+export function readProgressLedger(domain: NextUpDomain, sessionId: string): NextUpProgressLedger | undefined {
+  return domain.table('progress').get(progressStorageKey(sessionId)) as NextUpProgressLedger | undefined
+}
+
+/** Write one session's durable board-progress ledger. */
+export async function writeProgressLedger(domain: NextUpDomain, ledger: NextUpProgressLedger): Promise<void> {
+  await domain.table('progress').put(progressStorageKey(ledger.sessionId), ledger)
 }

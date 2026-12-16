@@ -55,7 +55,7 @@ describe('the durable suggestion store', () => {
     expect(nextUpDomainSpec.name).toBe('nextup')
     expect(nextUpDomainSpec.version).toBe(1)
     expect(nextUpDomainSpec.invalidRecords).toBe('backup-and-skip')
-    expect(Object.keys(nextUpDomainSpec.tables)).toEqual(['sessions', 'feedback'])
+    expect(Object.keys(nextUpDomainSpec.tables)).toEqual(['sessions', 'feedback', 'progress'])
   })
 
   it('round-trips a suggestion through the store', async () => {

@@ -1903,6 +1903,7 @@ describe('NextUp task context in the mixed prompt', () => {
     appendTurn(session, 2, '下一步', '已完成')
     await settle()
     expect(requestText(adapter.requests[1])).not.toContain('[Task Context]')
+    expect(requestText(adapter.requests[1])).not.toContain('[Board Progress]')
   })
 
   it('uses task context from a manual generation request', async () => {
@@ -1980,6 +1981,77 @@ describe('NextUp feedback calibration context', () => {
     await settle()
     expect(adapter.requests).toHaveLength(1)
     expect(requestText(adapter.requests[0])).not.toContain('[Feedback Calibration]')
+  })
+})
+
+describe('NextUp board progress ledger', () => {
+  const BEFORE = {
+    title: 'Ship the board ledger', goal: 'Make next steps goal-driven', milestone: 'Record the first snapshot',
+    acceptanceCriteria: 'A changed snapshot is retained', openSubtasks: ['Add parser', 'Add prompt test'],
+    todoDone: 1, todoTotal: 3, progress: 40,
+  }
+  const AFTER = {
+    ...BEFORE, milestone: 'Feed the delta into the prompt', acceptanceCriteria: 'A changed snapshot is retained and shown',
+    openSubtasks: ['Add prompt test', 'Add README'], todoDone: 2, todoTotal: 3, progress: 60,
+  }
+  function requestText(request: GenerateOptions | undefined): string {
+    return request?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ') ?? ''
+  }
+
+  it('persists changed Task Context snapshots and feeds the Board Progress delta into mixed generation', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
+    const adapter = new ImmediateAdapter('A[correctness][L90]: Continue the current milestone; Done when: replay passes.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('progress-ledger-host'))
+
+    await readRoute(routes, session.id, { taskContext: BEFORE })
+    expect(domain.progressRecords.size).toBe(1)
+    expect([...domain.progressRecords.values()][0]?.observations).toHaveLength(1)
+    await readRoute(routes, session.id, { taskContext: BEFORE })
+    expect([...domain.progressRecords.values()][0]?.observations).toHaveLength(1)
+
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    expect(adapter.requests).toHaveLength(1)
+    expect(requestText(adapter.requests[0])).not.toContain('[Board Progress]')
+
+    await readRoute(routes, session.id, { taskContext: AFTER })
+    const stored = [...domain.progressRecords.values()][0]
+    expect(stored?.observations).toHaveLength(2)
+    expect(stored?.observations[1]?.change).toMatchObject({
+      progressFrom: 40, progressTo: 60, todoDoneFrom: 1, todoDoneTo: 2,
+      removedOpenSubtasks: ['Add parser'], addedOpenSubtasks: ['Add README'],
+    })
+    expect(domain.progressPuts).toBe(2)
+
+    const response = await manual(routes, { sessionId: session.id })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ status: 'generated' })
+    expect(adapter.requests).toHaveLength(2)
+    const prompt = requestText(adapter.requests[1])
+    expect(prompt).toContain('[Board Progress]')
+    expect(prompt).toContain('Board progress: 40% → 60%')
+    expect(prompt).toContain('Todo progress: 1 → 2')
+    expect(prompt).toContain('no longer open: "Add parser"')
+    expect(prompt).toContain('milestone: Record the first snapshot → Feed the delta into the prompt')
+    expect(adapter.requests[1]?.system).toContain('若提供了 [Board Progress]')
+  })
+
+  it('does not feed Board Progress into followup mode but still records the ledger', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'followup' })
+    const adapter = new ImmediateAdapter('继续下一步')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('progress-ledger-followup'))
+    await readRoute(routes, session.id, { taskContext: BEFORE })
+    await readRoute(routes, session.id, { taskContext: AFTER })
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    expect(domain.progressRecords.size).toBe(1)
+    expect(adapter.requests).toHaveLength(1)
+    expect(requestText(adapter.requests[0])).not.toContain('[Board Progress]')
   })
 })
 
