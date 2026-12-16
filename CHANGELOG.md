@@ -6,7 +6,8 @@
 - First pilot (6 valid): NextUp 6 wins / 0 losses / 0 ties; mean judging score 8.58 vs 3.75; mean 2.08 s vs 0.40 s latency; mean prompt tokens 1,179.5 vs 472.2; mean top-candidate length 171.7 vs 17.7 chars. Explicit caveats: n=6 scenarios constructed by us, same model as judge, unequal detail/length, one weak baseline, judge proxy not real feedback. See `docs/v0.6-evaluation-pilot.md` and `docs/evals/highest-leverage-pilot.json`.
 - Next step: real feedback capture (accept/dismiss/worth-it, keyed to session/turn/baseSeq/candidate/leverage) then an independent judge, length-controlled baseline and ~30 scenarios.
 - Added the real-user feedback path: POST /api/nextup/feedback with accepted/dismissed/worth_it/not_worth_it signals; the host checks the suggestion identity, resolves the candidate by leverage-ranked display index and stores canonical text/kind/category/leverage in an additive feedback table keyed by a per-record-safe hash. Advisor gets worth-it buttons plus implicit accept/dismiss signals; the ghost and toolbar report accepted feedback without blocking. No session-log write.
-- Tests: 19 test files / 340 tests pass (15 added for feedback validation, the host route, and implicit/explicit UI signals).
+- Added `scripts/summarize-nextup-feedback.mjs`: validates storage envelopes/bare rows with the feedback zod schema and aggregates rows, suggestion groups, signals, explicit worth-it rate, dismissed groups, accepted candidate indexes and leverage buckets. No acceptance-rate claim (missing exposure denominator); reads DSH_HOME or ~/.dsh/storages/nextup/feedback.
+- Tests: 19 test files / 344 tests pass (19 added: feedback validation, host route, implicit/explicit UI signals, and summary roll-up/reader tests).
 
 ## v0.5.0 (2026-12-15, highest-leverage next step)
 

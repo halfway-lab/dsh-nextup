@@ -108,3 +108,80 @@ export function buildNextUpFeedbackRecord(
   }
 }
 
+/** Coarse leverage buckets used for feedback roll-ups. */
+export type NextUpFeedbackLeverageBucket = 'unscored' | '0-39' | '40-69' | '70-89' | '90-100'
+
+/** Aggregate counters over feedback rows; rates are null when their denominator is zero. */
+export interface NextUpFeedbackSummary {
+  readonly rows: number
+  readonly suggestionGroups: number
+  readonly bySignal: Record<NextUpFeedbackSignal, number>
+  readonly explicitWorthIt: { readonly worthIt: number; readonly notWorthIt: number; readonly rate: number | null }
+  readonly dismissedGroups: number
+  readonly acceptedCandidateIndexes: Record<string, number>
+  readonly acceptedByLeverageBucket: Record<string, number>
+  readonly explicitWorthByLeverageBucket: Record<NextUpFeedbackLeverageBucket, {
+    readonly worthIt: number
+    readonly notWorthIt: number
+    readonly rate: number | null
+  }>
+}
+
+function leverageBucket(leverage: number | null): NextUpFeedbackLeverageBucket {
+  if (leverage === null) return 'unscored'
+  if (leverage >= 90) return '90-100'
+  if (leverage >= 70) return '70-89'
+  if (leverage >= 40) return '40-69'
+  return '0-39'
+}
+
+const FEEDBACK_BUCKETS: NextUpFeedbackLeverageBucket[] = ['unscored', '0-39', '40-69', '70-89', '90-100']
+
+/**
+ * Roll up feedback rows without inventing exposure data. This answers: how
+ * many signals exist, how dominant are explicit worth-it votes, which
+ * displayed candidate indexes get accepted and how they split across leverage.
+ * @param records - durable feedback rows, in any order.
+ * @returns deterministic summary ready for a CLI/JSON report.
+ */
+export function summarizeNextUpFeedback(records: readonly NextUpFeedbackRecord[]): NextUpFeedbackSummary {
+  const bySignal: Record<NextUpFeedbackSignal, number> = { accepted: 0, dismissed: 0, worth_it: 0, not_worth_it: 0 }
+  const groups = new Set<string>()
+  const dismissedGroups = new Set<string>()
+  const acceptedCandidateIndexes: Record<string, number> = {}
+  const acceptedByLeverageBucket: Record<string, number> = {}
+  const explicitWorthByLeverageBucket = Object.fromEntries(FEEDBACK_BUCKETS.map(bucket => [bucket, { worthIt: 0, notWorthIt: 0, rate: null as number | null }])) as unknown as NextUpFeedbackSummary['explicitWorthByLeverageBucket']
+  const bump = (target: Record<string, number>, key: string): void => { target[key] = (target[key] ?? 0) + 1 }
+  for (const record of records) {
+    bySignal[record.signal] += 1
+    const group = record.sessionId + '\u0000' + String(record.turn) + '\u0000' + String(record.baseSeq)
+    groups.add(group)
+    if (record.signal === 'dismissed') dismissedGroups.add(group)
+    const bucket = leverageBucket(record.leverage)
+    if (record.signal === 'accepted') {
+      bump(acceptedCandidateIndexes, String(record.candidateIndex ?? 'null'))
+      bump(acceptedByLeverageBucket, bucket)
+    }
+    if (record.signal === 'worth_it' || record.signal === 'not_worth_it') {
+      const entry = explicitWorthByLeverageBucket[bucket]
+      const next = entry as { worthIt: number; notWorthIt: number; rate: number | null }
+      if (record.signal === 'worth_it') next.worthIt += 1
+      else next.notWorthIt += 1
+    }
+  }
+  const rateOf = (worthIt: number, notWorthIt: number): number | null => worthIt + notWorthIt > 0 ? worthIt / (worthIt + notWorthIt) : null
+  for (const bucket of FEEDBACK_BUCKETS) {
+    const entry = explicitWorthByLeverageBucket[bucket] as { worthIt: number; notWorthIt: number; rate: number | null }
+    entry.rate = rateOf(entry.worthIt, entry.notWorthIt)
+  }
+  return {
+    rows: records.length,
+    suggestionGroups: groups.size,
+    bySignal,
+    explicitWorthIt: { worthIt: bySignal.worth_it, notWorthIt: bySignal.not_worth_it, rate: rateOf(bySignal.worth_it, bySignal.not_worth_it) },
+    dismissedGroups: dismissedGroups.size,
+    acceptedCandidateIndexes,
+    acceptedByLeverageBucket,
+    explicitWorthByLeverageBucket,
+  }
+}
