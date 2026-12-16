@@ -7,7 +7,7 @@
 - Every A line now includes an explicit 0-100 leverage score in its prefix (`A[category][L90]: ...`). The parser carries it as optional `leverage` through preview, durable records and browser validation. The advice strip sorts proactive candidates by leverage (not array position) and marks the highest-scoring one; a missing score yields no badge.
 - Edge-case robustness tests, naming/formatting and small refactors are explicitly low-leverage by default and are omitted unless they directly block the current milestone or are a required acceptance step.
 - Task-context first-candidate and completion-criterion requirements remain authoritative.
-- Tests: 18 test files / 317 tests pass (synced by verify:test-counts). Design notes: `docs/v0.5-high-leverage-next-step.md`.
+- Tests: 18 test files / 319 tests pass (synced by verify:test-counts). Design notes: `docs/v0.5-high-leverage-next-step.md`.
 
 ## v0.4.0 (2026-12-15, session-aware advisor batch 1)
 

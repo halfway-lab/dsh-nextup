@@ -60,6 +60,7 @@ Design notes: [docs/v0.4-advisor-context.md](docs/v0.4-advisor-context.md).
 - **One top pick, no quota**: the former "must include at least one A line" requirement is gone. The first A line is explicitly the top-1 highest-leverage next step, must say why it is the most worthwhile investment now, and must include a verifiable completion criterion. The advisor defaults to one top pick and adds another A only for a genuinely comparable high-leverage alternative.
 - **Low-leverage work is not filler**: edge-case robustness tests, naming/formatting and small refactors are omitted by default unless they directly block the current milestone or are a required acceptance step.
 - **Scored ranking**: every A line carries an explicit 0–100 leverage score (`A[category][L95]: ...`). The parser validates it as optional `leverage`, records persist it, and the composer strip sorts proactive candidates by that score instead of array position; the highest-scoring candidate gets the "Highest-leverage" / "最值得投入" badge. Old records without a score get no badge.
+- **Tie and missing-score boundaries**: equal top scores keep their original `suggestions` order (earlier index wins the single badge). In a partially scored list, scored candidates sort ahead of unscored ones by score (unscored items keep their relative order) and cannot win the badge.
 
 Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-next-step.md).
 
@@ -163,6 +164,7 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 - **一个首选，不凑数**：取消“必须至少给出一条 A 行”的配额。第一条 A 明确是本轮 top-1 最高杠杆下一步，必须说明为什么现在最值得投入并写出可验证的完成标准；默认只输出 1 条首选，只有同档高价值备选才追加。
 - **低杠杆事项不占位置**：边缘健壮性补测、命名/格式、小型重构默认不输出，除非它直接阻塞当前里程碑或就是必需的验收步骤。
 - **显式杠杆分**：每条 A 行在 category 后带 0–100 的 `[L数字]` 杠杆分（如 `A[category][L95]: ...`）。解析、存储和浏览器校验都保留可选 `leverage`；建议条按杠杆分而非数组位置排序，并把「最值得投入」/「Highest-leverage」徽标授予最高分候选。旧记录没有分数时不显示徽标。
+- **边界规则**：并列最高分按原 `suggestions` 数组顺序取更靠前的一条；部分候选缺分时，有分候选按分数排在无分候选之前（无分项保持原相对顺序），无分项不会获得徽标。
 
 设计说明：[docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-next-step.md)。
 

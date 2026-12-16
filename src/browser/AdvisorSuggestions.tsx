@@ -123,9 +123,19 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
   if (dismissed !== null && dismissed.sessionId === sessionId && dismissed.baseSeq === suggestion.baseSeq) {
     return null
   }
-  const rankedAdvisors = advisors.slice().sort((left, right) => (
-    (right.candidate.leverage ?? -1) - (left.candidate.leverage ?? -1)
-  ))
+  const rankedAdvisors = advisors.slice().sort((left, right) => {
+    const leftScore = left.candidate.leverage
+    const rightScore = right.candidate.leverage
+    if (leftScore !== undefined && rightScore !== undefined) {
+      if (leftScore !== rightScore) return rightScore - leftScore
+    } else if (leftScore !== undefined) {
+      return -1
+    } else if (rightScore !== undefined) {
+      return 1
+    }
+    // Equal scores (or both unscored) keep their original suggestions order.
+    return left.index - right.index
+  })
   const topPickIndex = typeof rankedAdvisors[0]?.candidate.leverage === 'number'
     ? rankedAdvisors[0].index
     : undefined

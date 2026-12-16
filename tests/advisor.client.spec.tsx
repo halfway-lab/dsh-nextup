@@ -102,6 +102,52 @@ describe('AdvisorSuggestions', () => {
     expect(noScoreView.container.querySelector('.dsh-nextup-top')).toBeNull()
   })
 
+  it('breaks equal top leverage scores by original array order', async () => {
+    const tied: NextUpSuggestion = {
+      ...SUGGESTION,
+      suggestions: [
+        { text: '较低杠杆的先出现项。', truncated: false, kind: 'proactive', category: 'tests', leverage: 30 },
+        { text: '并列最高分的第一条。', truncated: false, kind: 'proactive', category: 'correctness', leverage: 90 },
+        { text: '并列最高分的第二条。', truncated: false, kind: 'proactive', category: 'security', leverage: 90 },
+      ],
+    }
+    const view = render(<AdvisorSuggestions {...kit(tied).props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    const items = [...view.container.querySelectorAll('.dsh-nextup-advisor-item')]
+    expect(items.map(item => item.textContent)).toEqual([
+      expect.stringContaining('并列最高分的第一条。'),
+      expect.stringContaining('并列最高分的第二条。'),
+      expect.stringContaining('较低杠杆的先出现项。'),
+    ])
+    const topPicks = view.container.querySelectorAll('[data-top-pick="true"]')
+    expect(topPicks).toHaveLength(1)
+    expect(topPicks[0]?.textContent).toContain('并列最高分的第一条。')
+  })
+
+  it('lets scored candidates beat earlier unscored candidates in a partial-score list', async () => {
+    const partial: NextUpSuggestion = {
+      ...SUGGESTION,
+      suggestions: [
+        { text: '没有杠杆分的先出现项。', truncated: false, kind: 'proactive', category: 'tests' },
+        { text: '有 70 分的候选。', truncated: false, kind: 'proactive', category: 'correctness', leverage: 70 },
+        { text: '另一个没有分数的项。', truncated: false, kind: 'proactive', category: 'performance' },
+        { text: '有 50 分的候选。', truncated: false, kind: 'proactive', category: 'security', leverage: 50 },
+      ],
+    }
+    const view = render(<AdvisorSuggestions {...kit(partial).props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    const items = [...view.container.querySelectorAll('.dsh-nextup-advisor-item')]
+    expect(items.map(item => item.textContent)).toEqual([
+      expect.stringContaining('有 70 分的候选。'),
+      expect.stringContaining('有 50 分的候选。'),
+      expect.stringContaining('没有杠杆分的先出现项。'),
+      expect.stringContaining('另一个没有分数的项。'),
+    ])
+    const topPicks = view.container.querySelectorAll('[data-top-pick="true"]')
+    expect(topPicks).toHaveLength(1)
+    expect(topPicks[0]?.textContent).toContain('有 70 分的候选。')
+  })
+
   it('hides the strip after dismissal without filling the draft', async () => {
     const k = kit()
     const view = render(<AdvisorSuggestions {...k.props} />)
