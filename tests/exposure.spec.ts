@@ -106,14 +106,15 @@ describe('exposure denominator', () => {
     expect(summary.exposure.acceptedSignals).toBe(3)
     expect(summary.exposure.unbackedAccepted).toBe(2)
     expect(summary.exposure.legacyExcluded).toEqual({ exposed: 2, accepted: 1, acceptedRate: 0.5, exposedSuggestionGroups: 1 })
+    expect(summary.exposure.legacyAccepted).toBe(2)
     expect(summary.exposure.overall).toEqual({
-      accepted: 3, acceptedSignals: 3, exposed: 2, acceptedRate: null, exposedSuggestionGroups: 1, unbackedAccepted: 2,
+      accepted: 1, acceptedSignals: 3, exposed: 2, acceptedRate: 0.5, exposedSuggestionGroups: 1, unbackedAccepted: 2,
     })
     expect(summary.exposure.bySession['s-feedback']).toEqual({
       exposed: 2, accepted: 1, acceptedRate: 0.5, exposedSuggestionGroups: 1,
       acceptedSignals: 3, unbackedAccepted: 2, hasExposure: true,
     })
-    expect(frameFeedbackCalibration(summary)).toContain('accepted signals without exposure rows (legacy/unbacked): 2')
+    expect(frameFeedbackCalibration(summary)).toContain('legacy/unrecoverable accepted excluded from acceptedRate: 2')
   })
 
   it('backfills a real denominator from the newest stored suggestion and never repeats groups', async () => {
@@ -215,9 +216,9 @@ describe('exposure denominator', () => {
       }))
       expect(after.validExposures).toBe(4)
       expect(after.summary.exposure).toMatchObject({
-        exposed: 3, accepted: 1, acceptedRate: 1 / 3, acceptedSignals: 2, unbackedAccepted: 1,
+        exposed: 3, accepted: 1, acceptedRate: 1 / 3, acceptedSignals: 2, unbackedAccepted: 1, legacyAccepted: 1,
         legacyExcluded: { exposed: 3, accepted: 1, acceptedRate: 1 / 3, exposedSuggestionGroups: 1 },
-        overall: { accepted: 2, acceptedSignals: 2, exposed: 3, acceptedRate: null, unbackedAccepted: 1 },
+        overall: { accepted: 1, acceptedSignals: 2, exposed: 3, acceptedRate: 1 / 3, unbackedAccepted: 1 },
         bySession: {
           's-feedback': {
             exposed: 3, accepted: 1, acceptedRate: 1 / 3, acceptedSignals: 2, unbackedAccepted: 1,

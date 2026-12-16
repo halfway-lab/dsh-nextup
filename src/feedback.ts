@@ -145,9 +145,11 @@ export interface NextUpFeedbackExposureSummary extends NextUpExposureCohortSumma
   readonly acceptedSignals: number
   /** Accepted feedback whose (session, turn, baseSeq, candidateIndex) has no exposure row. */
   readonly unbackedAccepted: number
+  /** Legacy/unrecoverable accepted signals excluded from the acceptedRate numerator. */
+  readonly legacyAccepted: number
   /** Same exposure-backed values as the flat fields, named for report consumers. */
   readonly legacyExcluded: NextUpExposureCohortSummary
-  /** All accepted signals over all exposure rows; acceptedRate is null when unbacked signals exist. */
+  /** Headline accepted/exposed (same values as the flat fields): legacy accepted signals are excluded, not fatal to the rate. */
   readonly overall: NextUpExposureCohortSummary & { readonly acceptedSignals: number; readonly unbackedAccepted: number }
   /** Sessions seen in feedback or exposure rows; absent exposure means a null rate. */
   readonly bySession: Record<string, NextUpExposureSessionSummary>
@@ -296,9 +298,9 @@ export function summarizeNextUpFeedback(
     exposed, accepted: acceptedExposures, acceptedRate, exposedSuggestionGroups: exposedGroups.size,
   }
   const overall: NextUpFeedbackExposureSummary['overall'] = {
-    accepted: bySignal.accepted,
+    accepted: acceptedExposures,
     exposed,
-    acceptedRate: unbackedAccepted === 0 && exposed > 0 ? bySignal.accepted / exposed : null,
+    acceptedRate,
     exposedSuggestionGroups: exposedGroups.size,
     acceptedSignals: bySignal.accepted,
     unbackedAccepted,
@@ -312,6 +314,7 @@ export function summarizeNextUpFeedback(
     byCategory: Object.fromEntries(Object.entries(exposureByCategory).sort(([left], [right]) => left.localeCompare(right))),
     acceptedSignals: bySignal.accepted,
     unbackedAccepted,
+    legacyAccepted: unbackedAccepted,
     legacyExcluded,
     overall,
     bySession,

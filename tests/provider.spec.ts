@@ -2119,6 +2119,45 @@ describe('NextUp exposure denominator', () => {
     expect(domain.exposureRecords.size).toBe(3)
   })
 
+  it('keeps a previous turn matched after later suggestion records overwrite the session record', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 3, maxSuggestionChars: 360 })
+    const adapter = new ImmediateAdapter(RAW)
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('exposure-record-overwrite'))
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    let stored = storedRecord(domain, session.id)!
+    const firstBaseSeq = stored.baseSeq
+    expect((await nextUpFeedback(routes, {
+      sessionId: session.id, turn: stored.turn, baseSeq: stored.baseSeq, candidateIndex: 0, signal: 'accepted',
+    })).status).toBe(200)
+    expect(domain.exposureRecords.size).toBe(3)
+
+    appendTurn(session, 2, '下一步', '已完成')
+    await settle()
+    expect(adapter.requests).toHaveLength(2)
+    stored = storedRecord(domain, session.id)!
+    expect(stored.turn).toBe(2)
+    expect(stored.baseSeq).not.toBe(firstBaseSeq)
+    expect(domain.exposureRecords.size).toBe(6)
+    let summary = summarizeNextUpFeedback([...domain.feedbackRecords.values()], [...domain.exposureRecords.values()])
+    expect(summary.exposure).toMatchObject({ accepted: 1, exposed: 6, acceptedRate: 1 / 6 })
+    expect(summary.exposure.bySession[session.id]).toMatchObject({ accepted: 1, acceptedSignals: 1, unbackedAccepted: 0 })
+
+    expect((await nextUpFeedback(routes, {
+      sessionId: session.id, turn: stored.turn, baseSeq: stored.baseSeq, candidateIndex: 0, signal: 'accepted',
+    })).status).toBe(200)
+    appendTurn(session, 3, '继续推进', '完成')
+    await settle()
+    expect(adapter.requests).toHaveLength(3)
+    expect(storedRecord(domain, session.id)?.turn).toBe(3)
+    summary = summarizeNextUpFeedback([...domain.feedbackRecords.values()], [...domain.exposureRecords.values()])
+    expect(summary.exposure).toMatchObject({
+      accepted: 2, exposed: 9, acceptedRate: 2 / 9, acceptedSignals: 2, unbackedAccepted: 0, legacyAccepted: 0,
+    })
+    expect(summary.exposure.overall.acceptedRate).toBe(2 / 9)
+  })
+
   it('replaces the same group\'s exposure set on manual regeneration instead of stacking duplicates', async () => {
     const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 3 })
     const adapter = new ImmediateAdapter(RAW)
