@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import {
   collectDocumentedCountMismatches,
   extractLatestReleaseSection,
@@ -28,6 +31,20 @@ const VALID_CHANGELOG = [
   '',
   '- 15 files / 281 tests pass (historical counts are ignored)',
 ].join('\n')
+
+function makeTempDocs(agents, changelog) {
+  const dir = mkdtempSync(join(tmpdir(), 'nextup-counts-write-'))
+  const agentsPath = join(dir, 'AGENTS.md')
+  const changelogPath = join(dir, 'CHANGELOG.md')
+  writeFileSync(agentsPath, agents)
+  writeFileSync(changelogPath, changelog)
+  return {
+    dir,
+    agentsPath,
+    changelogPath,
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  }
+}
 
 describe('verify-test-counts parsing', () => {
   it('checks every N files / M tests and N unit tests mention in AGENTS.md', () => {
@@ -181,30 +198,86 @@ describe('verify-test-counts parsing', () => {
     })
   })
 
-  it('rolls back the first file when writing the second file fails', () => {
-    const files = new Map([
-      ['/repo/AGENTS.md', VALID_AGENTS],
-      ['/repo/CHANGELOG.md', VALID_CHANGELOG],
-    ])
-    let calls = 0
-    const result = writeDocumentedCounts({
-      agents: VALID_AGENTS,
-      changelog: VALID_CHANGELOG,
-      agentsPath: '/repo/AGENTS.md',
-      changelogPath: '/repo/CHANGELOG.md',
-      fileCount: 16,
-      testCount: 310,
-      writeFile: (path, content) => {
-        calls += 1
-        if (calls === 2) throw new Error('EIO')
-        files.set(path, content)
-      },
-    })
-    expect(result).toEqual({
-      changed: [],
-      failures: ['write failed for CHANGELOG.md: EIO'],
-    })
-    expect(files.get('/repo/AGENTS.md')).toBe(VALID_AGENTS)
-    expect(files.get('/repo/CHANGELOG.md')).toBe(VALID_CHANGELOG)
+  it('writes both files and removes temporary backups on success', () => {
+    const docs = makeTempDocs(VALID_AGENTS, VALID_CHANGELOG)
+    try {
+      const result = writeDocumentedCounts({
+        agents: VALID_AGENTS,
+        changelog: VALID_CHANGELOG,
+        agentsPath: docs.agentsPath,
+        changelogPath: docs.changelogPath,
+        fileCount: 16,
+        testCount: 310,
+      })
+      expect(result).toEqual({ changed: ['AGENTS.md', 'CHANGELOG.md'], failures: [] })
+      expect(readFileSync(docs.agentsPath, 'utf8')).toContain('310 unit tests')
+      expect(readFileSync(docs.changelogPath, 'utf8'))
+        .toContain('16 test files / 310 tests pass')
+      expect(readdirSync(docs.dir).sort()).toEqual(['AGENTS.md', 'CHANGELOG.md'])
+    } finally {
+      docs.cleanup()
+    }
+  })
+
+  it('restores originals via backup rename when writing the second file fails', () => {
+    const docs = makeTempDocs(VALID_AGENTS, VALID_CHANGELOG)
+    try {
+      let calls = 0
+      const result = writeDocumentedCounts({
+        agents: VALID_AGENTS,
+        changelog: VALID_CHANGELOG,
+        agentsPath: docs.agentsPath,
+        changelogPath: docs.changelogPath,
+        fileCount: 16,
+        testCount: 310,
+        writeFile: (path, content) => {
+          calls += 1
+          // Calls 1-2 are backups; call 3 writes AGENTS.md; call 4 writes CHANGELOG.md.
+          if (calls === 4) throw new Error('EIO')
+          writeFileSync(path, content)
+        },
+      })
+      expect(calls).toBe(4)
+      expect(result).toEqual({
+        changed: [],
+        failures: ['write failed for CHANGELOG.md: EIO'],
+      })
+      expect(readFileSync(docs.agentsPath, 'utf8')).toBe(VALID_AGENTS)
+      expect(readFileSync(docs.changelogPath, 'utf8')).toBe(VALID_CHANGELOG)
+      expect(readdirSync(docs.dir).sort()).toEqual(['AGENTS.md', 'CHANGELOG.md'])
+    } finally {
+      docs.cleanup()
+    }
+  })
+
+  it('leaves originals intact when the third writeFile call fails', () => {
+    const docs = makeTempDocs(VALID_AGENTS, VALID_CHANGELOG)
+    try {
+      let calls = 0
+      const result = writeDocumentedCounts({
+        agents: VALID_AGENTS,
+        changelog: VALID_CHANGELOG,
+        agentsPath: docs.agentsPath,
+        changelogPath: docs.changelogPath,
+        fileCount: 16,
+        testCount: 310,
+        writeFile: (path, content) => {
+          calls += 1
+          // Calls 1-2 create the temporary backups; call 3 fails on the first document write.
+          if (calls === 3) throw new Error('EIO on third write')
+          writeFileSync(path, content)
+        },
+      })
+      expect(calls).toBe(3)
+      expect(result).toEqual({
+        changed: [],
+        failures: ['write failed for AGENTS.md: EIO on third write'],
+      })
+      expect(readFileSync(docs.agentsPath, 'utf8')).toBe(VALID_AGENTS)
+      expect(readFileSync(docs.changelogPath, 'utf8')).toBe(VALID_CHANGELOG)
+      expect(readdirSync(docs.dir).sort()).toEqual(['AGENTS.md', 'CHANGELOG.md'])
+    } finally {
+      docs.cleanup()
+    }
   })
 })

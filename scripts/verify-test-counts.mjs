@@ -12,7 +12,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -101,8 +101,8 @@ export function rewriteDocumentedCounts({ agents, changelog, fileCount, testCoun
 /**
  * Write documented-count updates with all-or-nothing validation and rollback.
  * Every replacement is computed and validated before disk is touched; if a
- * later file write fails, already-written files are restored from the
- * in-memory originals. `writeFile` is injectable for failure-path tests.
+ * later file write fails, originals are copied to same-directory temporary
+ * backups before the first write and restored with `rename` on failure.
  */
 export function writeDocumentedCounts({
   agents,
@@ -112,6 +112,8 @@ export function writeDocumentedCounts({
   fileCount,
   testCount,
   writeFile = writeFileSync,
+  renameFile = renameSync,
+  removeFile = path => rmSync(path, { force: true }),
 }) {
   const rewritten = rewriteDocumentedCounts({ agents, changelog, fileCount, testCount })
   const failures = verifyDocumentedCounts({
@@ -132,9 +134,25 @@ export function writeDocumentedCounts({
     })
   }
 
+  const backups = new Map()
   const written = []
   let current = null
+  let phase = 'backup'
+  let currentBackup = null
   try {
+    let suffix = 0
+    for (const entry of pending) {
+      current = entry
+      const backupPath = entry.path + '.nextup-counts-backup-' +
+        process.pid + '-' + Date.now() + '-' + suffix
+      suffix += 1
+      currentBackup = backupPath
+      writeFile(backupPath, entry.before)
+      backups.set(entry, backupPath)
+      currentBackup = null
+    }
+    phase = 'write'
+    current = null
     for (const entry of pending) {
       current = entry
       writeFile(entry.path, entry.after)
@@ -142,25 +160,65 @@ export function writeDocumentedCounts({
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
+    const label = current === null ? 'unknown file' : current.name
     const writeFailures = [
-      'write failed for ' + (current === null ? 'unknown file' : current.name) + ': ' + message,
+      (phase === 'backup' ? 'backup write failed for ' : 'write failed for ') + label + ': ' + message,
     ]
-    const rollbackTargets = written.slice()
-    if (current !== null && !rollbackTargets.includes(current)) rollbackTargets.push(current)
-    for (const entry of rollbackTargets.reverse()) {
+    if (phase === 'backup' && currentBackup !== null) {
       try {
-        writeFile(entry.path, entry.before)
-      } catch (rollbackError) {
-        const rollbackMessage = rollbackError instanceof Error
-          ? rollbackError.message
-          : String(rollbackError)
-        writeFailures.push('rollback failed for ' + entry.name + ': ' + rollbackMessage)
+        removeFile(currentBackup)
+      } catch (cleanupError) {
+        writeFailures.push(
+          'backup cleanup failed for ' + label + ': ' +
+          (cleanupError instanceof Error ? cleanupError.message : String(cleanupError)),
+        )
+      }
+    }
+    const rollbackFailed = new Set()
+    if (phase === 'write') {
+      const rollbackTargets = written.slice()
+      if (current !== null && !rollbackTargets.includes(current)) rollbackTargets.push(current)
+      for (const entry of rollbackTargets.reverse()) {
+        const backupPath = backups.get(entry)
+        if (backupPath === undefined) continue
+        try {
+          renameFile(backupPath, entry.path)
+          backups.delete(entry)
+        } catch (rollbackError) {
+          rollbackFailed.add(entry)
+          writeFailures.push(
+            'rollback failed for ' + entry.name + ': ' +
+            (rollbackError instanceof Error ? rollbackError.message : String(rollbackError)),
+          )
+        }
+      }
+    }
+    for (const [entry, backupPath] of backups) {
+      if (rollbackFailed.has(entry)) continue
+      try {
+        removeFile(backupPath)
+      } catch (cleanupError) {
+        writeFailures.push(
+          'backup cleanup failed for ' + entry.name + ': ' +
+          (cleanupError instanceof Error ? cleanupError.message : String(cleanupError)),
+        )
       }
     }
     return { changed: [], failures: writeFailures }
   }
 
-  return { changed: pending.map(entry => entry.name), failures: [] }
+  const cleanupFailures = []
+  for (const [entry, backupPath] of backups) {
+    try {
+      removeFile(backupPath)
+    } catch (cleanupError) {
+      cleanupFailures.push(
+        'backup cleanup failed for ' + entry.name + ': ' +
+        (cleanupError instanceof Error ? cleanupError.message : String(cleanupError)),
+      )
+    }
+  }
+  return { changed: pending.map(entry => entry.name), failures: cleanupFailures }
 }
 
 /**
