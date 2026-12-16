@@ -318,7 +318,7 @@ function mixedSystemPrompt(maxSuggestionChars: number, language: string, maxCand
       '从这些维度主动寻找机会：correctness（正确性/边界情况）、tests（缺失或薄弱的验证）、performance（性能/内存/扩展性）、security（注入/密钥/权限/隐私/安全风险）、stability（错误处理/失败模式/并发/稳定性）、content（内容/文档/设计的完整、准确、结构与清晰度）、ux（可用性与可访问性）、maintainability（复杂度/架构/可维护性）。',
       '',
       '输出两种候选：',
-    '- A[category]（最高杠杆建议）：用 `A[category]: ` 开头（category 取上述英文维度之一）。每条 1-3 句：写清动作 + 为什么这是当前最值得投入的下一步（预期影响与依据）+ 可验证的完成标准。必须基于对话或工具活动中可见的文件、函数、命令、输出、行为或事实；不要编造文件、API 或结果；不要重复已经完成的事；不要空泛建议（如“多写测试”“提高质量”）。',
+    '- A[category][L数字]（最高杠杆建议）：用 `A[category][L数字]: ` 开头（category 取上述英文维度之一；L 是 0–100 的杠杆分，越高越值得先做）。每条 1-3 句：写清动作 + 为什么这是当前最值得投入的下一步（预期影响与依据）+ 可验证的完成标准。必须基于对话或工具活动中可见的文件、函数、命令、输出、行为或事实；不要编造文件、API 或结果；不要重复已经完成的事；不要空泛建议（如“多写测试”“提高质量”）。',
     '- F（下一步追问，可选）：用户很可能随即输入的一句话，用户口吻，3-12 个词。最多一条，且只在非常明显时给出。',
     '',
     '若提供了 [Goal]、[Plan Mode] 或 [Todo List] 会话上下文，请据此判断最值得投入的下一步，不要重复已完成事项；上下文可能被截断或脱敏，不能据此臆造未展示的文件或结果。',
@@ -326,13 +326,13 @@ function mixedSystemPrompt(maxSuggestionChars: number, language: string, maxCand
     '',
     '规则：',
       `- 总共最多输出 ${count} 行；默认只输出 1 条首选 A；只有存在同档高价值备选时才追加，绝不用低价值条目凑数。`,
-      '- 第一条 A 必须是本轮的最高杠杆下一步（top-1），多条时也按“是否值得现在投入”从高到低排序；不要因为某个维度有可改进点就输出低优先级补测。',
+      '- 每条 A 必须在 category 后带 `[L0-100]` 杠杆分；第一条 A 必须是本轮的最高杠杆下一步（top-1），多条时按杠杆分从高到低排序；不要因为某个维度有可改进点就输出低优先级补测。',
       '- 先列 A，再列可选的 F 行。',
-      '- 每行以 `F: ` 或 `A[category]: ` 开头；不要项目符号、编号或额外解释。',
+      '- 每行以 `F: ` 或 `A[category][L数字]: ` 开头；不要项目符号、编号或额外解释。',
       '- 如果没有足够高杠杆的下一步，就什么都不输出。',
       '',
       '输出格式示例：',
-      'A[correctness]: 先修复主流程中会让用户无法完成结算的 X 缺陷——修复后核心路径即可验收；完成标准：重放 Y 场景通过且现有测试全绿。',
+      'A[correctness][L95]: 先修复主流程中会让用户无法完成结算的 X 缺陷——修复后核心路径即可验收；完成标准：重放 Y 场景通过且现有测试全绿。',
       'F: 继续',
       '',
       '语言：简体中文',
@@ -347,7 +347,7 @@ function mixedSystemPrompt(maxSuggestionChars: number, language: string, maxCand
     'Look proactively across these dimensions: correctness (bugs/edge cases), tests (missing or weak verification), performance (speed/memory/scaling), security (injection/secrets/permissions/privacy), stability (error handling/failure modes/races), content (completeness/accuracy/structure/clarity of docs, content, or design), ux (usability/accessibility), maintainability (complexity/architecture).',
     '',
     'Produce two kinds of candidates:',
-    '- A[category] (highest-leverage advice): start the line with `A[category]: ` (category is one of the English names above). Use 1-3 sentences: state the action, why it is the most worthwhile next investment now (expected impact and evidence), and a verifiable completion criterion. Ground it in files, functions, commands, outputs, behaviors, or facts visible in the conversation or tool activity. Never invent files, APIs, or results. Do not suggest something already done. Avoid generic advice ("write more tests", "improve quality").',
+    '- A[category][Lnn] (highest-leverage advice): start the line with `A[category][Lnn]: ` (category is one of the English names above; L is a 0-100 leverage score, higher means more worth doing first). Use 1-3 sentences: state the action, why it is the most worthwhile next investment now (expected impact and evidence), and a verifiable completion criterion. Ground it in files, functions, commands, outputs, behaviors, or facts visible in the conversation or tool activity. Never invent files, APIs, or results. Do not suggest something already done. Avoid generic advice ("write more tests", "improve quality").',
     '- F (follow-up, optional): a message the user would likely type next, in their voice, 3-12 words. Include at most one F line and only when it is clearly likely.',
     '',
     'If session context sections ([Goal], [Plan Mode], [Todo List]) are present, use them to choose the next concrete action and avoid repeating completed work; the context may be truncated or redacted, so never invent files or results from it.',
@@ -355,13 +355,13 @@ function mixedSystemPrompt(maxSuggestionChars: number, language: string, maxCand
     '',
     'Rules:',
     `- Output at most ${count} lines total; default to exactly one top-pick A; add another A only when it is a genuinely comparable high-leverage alternative; never pad with low-value items.`,
-    '- The first A must be this turn\'s highest-leverage next step (top-1); if there are more, order them by whether they are worth investing in now. Do not output a low-priority edge-case robustness test merely because a dimension has room for improvement.',
+    '- Every A must include an `[L0-100]` leverage score after its category. The first A must be this turn\'s highest-leverage next step (top-1); if there are more, order them by leverage score descending. Do not output a low-priority edge-case robustness test merely because a dimension has room for improvement.',
     '- List A lines first, then the optional F line.',
-    '- One candidate per line, starting with `F: ` or `A[category]: `; no bullets, numbering, or extra explanation.',
+    '- One candidate per line, starting with `F: ` or `A[category][Lnn]: `; no bullets, numbering, or extra explanation.',
     '- If no sufficiently high-leverage next step exists, output nothing.',
     '',
     'Example format:',
-    'A[correctness]: Fix the checkout bug that blocks users from completing payment — this unlocks the core path; Done when: replaying scenario Y passes and the existing tests stay green.',
+    'A[correctness][L95]: Fix the checkout bug that blocks users from completing payment — this unlocks the core path; Done when: replaying scenario Y passes and the existing tests stay green.',
     'F: continue',
     '',
     `Language: ${language}`,
@@ -613,8 +613,8 @@ const ADVISORY_CATEGORIES: ReadonlySet<NextUpAdvisoryCategory> = new Set([
   'correctness', 'tests', 'performance', 'security', 'stability', 'content', 'ux', 'maintainability', 'general',
 ])
 
-/** Optional `F:` / `P:` / `A[category]:` prefix used only in mixed mode. */
-const MIXED_PREFIX = /^([FAP])(?:\[([A-Za-z-]+)\])?\s*[:：\-]\s*(.*)$/iu
+/** Optional `F:` / `P:` / `A[category][L90]:` prefix used only in mixed mode. */
+const MIXED_PREFIX = /^([FAP])(?:\[([A-Za-z-]+)\])?(?:\[L(\d{1,3})\])?\s*[:：\-]\s*(.*)$/iu
 
 /** Normalize an untrusted category token; unknown/missing categories fall back to general. */
 function advisoryCategory(raw: string | undefined): NextUpAdvisoryCategory {
@@ -624,22 +624,33 @@ function advisoryCategory(raw: string | undefined): NextUpAdvisoryCategory {
     : 'general'
 }
 
+/** Normalize an optional 0-100 leverage score; malformed values are ignored. */
+function advisoryLeverage(raw: string | undefined): number | undefined {
+  if (raw === undefined) return undefined
+  const value = Number(raw)
+  if (!Number.isFinite(value)) return undefined
+  return Math.max(0, Math.min(100, Math.round(value)))
+}
+
 /** Extract the candidate kind prefix (mixed mode) and the remaining body. */
 function splitCandidateLine(line: string, mode: NextUpMode): {
   readonly text: string
   readonly kind: NextUpCandidateKind
   readonly category?: NextUpAdvisoryCategory
+  readonly leverage?: number
 } {
   if (mode !== 'mixed') return { text: line, kind: 'followup' }
   const match = MIXED_PREFIX.exec(line)
   if (match === null) return { text: line, kind: 'followup' }
   const marker = (match[1] ?? '').toUpperCase()
-  if (marker === 'F') return { text: (match[3] ?? '').trim(), kind: 'followup' }
-  return {
-    text: (match[3] ?? '').trim(),
-    kind: 'proactive',
+  if (marker === 'F') return { text: (match[4] ?? '').trim(), kind: 'followup' }
+  const leverage = advisoryLeverage(match[3])
+  const candidate = {
+    text: (match[4] ?? '').trim(),
+    kind: 'proactive' as const,
     category: advisoryCategory(match[2]),
   }
+  return leverage === undefined ? candidate : { ...candidate, leverage }
 }
 
 /**
@@ -660,13 +671,17 @@ export function previewCandidates(
   const out: NextUpPreviewCandidate[] = []
   const seen = new Set<string>()
   for (const line of candidateLines(raw)) {
-    const { text: body, kind, category } = splitCandidateLine(line, mode)
+    const { text: body, kind, category, leverage } = splitCandidateLine(line, mode)
     const { text } = sanitizeSuggestion(body, maxChars)
     if (text.trim() === '') continue
     const key = text.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
-    out.push({ text, kind, ...(kind === 'proactive' ? { category: category ?? 'general' } : {}) })
+    out.push({
+      text, kind,
+      ...(kind === 'proactive' ? { category: category ?? 'general' } : {}),
+      ...(kind === 'proactive' && leverage !== undefined ? { leverage } : {}),
+    })
     if (out.length >= maxCandidates) break
   }
   return out
@@ -690,7 +705,7 @@ export function finalCandidates(
   const out: NextUpCandidate[] = []
   const seen = new Set<string>()
   for (const line of candidateLines(raw)) {
-    const { text: body, kind, category } = splitCandidateLine(line, mode)
+    const { text: body, kind, category, leverage } = splitCandidateLine(line, mode)
     const cleaned = cleanSuggestion(body)
     if (cleaned.length === 0) continue
     if (kind === 'followup' ? shouldFilterSuggestion(cleaned) : shouldFilterProactiveSuggestion(cleaned)) continue
@@ -704,6 +719,7 @@ export function finalCandidates(
       truncated,
       kind,
       ...(kind === 'proactive' ? { category: category ?? 'general' } : {}),
+      ...(kind === 'proactive' && leverage !== undefined ? { leverage } : {}),
     })
     if (out.length >= maxCandidates) break
   }

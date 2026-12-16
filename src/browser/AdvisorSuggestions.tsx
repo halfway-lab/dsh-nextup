@@ -123,7 +123,12 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
   if (dismissed !== null && dismissed.sessionId === sessionId && dismissed.baseSeq === suggestion.baseSeq) {
     return null
   }
-  const topPickIndex = advisors[0]?.index
+  const rankedAdvisors = advisors.slice().sort((left, right) => (
+    (right.candidate.leverage ?? -1) - (left.candidate.leverage ?? -1)
+  ))
+  const topPickIndex = typeof rankedAdvisors[0]?.candidate.leverage === 'number'
+    ? rankedAdvisors[0].index
+    : undefined
   return (
     <div className="dsh-nextup-advisor" data-nextup-advisor="">
       <style>{CSS}</style>
@@ -140,7 +145,7 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
         </button>
       </div>
       <div className="dsh-nextup-advisor-list">
-        {advisors.map(({ candidate, index }) => {
+        {rankedAdvisors.map(({ candidate, index }) => {
           const category = candidate.category ?? 'general'
           return (
             <button

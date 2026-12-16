@@ -106,6 +106,18 @@ describe('the durable suggestion store', () => {
 
   it('serves a current record unchanged', () => {
     expect(toSuggestion(toStoredRecord(SUGGESTION))).toEqual(SUGGESTION)
+    const scored = {
+      ...SUGGESTION,
+      suggestions: [{
+        text: 'fix the blocking path', truncated: false, kind: 'proactive' as const,
+        category: 'correctness' as const, leverage: 88,
+      }],
+    }
+    expect(toSuggestion(toStoredRecord(scored))).toEqual(scored)
+    expect(toSuggestion({
+      ...toStoredRecord(scored),
+      suggestions: [{ ...scored.suggestions[0], leverage: 101 }],
+    })).toBeUndefined()
   })
 
   it('omits an absent route rather than storing a null one', () => {

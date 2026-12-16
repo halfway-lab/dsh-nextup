@@ -41,6 +41,8 @@ export interface NextUpCandidate {
   readonly kind?: NextUpCandidateKind
   /** Advisory category for `proactive` candidates; absent for follow-ups. */
   readonly category?: NextUpAdvisoryCategory
+  /** Optional model-declared leverage score (0-100), highest first. */
+  readonly leverage?: number
 }
 
 /** One candidate line parsed from the streaming preview (kind always present). */
@@ -51,6 +53,8 @@ export interface NextUpPreviewCandidate {
   readonly kind: NextUpCandidateKind
   /** Advisory category parsed from the line prefix when present. */
   readonly category?: NextUpAdvisoryCategory
+  /** Optional model-declared leverage score (0-100), highest first. */
+  readonly leverage?: number
 }
 
 /**

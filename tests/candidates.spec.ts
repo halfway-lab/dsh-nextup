@@ -40,6 +40,23 @@ describe('previewCandidates', () => {
     // Without mixed mode the prefix is ordinary text and must not be stripped.
     expect(previewCandidates('F: run the tests', 3, 80)[0]).toEqual({ text: 'F: run the tests', kind: 'followup' })
   })
+
+  it('parses optional [Lnn] leverage scores for proactive candidates only', () => {
+    expect(previewCandidates(
+      'A[correctness][L95]: fix the primary path\nA[tests][L12]: add an edge test\nA[security][L140]: clamp this score\nF[L99]: run the tests',
+      4,
+      80,
+      'mixed',
+    )).toEqual([
+      { text: 'fix the primary path', kind: 'proactive', category: 'correctness', leverage: 95 },
+      { text: 'add an edge test', kind: 'proactive', category: 'tests', leverage: 12 },
+      { text: 'clamp this score', kind: 'proactive', category: 'security', leverage: 100 },
+      { text: 'run the tests', kind: 'followup' },
+    ])
+    expect(finalCandidates('A[security][L88]: validate the filename', 3, 80, 'mixed')).toEqual([
+      { text: 'validate the filename', truncated: false, kind: 'proactive', category: 'security', leverage: 88 },
+    ])
+  })
 })
 
 describe('finalCandidates', () => {
