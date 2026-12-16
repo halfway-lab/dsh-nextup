@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  findCredentialFindings, findCredentialFindingsInPatch, RECENT_COMMIT_WINDOW, resolveHistoryDepth,
+  findCredentialFindings, findCredentialFindingsInPatch, RECENT_COMMIT_WINDOW, resolveHistoryDepth, resolveScanRoots,
 } from '../scripts/check-no-credentials.mjs'
+import { resolve } from 'node:path'
 
 function labels(text: string): string[] {
   return findCredentialFindings(text).map(finding => finding.label)
@@ -59,5 +60,17 @@ describe('credential scanner', () => {
     expect(resolveHistoryDepth('12')).toBe(12)
     expect(() => resolveHistoryDepth('-1')).toThrow('SECRETS_HISTORY_DEPTH must be a non-negative integer')
     expect(() => resolveHistoryDepth('all')).toThrow('SECRETS_HISTORY_DEPTH must be a non-negative integer')
+  })
+
+  it('resolves repeated --root flags and SECRETS_SCAN_ROOTS for workspace sibling scans', () => {
+    expect(resolveScanRoots(['--root', 'a', '--root=b'], '', '/workspace')).toEqual([
+      resolve('/workspace', 'a'), resolve('/workspace', 'b'),
+    ])
+    expect(resolveScanRoots([], 'c:d', '/workspace')).toEqual([
+      resolve('/workspace', 'c'), resolve('/workspace', 'd'),
+    ])
+    expect(resolveScanRoots([], '', '/workspace')).toHaveLength(1)
+    expect(() => resolveScanRoots(['--unknown'], '', '/workspace')).toThrow('unknown argument')
+    expect(() => resolveScanRoots(['--root'], '', '/workspace')).toThrow('--root requires a directory')
   })
 })

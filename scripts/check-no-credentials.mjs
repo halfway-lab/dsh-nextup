@@ -9,13 +9,14 @@
  * at runtime. A narrow allowlist covers fake fixtures that predate that rule
  * and remain in repository history.
  *
- * Usage: node scripts/check-no-credentials.mjs
+ * Usage: node scripts/check-no-credentials.mjs [--root <dir>]...
+ *        SECRETS_SCAN_ROOTS=<dir>:<dir> node scripts/check-no-credentials.mjs
  * @module dsh-nextup/scripts/check-no-credentials
  */
 
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { readFileSync, readdirSync } from 'node:fs'
+import { delimiter, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -168,6 +169,40 @@ export function resolveHistoryDepth(raw) {
   return Number(raw.trim())
 }
 
+/**
+ * Resolve scan roots from repeated `--root` flags and/or SECRETS_SCAN_ROOTS.
+ * With no explicit root the repository containing this script is scanned.
+ * @param argv - CLI arguments after the script name.
+ * @param envValue - SECRETS_SCAN_ROOTS (path-delimiter separated).
+ * @param cwd - directory relative roots resolve against.
+ * @returns unique absolute roots in input order.
+ */
+export function resolveScanRoots(argv = process.argv.slice(2), envValue = process.env.SECRETS_SCAN_ROOTS, cwd = process.cwd()) {
+  const roots = []
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]
+    if (arg === '--root') {
+      const value = argv[index + 1]
+      if (value === undefined || value === '') throw new Error('--root requires a directory')
+      roots.push(resolve(cwd, value))
+      index += 1
+    } else if (arg.startsWith('--root=')) {
+      const value = arg.slice('--root='.length)
+      if (value === '') throw new Error('--root requires a directory')
+      roots.push(resolve(cwd, value))
+    } else {
+      throw new Error('unknown argument: ' + arg)
+    }
+  }
+  if (envValue !== undefined && envValue.trim() !== '') {
+    for (const item of envValue.split(delimiter)) {
+      if (item.trim() !== '') roots.push(resolve(cwd, item))
+    }
+  }
+  if (roots.length === 0) roots.push(packageRoot)
+  return [...new Set(roots)]
+}
+
 /** Whether one historical diff finding is an allowlisted fake fixture. */
 export function isAllowedHistoricalFinding(finding) {
   return HISTORICAL_CREDENTIAL_ALLOWLIST.some(entry => (
@@ -184,22 +219,49 @@ function lineOf(text, index) {
 }
 
 /** Repository files that are tracked or untracked-but-not-ignored. */
-function repositoryFiles() {
+function repositoryFiles(root) {
   const listed = execFileSync(
     'git',
     ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-    { cwd: packageRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   )
   return listed.split('\0').filter(Boolean)
 }
 
 /** Run one read-only git command in the repository. */
-function git(args) {
+function git(root, args) {
   return execFileSync('git', args, {
-    cwd: packageRoot,
+    cwd: root,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   })
+}
+
+/** Whether a scan root is the top of its own git work tree. */
+function isGitRoot(root) {
+  try {
+    const top = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+    return resolve(top) === resolve(root)
+  } catch {
+    return false
+  }
+}
+
+/** Walk a non-git root (e.g. an untracked workspace subdirectory). */
+function filesystemFiles(root) {
+  const files = []
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === '.git' || entry.name === 'node_modules') continue
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (entry.isFile()) files.push(relative(root, path))
+    }
+  }
+  walk(root)
+  return files.sort()
 }
 
 function main() {
@@ -212,35 +274,54 @@ function main() {
     return
   }
   const failures = []
-  let scanned = 0
-  for (const file of repositoryFiles()) {
-    const content = readFileSync(join(packageRoot, file))
-    if (content.includes(0)) continue
-    const text = content.toString('utf8')
-    scanned += 1
-    for (const finding of findCredentialFindings(text)) {
-      failures.push(file + ':' + lineOf(text, finding.index) + ': ' + finding.label)
+  const roots = resolveScanRoots()
+  const labelled = roots.length > 1
+  const prefixFor = (root, value) => labelled ? (relative(process.cwd(), root) || root) + '/' + value : value
+  const summaries = []
+  for (const root of roots) {
+    const useGit = isGitRoot(root)
+    const files = useGit ? repositoryFiles(root) : filesystemFiles(root)
+    let scanned = 0
+    for (const file of files) {
+      const content = readFileSync(join(root, file))
+      if (content.includes(0)) continue
+      const text = content.toString('utf8')
+      scanned += 1
+      for (const finding of findCredentialFindings(text)) {
+        failures.push(prefixFor(root, file + ':' + lineOf(text, finding.index) + ': ' + finding.label))
+      }
     }
-  }
 
-  const historyPatch = git([
-    'log', '-p',
-    ...(historyDepth > 0 ? ['-n', String(historyDepth)] : []),
-    '--no-color', '--no-ext-diff', '--unified=0', '--format=commit:%H',
-  ])
-  for (const finding of findCredentialFindingsInPatch(historyPatch)) {
-    if (isAllowedHistoricalFinding(finding)) continue
-    failures.push(
-      'commit ' + String(finding.commit).slice(0, 7) + ':' + finding.file + ':' +
-      finding.line + ': ' + finding.label,
+    if (useGit) {
+      const historyPatch = git(root, [
+        'log', '-p',
+        ...(historyDepth > 0 ? ['-n', String(historyDepth)] : []),
+        '--no-color', '--no-ext-diff', '--unified=0', '--format=commit:%H',
+      ])
+      for (const finding of findCredentialFindingsInPatch(historyPatch)) {
+        if (isAllowedHistoricalFinding(finding)) continue
+        failures.push(prefixFor(root,
+          'commit ' + String(finding.commit).slice(0, 7) + ':' + finding.file + ':' +
+          finding.line + ': ' + finding.label,
+        ))
+      }
+
+      const stagedPatch = git(root, [
+        'diff', '--cached', '--no-color', '--no-ext-diff', '--unified=0',
+      ])
+      for (const finding of findCredentialFindingsInPatch(stagedPatch)) {
+        failures.push(prefixFor(root, 'staged:' + finding.file + ':' + finding.line + ': ' + finding.label))
+      }
+    }
+
+    summaries.push(
+      (labelled ? (relative(process.cwd(), root) || root) + ': ' : '') +
+      'scanned ' + scanned + ' text files, ' +
+      (useGit
+        ? (historyDepth === 0 ? 'all commits' : 'last ' + historyDepth + ' commits') + ' and the staged diff'
+        : 'non-git directory (no history/staged diff)') +
+      '; no hardcoded credentials found',
     )
-  }
-
-  const stagedPatch = git([
-    'diff', '--cached', '--no-color', '--no-ext-diff', '--unified=0',
-  ])
-  for (const finding of findCredentialFindingsInPatch(stagedPatch)) {
-    failures.push('staged:' + finding.file + ':' + finding.line + ': ' + finding.label)
   }
 
   if (failures.length > 0) {
@@ -250,11 +331,7 @@ function main() {
     process.exitCode = 1
     return
   }
-  console.log(
-    'verify:secrets: scanned ' + scanned + ' text files, ' +
-    (historyDepth === 0 ? 'all commits' : 'last ' + historyDepth + ' commits') +
-    ' and the staged diff; no hardcoded credentials found',
-  )
+  for (const summary of summaries) console.log('verify:secrets: ' + summary)
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
