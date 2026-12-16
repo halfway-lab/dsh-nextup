@@ -36,6 +36,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Verify no hardcoded credentials
+        run: pnpm verify:secrets
+
       - name: Test and verify documented test counts
         # Validation mode only: never pass --write in CI. Fails on count drift
         # or on skipped/todo/failed tests, and leaves the checkout untouched.

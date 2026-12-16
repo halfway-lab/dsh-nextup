@@ -1654,19 +1654,23 @@ describe('NextUp v0.2 mixed mode', () => {
     const { ctx, domain } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
     const adapter = new ImmediateAdapter('A[tests]: Add a regression test for the retry path.')
     ctx.llm.registerAdapter(['main'], adapter)
+    const secret = 'sk-' + 'abcdefghijklmnopqrstuv'
     const session = await createBenchSession(ctx, SessionId('mixed-tool-details'))
     session.append('turn/start', { turn: 1 })
     session.append('user/message', userMessage('检查重试逻辑'), { surfaceOp: 'append' })
     session.append('assistant/message', { turn: 1, step: 1, message: assistantMessage('已检查') }, { surfaceOp: 'append' })
     session.append('tool/call', {
       turn: 1, step: 1, callId: 'call-detail' as never, name: 'bash',
-      arguments: '{"command":"curl -H Authorization:Bearer\u0020sk-abcdefghijklmnopqrstuv","url":"https://example.test"}',
+      arguments: JSON.stringify({
+        command: `curl -H Authorization:Bearer ${secret}`,
+        url: 'https://example.test',
+      }),
     })
     session.append('tool/result', {
       turn: 1, step: 1,
       message: createToolResultMessage({
         callId: 'call-detail' as never,
-        content: [{ type: 'text', text: 'line one result sk-abcdefghijklmnopqrstuv done' }],
+        content: [{ type: 'text', text: `line one result ${secret} done` }],
         isError: false,
       }),
     }, { surfaceOp: 'append' })
@@ -1682,7 +1686,7 @@ describe('NextUp v0.2 mixed mode', () => {
     expect(framed).toContain('- bash: ok')
     expect(framed).toContain('input:')
     expect(framed).toContain('result: line one result')
-    expect(framed).not.toContain('sk-abcdefghijklmnopqrstuv')
+    expect(framed).not.toContain(secret)
     expect(framed).toContain('<secret-token>')
     expect(storedRecord(domain, 'mixed-tool-details')?.suggestions[0]).toMatchObject({
       kind: 'proactive', category: 'tests',

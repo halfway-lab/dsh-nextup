@@ -4,7 +4,8 @@
 
 - Fold `goal/change`, `plan/mode` and `todo/write` into bounded, redacted transcript context (goal/plan flag/todos); mixed-mode framing and prompt include `[Goal]`, `[Plan Mode]` and `[Todo List]`, while followup mode remains unchanged. Transcript state version 4.
 - Advisor strip adds a localized Dismiss button scoped to `sessionId` + `baseSeq`; dismissal clears on null suggestion, baseSeq rollback/change and session changes, and does not fill or send the draft.
-- Tests: 16 test files / 305 tests pass (synced by verify:test-counts). Design notes: `docs/v0.4-advisor-context.md`. Remaining v0.4 batches: grounding/dedupe, diff/project instructions, chips/feedback, live e2e/budgets.
+- Added `pnpm verify:secrets` credential scanner wired into `pnpm check` and CI; test fixtures assemble fake secrets at runtime.
+- Tests: 17 test files / 307 tests pass (synced by verify:test-counts). Design notes: `docs/v0.4-advisor-context.md`. Remaining v0.4 batches: grounding/dedupe, diff/project instructions, chips/feedback, live e2e/budgets.
 
 ## v0.3.0 (2026-12-15, advisor-led mixed mode)
 

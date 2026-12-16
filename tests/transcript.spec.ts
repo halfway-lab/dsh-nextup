@@ -134,10 +134,11 @@ describe('applyTranscriptProjection', () => {
 
   it('redacts secrets at fold time, so retained state never holds them', async () => {
     const session = await makeSession('redacted')
-    appendTurn(session, 1, 'key is sk-abcdefghijklmnopqrstuvwxyz012345', 'noted')
+    const secret = 'sk-' + 'abcdefghijklmnopqrstuvwxyz012345'
+    appendTurn(session, 1, `key is ${secret}`, 'noted')
     const state = fold(session)
     const retained = state.entries.map(entry => entry.text).join('\n')
-    expect(retained).not.toContain('sk-abcdefghijklmnopqrstuvwxyz012345')
+    expect(retained).not.toContain(secret)
     // `redactSecrets` substitutes its own marker; the raw secret is gone.
     expect(retained).toContain('<secret-token>')
   })
@@ -416,7 +417,7 @@ describe('applyTranscriptProjection', () => {
   it('redacts and bounds retained tool excerpts', async () => {
     const session = await makeSession('tool-details-bounded')
     session.append('turn/start', { turn: 1 })
-    const secret = 'sk-abcdefghijklmnopqrstuv'
+    const secret = 'sk-' + 'abcdefghijklmnopqrstuv'
     session.append('tool/call', {
       turn: 1, step: 1, callId: 'call-3' as never, name: 'bash',
       arguments: `curl -H "Authorization: Bearer ${secret}" ${'x'.repeat(600)}`,
