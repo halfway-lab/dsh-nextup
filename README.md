@@ -62,7 +62,7 @@ Design notes: [docs/v0.4-advisor-context.md](docs/v0.4-advisor-context.md).
 - **Scored ranking**: every A line carries an explicit 0–100 leverage score (`A[category][L95]: ...`). The parser validates it as optional `leverage`, records persist it, and the composer strip sorts proactive candidates by that score instead of array position; the highest-scoring candidate gets the "Highest-leverage" / "最值得投入" badge. Old records without a score get no badge.
 - **Tie and missing-score boundaries**: equal top scores keep their original `suggestions` order (earlier index wins the single badge). In a partially scored list, scored candidates sort ahead of unscored ones by score (unscored items keep their relative order) and cannot win the badge.
 - **Honest no-high-value fallback**: if no candidate reaches the highest-leverage bar, the advisor does not pad with low-value fixes. It either proposes another high-value development direction/content or returns one unscored note: “目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。” (English: "No high-value investment direction is available right now; you can proceed with a low-priority edge-case robustness batch.") The note has no top-pick badge.
-- **Shared ranking for default selection**: the ghost, toolbar controls and advisor strip all rank the same way before candidate selection; default index 0 is the highest-leverage candidate. If all candidates are unscored the original array order remains default (no badge), and the direction fallback note is ordered after unscored real candidates so it is not selected by default when real candidates exist.
+- **Shared ranking for default selection**: the ghost, toolbar controls and advisor strip all rank the same way before candidate selection; default index 0 is the highest-leverage candidate. If all candidates are unscored the original array order remains default (no badge). The direction fallback note is a non-button advisor note outside the selectable list; with only a fallback there is no ghost and the toolbar offers “Suggest” instead of “Accept”.
 
 Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-next-step.md).
 
@@ -168,7 +168,7 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 - **显式杠杆分**：每条 A 行在 category 后带 0–100 的 `[L数字]` 杠杆分（如 `A[category][L95]: ...`）。解析、存储和浏览器校验都保留可选 `leverage`；建议条按杠杆分而非数组位置排序，并把「最值得投入」/「Highest-leverage」徽标授予最高分候选。旧记录没有分数时不显示徽标。
 - **边界规则**：并列最高分按原 `suggestions` 数组顺序取更靠前的一条；部分候选缺分时，有分候选按分数排在无分候选之前（无分项保持原相对顺序），无分项不会获得徽标。
 - **没有高价值候选时的说明**：不会硬凑低价值补测或把一个低价值事项拆成反复提醒；若没有其他高价值开发方向/内容，返回一条无 `leverage` 的 `A[general]:` 说明：“目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。”该说明不显示“最值得投入”徽标。
-- **默认选中使用同一排序**：ghost、工具栏和 advisor 条共用同一排名，默认 index 0 是最高杠杆候选。全无分时保留原数组顺序作为默认（无徽标）；方向 fallback 说明排在无分真实候选之后，有真实无分候选时不会被默认选中。
+- **默认选中使用同一排序**：ghost、工具栏和 advisor 条共用同一排名，默认 index 0 是最高杠杆候选。全无分时保留原数组顺序作为默认（无徽标）。方向 fallback 说明不属于可选中候选列表：advisor 条用非按钮 note 展示，ghost/工具栏会忽略它；只有 fallback 时没有 ghost，工具栏显示“生成建议”而不是“采纳”。
 
 设计说明：[docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-next-step.md)。
 

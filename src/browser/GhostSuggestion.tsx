@@ -24,7 +24,7 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { NextUpCandidateKind } from '../types.ts'
 import { parseAcceptKey } from './accept-key.ts'
 import type { AcceptKeyMatcher } from './accept-key.ts'
-import { rankCandidates } from './candidate-ranking.ts'
+import { isDirectionFallbackNote, rankCandidates } from './candidate-ranking.ts'
 import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
 import { findComposerCard, measureGhostBox, sameGhostBox } from './ghost-geometry.ts'
 import type { GhostBox } from './ghost-geometry.ts'
@@ -144,7 +144,7 @@ export function GhostSuggestion({
       text: candidate.text,
       kind: candidate.kind ?? 'followup',
       leverage: candidate.leverage,
-    })))
+    }))).filter(candidate => !isDirectionFallbackNote(candidate))
   const turn = streaming ? preview.turn : suggestion?.turn
   const acceptKey = (streaming ? preview.acceptKey : suggestion?.acceptKey) ?? DEFAULT_ACCEPT_KEY
   const { index, select } = useCandidateSelection(candidateSelectionKey(sessionId, turn), candidates.length)

@@ -166,10 +166,31 @@ describe('AdvisorSuggestions', () => {
     expect(items.map(item => item.textContent)).toEqual([
       expect.stringContaining('真实但无分的候选一。'),
       expect.stringContaining('真实但无分的候选二。'),
-      expect.stringContaining('目前方向没有高价值投入方向'),
     ])
+    const notes = [...view.container.querySelectorAll('.dsh-nextup-advisor-note')]
+    expect(notes).toHaveLength(1)
+    expect(notes[0]?.textContent).toContain('目前方向没有高价值投入方向')
     expect(view.container.querySelector('[data-top-pick="true"]')).toBeNull()
     expect(view.container.querySelector('.dsh-nextup-top')).toBeNull()
+  })
+
+  it('renders a lone fallback note without a top-pick badge or selectable candidate', async () => {
+    const fallbackOnly: NextUpSuggestion = {
+      ...SUGGESTION,
+      suggestions: [{
+        text: '目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。',
+        truncated: false, kind: 'proactive', category: 'general',
+      }],
+    }
+    const view = render(<AdvisorSuggestions {...kit(fallbackOnly).props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    expect(view.container.querySelector('[data-top-pick="true"]')).toBeNull()
+    expect(view.container.querySelector('.dsh-nextup-top')).toBeNull()
+    expect(view.container.querySelectorAll('.dsh-nextup-advisor-item')).toHaveLength(0)
+    const note = view.container.querySelector('.dsh-nextup-advisor-note')
+    expect(note?.getAttribute('data-nextup-fallback')).toBe('')
+    expect(note?.textContent).toContain('目前方向没有高价值投入方向')
+    expect(view.getAllByRole('button')).toHaveLength(1)
   })
 
   it('hides the strip after dismissal without filling the draft', async () => {

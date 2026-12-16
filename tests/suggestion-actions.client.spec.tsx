@@ -365,7 +365,7 @@ describe('Touch suggestion actions', () => {
     expect(k.setDraft).toHaveBeenCalledExactlyOnceWith('最高杠杆候选')
   })
 
-  it('keeps original order and default selection for all-unscored lists, with a direction fallback last', async () => {
+  it('keeps all-unscored real candidate order but does not make the direction fallback selectable', async () => {
     const unscored: NextUpSuggestion = {
       ...SUGGESTION,
       turn: 43,
@@ -381,13 +381,29 @@ describe('Touch suggestion actions', () => {
     const k = kit(unscored)
     const view = render(<><GhostSuggestion {...k.props} /><SuggestionActions {...k.props} /></>)
     await view.findByRole('button', { name: '采纳' })
-    expect(view.getByText('1/3')).toBeTruthy()
+    expect(view.getByText('1/2')).toBeTruthy()
     expect(document.querySelector('.dsh-nextup-ghost')?.textContent).toBe('真实但无分的候选一')
     fireEvent.click(view.getByRole('button', { name: '下一条建议' }))
     await waitFor(() => { expect(document.querySelector('.dsh-nextup-ghost')?.textContent).toBe('真实但无分的候选二') })
-    fireEvent.click(view.getByRole('button', { name: '下一条建议' }))
-    await waitFor(() => { expect(document.querySelector('.dsh-nextup-ghost')?.textContent).toContain('目前方向没有高价值投入方向') })
-    expect(view.getByText('3/3')).toBeTruthy()
+    expect(view.getByText('2/2')).toBeTruthy()
+    expect(view.queryByText('3/3')).toBeNull()
+  })
+
+  it('does not offer a lone fallback note as an accepted/selectable suggestion', async () => {
+    const fallbackOnly: NextUpSuggestion = {
+      ...SUGGESTION,
+      turn: 44,
+      suggestions: [{
+        text: '目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。',
+        truncated: false, kind: 'proactive', category: 'general',
+      }],
+    }
+    const k = kit(fallbackOnly)
+    const view = render(<><GhostSuggestion {...k.props} /><SuggestionActions {...k.props} /></>)
+    await view.findByRole('button', { name: '生成建议' })
+    expect(document.querySelector('.dsh-nextup-ghost')).toBeNull()
+    expect(view.queryByRole('button', { name: '采纳' })).toBeNull()
+    expect(view.queryByText('1/1')).toBeNull()
   })
 
   it('shows a streaming preview as generating and does not offer acceptance until complete', async () => {

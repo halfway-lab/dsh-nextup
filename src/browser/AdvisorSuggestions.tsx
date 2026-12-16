@@ -10,7 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from './action-locales.ts'
 import type { SuggestionActionKey } from './action-locales.ts'
 import type { NextUpAdvisoryCategory } from '../types.ts'
-import { rankCandidates } from './candidate-ranking.ts'
+import { isDirectionFallbackNote, rankCandidates } from './candidate-ranking.ts'
 import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
 import { useSuggestionSource } from './suggestion-source.ts'
 
@@ -94,6 +94,10 @@ const CSS = `
   border-radius: 999px; font-size: 11px; line-height: 1; white-space: nowrap;
   color: var(--dsw-alias-state-business-primary); border: 1px solid currentColor;
 }
+.dsh-nextup-advisor-note {
+  padding: 6px 8px; color: var(--dsw-alias-label-secondary);
+  font-size: 12px; line-height: 1.45;
+}
 .dsh-nextup-advisor-text { min-width: 0; overflow-wrap: anywhere; }
 `
 
@@ -112,15 +116,18 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
     ))
   }, [sessionId, hasSuggestion, suggestionBaseSeq])
   const candidates = suggestion === null ? [] : suggestion.suggestions
+  const rankedCandidates = rankCandidates(candidates)
+  const fallbackNotes = rankedCandidates.filter(isDirectionFallbackNote)
+  const selectable = rankedCandidates.filter(candidate => !isDirectionFallbackNote(candidate))
   const selectionKey = candidateSelectionKey(sessionId, suggestion?.turn)
-  const { select } = useCandidateSelection(selectionKey, candidates.length)
+  const { select } = useCandidateSelection(selectionKey, selectable.length)
   const previewing = preview !== null && preview.suggestions.length > 0
   const editable = !running && draft.trim() === '' && (phase === undefined || phase === 'plain')
     && !generating && !previewing
-  const advisors = rankCandidates(candidates)
+  const advisors = selectable
     .map((candidate, index) => ({ candidate, index }))
     .filter(({ candidate }) => candidate.kind === 'proactive')
-  if (!editable || suggestion === null || advisors.length === 0) return null
+  if (!editable || suggestion === null || (advisors.length === 0 && fallbackNotes.length === 0)) return null
   if (dismissed !== null && dismissed.sessionId === sessionId && dismissed.baseSeq === suggestion.baseSeq) {
     return null
   }
@@ -165,6 +172,16 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
             </button>
           )
         })}
+        {fallbackNotes.map((candidate, index) => (
+          <div
+            key={`fallback:${String(index)}:${candidate.text}`}
+            className="dsh-nextup-advisor-note"
+            role="note"
+            data-nextup-fallback=""
+          >
+            <span className="dsh-nextup-advisor-text">{candidate.text}</span>
+          </div>
+        ))}
       </div>
     </div>
   )
