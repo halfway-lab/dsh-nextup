@@ -60,47 +60,49 @@ export function exposureGatePaths(args = process.argv.slice(2)) {
  */
 export function evaluateExposureGate({ report, diagnosis, requireData = false }) {
   const failures = []
+  const failureCodes = []
+  const fail = (code, message) => { failures.push(message); failureCodes.push(code) }
   const exposure = report?.summary?.exposure
   if (exposure === undefined || exposure === null) {
-    return { ok: false, skipped: false, failures: ['summary.exposure is missing'], details: null }
+    return { ok: false, skipped: false, failures: ['summary.exposure is missing'], failureCodes: ['summary-exposure-missing'], details: null }
   }
   const hasData = (report.filesRead ?? 0) > 0 || (report.validRows ?? 0) > 0
   if (!hasData) {
-    if (requireData) failures.push('no local NextUp feedback rows found (required by --require-data)')
-    else return { ok: true, skipped: true, failures: [], details: null }
+    if (requireData) fail('no-data-required', 'no local NextUp feedback rows found (required by --require-data)')
+    else return { ok: true, skipped: true, failures: [], failureCodes: [], details: null }
   }
-  if ((report.invalidFiles ?? []).length > 0) failures.push('invalid feedback files: ' + report.invalidFiles.length)
-  if ((report.invalidExposureFiles ?? []).length > 0) failures.push('invalid exposure files: ' + report.invalidExposureFiles.length)
+  if ((report.invalidFiles ?? []).length > 0) fail('invalid-feedback-files', 'invalid feedback files: ' + report.invalidFiles.length)
+  if ((report.invalidExposureFiles ?? []).length > 0) fail('invalid-exposure-files', 'invalid exposure files: ' + report.invalidExposureFiles.length)
 
   const numeric = ['acceptedSignals', 'accepted', 'exposed', 'unbackedAccepted']
   for (const key of numeric) {
-    if (!Number.isInteger(exposure[key]) || exposure[key] < 0) failures.push('summary.exposure.' + key + ' is not a non-negative integer')
+    if (!Number.isInteger(exposure[key]) || exposure[key] < 0) fail('invalid-exposure-counts', 'summary.exposure.' + key + ' is not a non-negative integer')
   }
   if (!Number.isInteger(exposure.legacyAccepted) || exposure.legacyAccepted < 0) {
-    failures.push('summary.exposure.legacyAccepted is missing (accepted signals would be a silent gap)')
+    fail('legacy-accepted-missing', 'summary.exposure.legacyAccepted is missing (accepted signals would be a silent gap)')
   } else if (exposure.legacyAccepted !== exposure.unbackedAccepted) {
-    failures.push('legacyAccepted (' + exposure.legacyAccepted + ') !== unbackedAccepted (' + exposure.unbackedAccepted + ')')
+    fail('legacy-accepted-mismatch', 'legacyAccepted (' + exposure.legacyAccepted + ') !== unbackedAccepted (' + exposure.unbackedAccepted + ')')
   }
   if (Number.isInteger(exposure.acceptedSignals) && Number.isInteger(exposure.accepted) && Number.isInteger(exposure.legacyAccepted)
     && exposure.accepted + exposure.legacyAccepted !== exposure.acceptedSignals) {
-    failures.push('accepted (' + exposure.accepted + ') + legacyAccepted (' + exposure.legacyAccepted + ') !== acceptedSignals (' + exposure.acceptedSignals + ')')
+    fail('accepted-accounting-mismatch', 'accepted (' + exposure.accepted + ') + legacyAccepted (' + exposure.legacyAccepted + ') !== acceptedSignals (' + exposure.acceptedSignals + ')')
   }
   if ((report.validExposures ?? 0) === 0 && (exposure.acceptedSignals ?? 0) > 0) {
-    failures.push('no exposure rows recorded while accepted feedback exists: exposure backfill was not run')
+    fail('backfill-not-run', 'no exposure rows recorded while accepted feedback exists: exposure backfill was not run')
   }
-  if ((exposure.exposed ?? 0) > 0 && exposure.acceptedRate === null) failures.push('exposure.acceptedRate is null despite a positive exposed denominator')
-  if ((exposure.exposed ?? 0) > 0 && exposure.overall?.acceptedRate === null) failures.push('exposure.overall.acceptedRate is null despite a positive exposed denominator')
+  if ((exposure.exposed ?? 0) > 0 && exposure.acceptedRate === null) fail('accepted-rate-null', 'exposure.acceptedRate is null despite a positive exposed denominator')
+  if ((exposure.exposed ?? 0) > 0 && exposure.overall?.acceptedRate === null) fail('overall-accepted-rate-null', 'exposure.overall.acceptedRate is null despite a positive exposed denominator')
 
-  if (diagnosis === undefined || diagnosis === null) failures.push('exposure diagnosis is missing')
+  if (diagnosis === undefined || diagnosis === null) fail('diagnosis-missing', 'exposure diagnosis is missing')
   else {
     const byCause = diagnosis.byCause ?? {}
     const legacyClassified = LEGACY_CAUSES.reduce((sum, cause) => sum + (byCause[cause] ?? 0), 0)
-    if (diagnosis.unbackedAccepted !== exposure.unbackedAccepted) failures.push('diagnosis unbacked count differs from summary unbackedAccepted')
-    if (diagnosis.acceptedSignals !== exposure.acceptedSignals) failures.push('diagnosis acceptedSignals differs from summary acceptedSignals')
-    if (diagnosis.matchedAccepted !== exposure.accepted) failures.push('diagnosis matchedAccepted differs from summary accepted')
-    if (Number.isInteger(exposure.legacyAccepted) && legacyClassified !== exposure.legacyAccepted) failures.push('unbacked accepted sources do not all map to explicit legacy causes (' + legacyClassified + ' of ' + exposure.legacyAccepted + ')')
-    if ((byCause.recoverable ?? 0) > 0) failures.push(byCause.recoverable + ' accepted feedback row(s) are still recoverable from a stored suggestion: run backfill-nextup-exposures.mjs')
-    if ((byCause.other ?? 0) > 0) failures.push(byCause.other + ' accepted feedback row(s) have an unattributed source (cause=other)')
+    if (diagnosis.unbackedAccepted !== exposure.unbackedAccepted) fail('diagnosis-unbacked-mismatch', 'diagnosis unbacked count differs from summary unbackedAccepted')
+    if (diagnosis.acceptedSignals !== exposure.acceptedSignals) fail('diagnosis-accepted-signals-mismatch', 'diagnosis acceptedSignals differs from summary acceptedSignals')
+    if (diagnosis.matchedAccepted !== exposure.accepted) fail('diagnosis-matched-mismatch', 'diagnosis matchedAccepted differs from summary accepted')
+    if (Number.isInteger(exposure.legacyAccepted) && legacyClassified !== exposure.legacyAccepted) fail('legacy-sources-unmapped', 'unbacked accepted sources do not all map to explicit legacy causes (' + legacyClassified + ' of ' + exposure.legacyAccepted + ')')
+    if ((byCause.recoverable ?? 0) > 0) fail('recoverable', byCause.recoverable + ' accepted feedback row(s) are still recoverable from a stored suggestion: run backfill-nextup-exposures.mjs')
+    if ((byCause.other ?? 0) > 0) fail('other', byCause.other + ' accepted feedback row(s) have an unattributed source (cause=other)')
   }
 
   const details = {
@@ -115,7 +117,7 @@ export function evaluateExposureGate({ report, diagnosis, requireData = false })
     recoverable: diagnosis?.byCause?.recoverable ?? null,
     unattributed: diagnosis?.byCause?.other ?? null,
   }
-  return { ok: failures.length === 0, skipped: false, failures, details }
+  return { ok: failures.length === 0, skipped: false, failures, failureCodes, details }
 }
 /**
  * Evaluate a frozen gate snapshot plus its negative fixtures.

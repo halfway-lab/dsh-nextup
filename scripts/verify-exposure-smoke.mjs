@@ -13,10 +13,10 @@
  * All temp data is removed before exit; no user data is read.
  */
 import { spawnSync } from 'node:child_process'
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { buildExposureRecords } from '../src/exposure.ts'
 
 const scriptsDirectory = dirname(fileURLToPath(import.meta.url))
@@ -57,9 +57,9 @@ async function writeStore(root, { sessions, feedback, exposures }) {
   }
 }
 
-function runGate(paths) {
+function runGate(paths, executable = gateScript) {
   const result = spawnSync(process.execPath, [
-    gateScript,
+    executable,
     '--feedback-dir', paths.feedbackDirectory,
     '--exposure-dir', paths.exposureDirectory,
     '--sessions-dir', paths.sessionsDirectory,
@@ -70,7 +70,8 @@ function runGate(paths) {
 }
 
 /** Run the two live negative temp-store cases and return their outcomes. */
-export async function runExposureGateSmoke() {
+export async function runExposureGateSmoke(options = {}) {
+  const gateExecutable = options.gateScriptPath ?? gateScript
   const roots = []
   const cases = []
   try {
@@ -79,15 +80,15 @@ export async function runExposureGateSmoke() {
     const recoverablePaths = await writeStore(recoverableRoot, {
       sessions: [STORED], feedback: [accepted(2, 20)], exposures: [],
     })
-    const recoverable = runGate(recoverablePaths)
+    const recoverable = runGate(recoverablePaths, gateExecutable)
     cases.push({
       name: 'recoverable',
       ok: recoverable.status === 1
-        && recoverable.stderr.includes('verify:exposure: FAIL')
-        && recoverable.stderr.includes('1 accepted feedback row(s) are still recoverable from a stored suggestion')
         && recoverable.output?.ok === false
-        && recoverable.output?.details?.recoverable === 1,
+        && recoverable.output?.details?.recoverable === 1
+        && (recoverable.output?.failureCodes ?? []).includes('recoverable'),
       status: recoverable.status,
+      failureCodes: recoverable.output?.failureCodes ?? null,
       stderr: recoverable.stderr,
     })
 
@@ -98,15 +99,15 @@ export async function runExposureGateSmoke() {
       sessions: [olderStored], feedback: [accepted(2, 20)],
       exposures: buildExposureRecords(SESSION_ID, olderStored, 1000),
     })
-    const other = runGate(otherPaths)
+    const other = runGate(otherPaths, gateExecutable)
     cases.push({
       name: 'other',
       ok: other.status === 1
-        && other.stderr.includes('verify:exposure: FAIL')
-        && other.stderr.includes('1 accepted feedback row(s) have an unattributed source (cause=other)')
         && other.output?.ok === false
-        && other.output?.details?.unattributed === 1,
+        && other.output?.details?.unattributed === 1
+        && (other.output?.failureCodes ?? []).includes('other'),
       status: other.status,
+      failureCodes: other.output?.failureCodes ?? null,
       stderr: other.stderr,
     })
 
@@ -117,51 +118,72 @@ export async function runExposureGateSmoke() {
 }
 
 /**
- * Red regression check: a temp copy of verify-exposure.mjs has its
- * other-attribution check removed (legacy behaviour). Running the smoke script
- * from that copy must itself exit 1, proving the smoke gate can catch healthy
- * but regressed gate code, not only corrupted data files.
+ * Red regression checks: generate temp mutant gate wrappers that separately
+ * drop the structured failureCodes `other` and `recoverable`. Run the smoke
+ * script with env overrides; each mutant must make smoke exit 1 with its
+ * matching case bad and the other case passing. This uses failureCodes/details
+ * only — no source-text anchor matching.
  */
 export async function runExposureGateSmokeRed() {
   const root = await mkdtemp(join(projectRoot, '.verify-exposure-smoke-red-'))
   try {
-    await cp(join(projectRoot, 'scripts'), join(root, 'scripts'), { recursive: true })
-    await cp(join(projectRoot, 'src'), join(root, 'src'), { recursive: true })
-    await cp(join(projectRoot, 'package.json'), join(root, 'package.json'))
-    const copiedGate = join(root, 'scripts', 'verify-exposure.mjs')
-    const original = await readFile(copiedGate, 'utf8')
-    const attribution = "    if ((byCause.other ?? 0) > 0) failures.push(byCause.other + ' accepted feedback row(s) have an unattributed source (cause=other)')\n"
-    if (!original.includes(attribution)) throw new Error('red check: other-attribution anchor was not found in verify-exposure.mjs')
-    await writeFile(copiedGate, original.replace(attribution, '    // red regression: legacy logic omitted the other-attribution failure\n'))
-    const run = spawnSync(process.execPath, [join(root, 'scripts', 'verify-exposure-smoke.mjs')], {
-      encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 120000,
-      env: { ...process.env, NEXTUP_EXPOSURE_SMOKE_SKIP_RED: '1' },
-    })
-    let output = null
-    try { output = JSON.parse(run.stdout) } catch { /* reported below */ }
-    const other = output?.cases?.find(entry => entry.name === 'other')
-    const detected = run.status === 1 && output?.status === 'fail' && other?.ok === false
-    return { ok: detected, status: run.status, mutation: 'removed other-attribution check', otherCase: other ?? null, stderr: run.stderr ?? '' }
+    const smokeScript = fileURLToPath(import.meta.url)
+    const result = []
+    for (const mutation of ['other', 'recoverable']) {
+      const importUrl = pathToFileURL(gateScript).href
+      const wrapperPath = join(root, 'mutant-gate-' + mutation + '.mjs')
+      const wrapper = [
+        'import { exposureGatePaths, verifyExposureData } from ' + JSON.stringify(importUrl),
+        'const DROP = ' + JSON.stringify(mutation),
+        'const { evaluation } = await verifyExposureData(exposureGatePaths())',
+        'const pairs = (evaluation.failureCodes ?? []).map((code, index) => ({ code, message: (evaluation.failures ?? [])[index] }))',
+        'const kept = pairs.filter(item => item.code !== DROP)',
+        'const mutated = { ...evaluation, ok: !evaluation.skipped && kept.length === 0, failureCodes: kept.map(item => item.code), failures: kept.map(item => item.message) }',
+        'process.stdout.write(JSON.stringify({ kind: "nextup-exposure-gate", status: mutated.skipped ? "skip" : mutated.ok ? "pass" : "fail", ...mutated }) + "\\n")',
+        'if (!mutated.ok && !mutated.skipped) { process.stderr.write("verify:exposure: FAIL (mutant dropped " + DROP + ")\\n"); process.exitCode = 1 }',
+      ].join('\n')
+      await writeFile(wrapperPath, wrapper + '\n')
+      const run = spawnSync(process.execPath, [smokeScript], {
+        encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 120000,
+        env: {
+          ...process.env,
+          NEXTUP_EXPOSURE_SMOKE_SKIP_RED: '1',
+          NEXTUP_EXPOSURE_GATE_SCRIPT: wrapperPath,
+        },
+      })
+      let output = null
+      try { output = JSON.parse(run.stdout) } catch { /* reported below */ }
+      const badCase = output?.cases?.find(entry => entry.name === mutation)
+      const otherCasesOk = (output?.cases ?? []).filter(entry => entry.name !== mutation).every(entry => entry.ok === true)
+      result.push({
+        name: mutation, droppedFailureCode: mutation,
+        smokeStatus: run.status,
+        caught: run.status === 1 && output?.status === 'fail' && badCase?.ok === false
+          && Array.isArray(badCase.failureCodes) && !badCase.failureCodes.includes(mutation) && otherCasesOk,
+        badCase: badCase ?? null,
+      })
+    }
+    return { ok: result.every(entry => entry.caught), mutations: result }
   } finally {
     await rm(root, { recursive: true, force: true })
   }
 }
 
 if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const result = await runExposureGateSmoke()
+  const result = await runExposureGateSmoke({ gateScriptPath: process.env.NEXTUP_EXPOSURE_GATE_SCRIPT })
   const red = process.env.NEXTUP_EXPOSURE_SMOKE_SKIP_RED === '1'
     ? { ok: true, skipped: true }
     : await runExposureGateSmokeRed()
   const ok = result.ok && red.ok
   process.stdout.write(JSON.stringify({ kind: 'nextup-exposure-gate-smoke', status: ok ? 'pass' : 'fail', ...result, red }, null, 2) + '\n')
   if (ok) {
-    process.stderr.write('verify:exposure:smoke: PASS — live temp-dir negative gate: recoverable, other; red mutation detected (mutated gate -> exit 1)\n')
+    process.stderr.write('verify:exposure:smoke: PASS — live temp-dir negative gate: recoverable, other; red mutations detected (other + recoverable -> exit 1)\n')
   } else {
     process.stderr.write('verify:exposure:smoke: FAIL — a temp-dir negative case or the red regression check did not behave as required\n')
     for (const entry of result.cases) {
       if (!entry.ok) process.stderr.write('  - ' + entry.name + ' (status ' + entry.status + '): ' + entry.stderr.replaceAll('\n', ' | ') + '\n')
     }
-    if (!red.ok) process.stderr.write('  - red regression: mutated gate status ' + red.status + '\n')
+    if (!red.ok) process.stderr.write('  - red regression: ' + JSON.stringify(red.mutations?.map(entry => ({ name: entry.name, smokeStatus: entry.smokeStatus, caught: entry.caught }))) + '\n')
     process.exitCode = 1
   }
 }
