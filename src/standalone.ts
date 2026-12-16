@@ -137,6 +137,13 @@ export function frameFeedbackCalibration(summary: NextUpFeedbackSummary): string
     .filter(([, value]) => value.worthIt + value.notWorthIt > 0)
     .map(([bucket, value]) => `${bucket}: ${value.worthIt}/${value.worthIt + value.notWorthIt}`)
   if (buckets.length > 0) lines.push('explicit worth_it by leverage bucket: ' + buckets.join(', '))
+  if (summary.dismissedGroups > 0) lines.push('dismissed suggestion groups: ' + summary.dismissedGroups)
+  const acceptedBuckets = Object.entries(summary.acceptedByLeverageBucket).filter(([, count]) => count > 0)
+  if (acceptedBuckets.length > 0) {
+    lines.push('accepted candidate signals by leverage bucket: ' + acceptedBuckets.map(([bucket, count]) => bucket + ': ' + count).join(', '))
+  }
+  const acceptedRanks = Object.entries(summary.acceptedCandidateIndexes).filter(([, count]) => count > 0)
+  if (acceptedRanks.length > 0) lines.push('accepted displayed candidate ranks (0=top): ' + acceptedRanks.map(([rank, count]) => rank + ': ' + count).join(', '))
   return lines.join('\n')
 }
 

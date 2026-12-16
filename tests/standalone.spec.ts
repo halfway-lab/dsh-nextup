@@ -62,6 +62,8 @@ describe('DSH-free standalone snapshot prompt', () => {
     expect(built.user).toContain('accepted=1, dismissed=0, worth_it=1, not_worth_it=1')
     expect(built.user).toContain('explicit worth_it: 1/2 (50%)')
     expect(built.user).toContain('90-100: 1/1')
+    expect(built.user).toContain('accepted candidate signals by leverage bucket: 90-100: 1')
+    expect(built.user).toContain('accepted displayed candidate ranks (0=top): 0: 1')
     expect(built.feedbackSummary?.bySignal.accepted).toBe(1)
   })
 
