@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { NextUpCandidate } from '../src/types.ts'
 import type { NextUpExposureRecord, NextUpFeedbackRecord, NextUpStorageRecord } from '../src/domain.ts'
 import { buildExposureRecords, exposureStorageKey } from '../src/exposure.ts'
 import { summarizeNextUpFeedback } from '../src/feedback.ts'
+import { frameFeedbackCalibration } from '../src/standalone.ts'
 import { nextUpDomainSpec, readExposureRecords, writeExposureRecords } from '../src/records.ts'
 import { createFakeDomain } from './storage.ts'
 import { loadExposureDirectory } from '../scripts/summarize-nextup-feedback.mjs'
+import { backfillExposuresFromSessions } from '../scripts/backfill-nextup-exposures.mjs'
 
 const CANDIDATES: NextUpCandidate[] = [
   { text: '低杠杆候选', truncated: false, kind: 'proactive', category: 'tests', leverage: 10 },
@@ -83,6 +85,51 @@ describe('exposure denominator', () => {
     expect(summary.exposure.byCategory.stability).toEqual({ exposed: 2, accepted: 2, acceptedRate: 1 })
     expect(summary.exposure.byCategory.tests).toEqual({ exposed: 1, accepted: 0, acceptedRate: 0 })
     expect(summary.exposure.byCategory.correctness).toEqual({ exposed: 1, accepted: 0, acceptedRate: 0 })
+  })
+
+  it('separates legacy unbacked accepted rows from exposure-backed new rows in the same session', () => {
+    const legacy = [accepted(7, 2867, 85), accepted(8, 3296, 80)]
+    const newRecord: NextUpStorageRecord = { version: 2, turn: 9, baseSeq: 3354, acceptKey: 'Tab', suggestions: [
+      { text: 'stability candidate', truncated: false, kind: 'proactive', category: 'stability', leverage: 88 },
+      { text: 'tests candidate', truncated: false, kind: 'proactive', category: 'tests', leverage: 50 },
+    ] }
+    const rows = buildExposureRecords('s-feedback', newRecord, 1000)
+    const newAccepted: NextUpFeedbackRecord = { ...accepted(9, 3354, 88) }
+    const summary = summarizeNextUpFeedback([...legacy, newAccepted], rows)
+
+    expect(summary.bySignal.accepted).toBe(3)
+    expect(summary.exposure.accepted).toBe(1)
+    expect(summary.exposure.exposed).toBe(2)
+    expect(summary.exposure.acceptedRate).toBe(0.5)
+    expect(summary.exposure.acceptedSignals).toBe(3)
+    expect(summary.exposure.unbackedAccepted).toBe(2)
+    expect(summary.exposure.legacyExcluded).toEqual({ exposed: 2, accepted: 1, acceptedRate: 0.5, exposedSuggestionGroups: 1 })
+    expect(summary.exposure.overall).toEqual({
+      accepted: 3, acceptedSignals: 3, exposed: 2, acceptedRate: null, exposedSuggestionGroups: 1, unbackedAccepted: 2,
+    })
+    expect(summary.exposure.bySession['s-feedback']).toEqual({
+      exposed: 2, accepted: 1, acceptedRate: 0.5, exposedSuggestionGroups: 1,
+      acceptedSignals: 3, unbackedAccepted: 2, hasExposure: true,
+    })
+    expect(frameFeedbackCalibration(summary)).toContain('accepted signals without exposure rows (legacy/unbacked): 2')
+  })
+
+  it('backfills a real denominator from the newest stored suggestion and never repeats groups', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'nextup-exposure-backfill-'))
+    const sessions = join(root, 'sessions')
+    const exposures = join(root, 'exposure')
+    try {
+      await mkdir(sessions, { recursive: true })
+      await writeFile(join(sessions, 's1.json'), JSON.stringify({ version: 1, record: RECORD }))
+      const first = await backfillExposuresFromSessions(sessions, exposures, 1234)
+      expect(first).toEqual({ sessionsRead: 1, invalidSessionFiles: 0, groupsBackfilled: 1, exposuresWritten: 4 })
+      expect((await readdir(exposures)).length).toBe(4)
+      const second = await backfillExposuresFromSessions(sessions, exposures, 5678)
+      expect(second.exposuresWritten).toBe(0)
+      const loaded = await loadExposureDirectory(exposures)
+      expect(loaded.records).toHaveLength(4)
+      expect(loaded.records.every(row => row.createdAt === 1234)).toBe(true)
+    } finally { await rm(root, { recursive: true, force: true }) }
   })
 
   it('loads exposure directories with the same validation and reports their accepted/exposed rate', async () => {

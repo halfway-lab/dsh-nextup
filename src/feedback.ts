@@ -118,11 +118,39 @@ export interface NextUpExposureRateSummary {
   readonly acceptedRate: number | null
 }
 
-/** Exposure-denominator view: accepted feedback matched to every generated candidate. */
-export interface NextUpFeedbackExposureSummary extends NextUpExposureRateSummary {
+/** One exposure cohort: the same rate plus its number of exposed suggestion groups. */
+export interface NextUpExposureCohortSummary extends NextUpExposureRateSummary {
   readonly exposedSuggestionGroups: number
+}
+
+/** Per-session cohort: exposure-backed acceptance plus all accepted signals seen for that session. */
+export interface NextUpExposureSessionSummary extends NextUpExposureCohortSummary {
+  /** Every accepted feedback signal for this session (legacy rows included). */
+  readonly acceptedSignals: number
+  /** Accepted signals with no matching exposure row. */
+  readonly unbackedAccepted: number
+  readonly hasExposure: boolean
+}
+
+/**
+ * Exposure-denominator view: accepted feedback matched to generated candidates.
+ * The flat fields are the legacy-excluded (exposure-backed) cohort; per-session
+ * rows and the naive overall view make legacy rows visible without inventing a
+ * denominator for them.
+ */
+export interface NextUpFeedbackExposureSummary extends NextUpExposureCohortSummary {
   readonly byLeverageBucket: Record<NextUpFeedbackLeverageBucket, NextUpExposureRateSummary>
   readonly byCategory: Record<string, NextUpExposureRateSummary>
+  /** All accepted feedback signals, including unbacked legacy rows. */
+  readonly acceptedSignals: number
+  /** Accepted feedback whose (session, turn, baseSeq, candidateIndex) has no exposure row. */
+  readonly unbackedAccepted: number
+  /** Same exposure-backed values as the flat fields, named for report consumers. */
+  readonly legacyExcluded: NextUpExposureCohortSummary
+  /** All accepted signals over all exposure rows; acceptedRate is null when unbacked signals exist. */
+  readonly overall: NextUpExposureCohortSummary & { readonly acceptedSignals: number; readonly unbackedAccepted: number }
+  /** Sessions seen in feedback or exposure rows; absent exposure means a null rate. */
+  readonly bySession: Record<string, NextUpExposureSessionSummary>
 }
 
 /** Aggregate counters over feedback rows; rates are null when their denominator is zero. */
@@ -174,6 +202,7 @@ export function summarizeNextUpFeedback(
   const dismissedGroups = new Set<string>()
   const acceptedCandidateIndexes: Record<string, number> = {}
   const acceptedByLeverageBucket: Record<string, number> = {}
+  const acceptedSignalsBySession: Record<string, number> = {}
   const explicitWorthByLeverageBucket = Object.fromEntries(FEEDBACK_BUCKETS.map(bucket => [bucket, { worthIt: 0, notWorthIt: 0, rate: null as number | null }])) as unknown as NextUpFeedbackSummary['explicitWorthByLeverageBucket']
   const bump = (target: Record<string, number>, key: string): void => { target[key] = (target[key] ?? 0) + 1 }
   for (const record of records) {
@@ -185,6 +214,7 @@ export function summarizeNextUpFeedback(
     if (record.signal === 'accepted') {
       bump(acceptedCandidateIndexes, String(record.candidateIndex ?? 'null'))
       bump(acceptedByLeverageBucket, bucket)
+      bump(acceptedSignalsBySession, record.sessionId)
     }
     if (record.signal === 'worth_it' || record.signal === 'not_worth_it') {
       const entry = explicitWorthByLeverageBucket[bucket]
@@ -208,6 +238,7 @@ export function summarizeNextUpFeedback(
     exposed: 0, accepted: 0, acceptedRate: null as number | null,
   }])) as unknown as Record<NextUpFeedbackLeverageBucket, { exposed: number; accepted: number; acceptedRate: number | null }>
   const exposureByCategory: Record<string, { exposed: number; accepted: number; acceptedRate: number | null }> = {}
+  const exposureBySession = new Map<string, { exposed: number; accepted: number; groups: Set<string> }>()
   const seenExposures = new Set<string>()
   const exposedGroups = new Set<string>()
   let exposed = 0
@@ -221,6 +252,11 @@ export function summarizeNextUpFeedback(
     exposedGroups.add(exposure.sessionId + '\u0000' + String(exposure.turn) + '\u0000' + String(exposure.baseSeq))
     const matched = acceptedExposureKeys.has(key)
     if (matched) acceptedExposures += 1
+    const sessionEntry = exposureBySession.get(exposure.sessionId) ?? { exposed: 0, accepted: 0, groups: new Set<string>() }
+    sessionEntry.exposed += 1
+    sessionEntry.groups.add(exposure.sessionId + '\u0000' + String(exposure.turn) + '\u0000' + String(exposure.baseSeq))
+    if (matched) sessionEntry.accepted += 1
+    exposureBySession.set(exposure.sessionId, sessionEntry)
     const bucket = leverageBucket(exposure.leverage)
     const bucketEntry = exposureByLeverage[bucket]
     bucketEntry.exposed += 1
@@ -237,13 +273,48 @@ export function summarizeNextUpFeedback(
   for (const entry of Object.values(exposureByCategory)) {
     entry.acceptedRate = entry.exposed > 0 ? entry.accepted / entry.exposed : null
   }
+  const acceptedRate = exposed > 0 ? acceptedExposures / exposed : null
+  const unbackedAccepted = bySignal.accepted - acceptedExposures
+  const sessionIds = [...new Set([...records.map(record => record.sessionId), ...exposureBySession.keys()])].sort()
+  const bySession: Record<string, NextUpExposureSessionSummary> = {}
+  for (const sessionId of sessionIds) {
+    const sessionEntry = exposureBySession.get(sessionId)
+    const sessionExposed = sessionEntry?.exposed ?? 0
+    const sessionAccepted = sessionEntry?.accepted ?? 0
+    const sessionAcceptedSignals = acceptedSignalsBySession[sessionId] ?? 0
+    bySession[sessionId] = {
+      exposed: sessionExposed,
+      accepted: sessionAccepted,
+      acceptedRate: sessionExposed > 0 ? sessionAccepted / sessionExposed : null,
+      exposedSuggestionGroups: sessionEntry?.groups.size ?? 0,
+      acceptedSignals: sessionAcceptedSignals,
+      unbackedAccepted: sessionAcceptedSignals - sessionAccepted,
+      hasExposure: sessionExposed > 0,
+    }
+  }
+  const legacyExcluded: NextUpExposureCohortSummary = {
+    exposed, accepted: acceptedExposures, acceptedRate, exposedSuggestionGroups: exposedGroups.size,
+  }
+  const overall: NextUpFeedbackExposureSummary['overall'] = {
+    accepted: bySignal.accepted,
+    exposed,
+    acceptedRate: unbackedAccepted === 0 && exposed > 0 ? bySignal.accepted / exposed : null,
+    exposedSuggestionGroups: exposedGroups.size,
+    acceptedSignals: bySignal.accepted,
+    unbackedAccepted,
+  }
   const exposure: NextUpFeedbackExposureSummary = {
     exposed,
     accepted: acceptedExposures,
-    acceptedRate: exposed > 0 ? acceptedExposures / exposed : null,
+    acceptedRate,
     exposedSuggestionGroups: exposedGroups.size,
     byLeverageBucket: exposureByLeverage,
     byCategory: Object.fromEntries(Object.entries(exposureByCategory).sort(([left], [right]) => left.localeCompare(right))),
+    acceptedSignals: bySignal.accepted,
+    unbackedAccepted,
+    legacyExcluded,
+    overall,
+    bySession,
   }
   return {
     rows: records.length,

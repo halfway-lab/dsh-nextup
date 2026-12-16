@@ -160,6 +160,7 @@ export function frameFeedbackCalibration(summary: NextUpFeedbackSummary): string
   } else if (summary.rows > 0) {
     lines.push('accepted/exposed: unavailable (no exposure rows logged)')
   }
+  if (summary.exposure.unbackedAccepted > 0) lines.push('accepted signals without exposure rows (legacy/unbacked): ' + summary.exposure.unbackedAccepted)
   return lines.join('\n')
 }
 
