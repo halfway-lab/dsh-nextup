@@ -14,10 +14,11 @@ SECRETS_SCAN_ROOTS=../dsh-nextup-kanban-bridge pnpm verify:secrets # also scan a
 pnpm verify:test-counts # runs unit tests, then fails if CHANGELOG/AGENTS counts drift
 pnpm verify:exposure # live gate: run summary, assert every unbacked accepted is explicit legacy; empty store skips
 pnpm verify:exposure:fixture # fixed-snapshot gate evidence, CI-safe; source: tests/fixtures/exposure-gate-snapshot.json
+pnpm verify:exposure:smoke # whole-check gate: temp damaged stores -> live CLI must exit 1 with attribution
 pnpm verify:test-counts --write # rewrites AGENTS.md + latest CHANGELOG counts after test changes
 pnpm build           # rm -rf lib, tsc -b + tsdown -> lib/index.js, lib/client.js
 pnpm verify:client   # executes built client bundle against the platform module contract
-pnpm check           # typecheck + verify:secrets + verify:test-counts + verify:exposure + verify:exposure:fixture + build + verify:client
+pnpm check           # typecheck + verify:secrets + verify:test-counts + verify:exposure + verify:exposure:fixture + verify:exposure:smoke + build + verify:client
 ```
 
 ## v0.1 architecture notes
@@ -106,3 +107,5 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + verify:
 - Headline exposure metric: `NextUpFeedbackExposureSummary.legacyAccepted` (= unbackedAccepted) names excluded accepted; `acceptedRate`/`legacyExcluded`/`overall.acceptedRate` all use the legacy-excluded exposure-backed cohort (null only when exposed=0). New provider test accepts turn1 and turn2 across later suggestion-record overwrites and asserts summary still matches exposures (2 accepted / 9 exposed, legacyAccepted 0). Live summary numbers are not evidence; fixed fixture assertions are.
 
 - Exposure real-data gate: new `scripts/verify-exposure.mjs` (`pnpm verify:exposure`, wired into `pnpm check`). It runs `summarize-nextup-feedback.mjs`, diagnoses unbacked accepted sources with stored suggestions, and fails when exposure is missing (backfill not run), `recoverable>0`, `other>0`, `legacyAccepted` missing/mismatch, invalid files, null headline rate with exposed>0, or accepted with zero exposures. It skips an empty local store (CI); `--require-data` turns that into failure. Tests: `tests/verify-exposure-gate.spec.ts` (9). `exposure-gate-snapshot.json` now includes `negativeFixtures` for recoverable / other / legacyAccepted-missing; `pnpm verify:exposure:fixture` asserts the positive passes and all three negative cases fail with named reasons, and now runs inside `pnpm check`. A deliberately broken snapshot exits 1 with the specific attribution message. The live-path negative test writes recoverable/other damage to temp feedback/exposure/session dirs and asserts the real live CLI exits 1 with the same attribution. Reproducible evidence: snapshot has accepted 10/64, acceptedSignals 17, legacyAccepted 7 all overwritten, acceptedRate/overall 0.15625; live gate counters are not quoted.
+
+- Permanent live exposure-gate smoke: `scripts/verify-exposure-smoke.mjs` (`pnpm verify:exposure:smoke`) is in `pnpm check` after `verify:exposure:fixture`. It builds two temp broken stores in temp dirs (recoverable, other), invokes the real live `verify-exposure.mjs` via `--feedback-dir`/`--exposure-dir`/`--sessions-dir`, and requires exit 1 plus the exact attribution message; no user data or manual tampering needed. `legacyAccepted-missing` comes from the snapshot fixture, so all three attribution gaps run in check and are CI-stable.
