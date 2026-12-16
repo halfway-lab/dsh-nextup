@@ -162,6 +162,45 @@ describe('verify:exposure real-data gate', () => {
     }
   })
 
+  it('live CLI exits 1 with matching attribution for negative fixture data written to temp feedback/exposure dirs', async () => {
+    const script = fileURLToPath(new URL('../scripts/verify-exposure.mjs', import.meta.url))
+    const roots: string[] = []
+    try {
+      const unbackfilledRoot = await mkdtemp(join(tmpdir(), 'nextup-live-negative-recoverable-'))
+      roots.push(unbackfilledRoot)
+      const unbackfilled = await writeStore(unbackfilledRoot, { feedback: [accepted(2, 20)], exposures: [] })
+      const unrecovered = spawnSync(process.execPath, [
+        script, '--feedback-dir', unbackfilled.feedbackDirectory,
+        '--exposure-dir', unbackfilled.exposureDirectory, '--sessions-dir', unbackfilled.sessionsDirectory,
+      ], { encoding: 'utf8' })
+      expect(unrecovered.status).toBe(1)
+      expect(unrecovered.stderr).toContain('verify:exposure: FAIL')
+      expect(unrecovered.stderr).toContain('1 accepted feedback row(s) are still recoverable from a stored suggestion')
+      expect(JSON.parse(unrecovered.stdout)).toMatchObject({
+        status: 'fail', ok: false, details: { recoverable: 1, unattributed: 0 },
+      })
+
+      const otherRoot = await mkdtemp(join(tmpdir(), 'nextup-live-negative-other-'))
+      roots.push(otherRoot)
+      const olderStored = { ...STORED, turn: 1, baseSeq: 5 }
+      const other = await writeStore(otherRoot, {
+        sessions: [olderStored], feedback: [accepted(2, 20)],
+        exposures: buildExposureRecords('s-gate', olderStored, 1000),
+      })
+      const attributable = spawnSync(process.execPath, [
+        script, '--feedback-dir', other.feedbackDirectory,
+        '--exposure-dir', other.exposureDirectory, '--sessions-dir', other.sessionsDirectory,
+      ], { encoding: 'utf8' })
+      expect(attributable.status).toBe(1)
+      expect(attributable.stderr).toContain('1 accepted feedback row(s) have an unattributed source (cause=other)')
+      expect(JSON.parse(attributable.stdout)).toMatchObject({
+        status: 'fail', ok: false, details: { recoverable: 0, unattributed: 1 },
+      })
+    } finally {
+      for (const root of roots) await rm(root, { recursive: true, force: true })
+    }
+  })
+
   it('fails when a new unbacked accepted row has an unattributed source', () => {
     const stored = { ...STORED, turn: 1, baseSeq: 5 }
     const feedback = [accepted(2, 20)]
