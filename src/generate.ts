@@ -372,9 +372,11 @@ function mixedSystemPrompt(maxSuggestionChars: number, language: string, maxCand
 /**
  * Pick the reply language for the suggestion. The newest user message decides
  * when it carries CJK text; when it does not (a short English command like
- * "ok" or "run it", a pasted log, a path), the recent history breaks the tie so
- * one non-CJK message does not flip an otherwise all-Chinese conversation to
- * English. Two or more CJK user messages among the last four keep Chinese.
+ * "ok", a pasted log, a path, or an English quotation), the recent conversation
+ * breaks the tie: two or more CJK user messages among the last four, or CJK
+ * among the eight messages before this user (including assistant replies),
+ * keep Chinese. That distinguishes an English quotation inside a Chinese
+ * conversation from a single English message with no Chinese context.
  * @param pairs - the window passed to the model (newest last).
  * @param history - older retained user/assistant pairs, oldest first, used only
  *   to judge the conversation language when the window is all non-CJK.
@@ -384,13 +386,22 @@ export function suggestionLanguage(
   pairs: readonly TranscriptPair[],
   history: readonly TranscriptPair[] = [],
 ): string {
-  const users = [...history, ...pairs].filter(pair => pair.role === 'user')
+  const messages = [...history, ...pairs]
+  const users = messages.filter(pair => pair.role === 'user')
   if (users.length === 0) return 'English'
   const latest = users[users.length - 1]
-  if (latest !== undefined && hasCJK(latest.text)) return '简体中文'
+  if (latest === undefined) return 'English'
+  if (hasCJK(latest.text)) return '简体中文'
   const recent = users.slice(-4)
   const cjkCount = recent.filter(user => hasCJK(user.text)).length
-  return cjkCount >= 2 ? '简体中文' : 'English'
+  if (cjkCount >= 2) return '简体中文'
+  // The user-window alone can collapse to one English row when prior turns
+  // have no retained source.kind=user message (for example automated goal
+  // prompts). The assistant text immediately before this user is still
+  // bounded conversation evidence, not a language switch.
+  const latestIndex = messages.lastIndexOf(latest)
+  const contextBefore = messages.slice(Math.max(0, latestIndex - 8), latestIndex)
+  return contextBefore.some(message => hasCJK(message.text)) ? '简体中文' : 'English'
 }
 
 /** Most tool-activity rows included in one prompt. */
@@ -761,9 +772,13 @@ export async function generateSuggestion(
   const route = routeOf(ctx, session, config)
   const maxCandidates = config.maxCandidates ?? DEFAULT_CANDIDATES
   const mode = config.mode ?? 'mixed'
+  // transcript.pairs is a suffix of the retained entries. Pass only its older
+  // prefix as history: counting the same recent user row twice would distort
+  // the four-user-message language window.
+  const olderEntryCount = Math.max(0, transcriptState.entries.length - transcript.pairs.length)
   const language = suggestionLanguage(
     transcript.pairs,
-    transcriptState.entries.map(entry => ({ role: entry.role, text: entry.text })),
+    transcriptState.entries.slice(0, olderEntryCount).map(entry => ({ role: entry.role, text: entry.text })),
   )
   const system = systemPrompt(config.maxSuggestionChars, language, maxCandidates, mode)
   const framed = frameTranscript(

@@ -386,10 +386,39 @@ describe('suggestionLanguage', () => {
     expect(suggestionLanguage([{ role: 'user', text: 'run it' }], history)).toBe('简体中文')
   })
 
-  it('switches to English once the recent user messages are no longer Chinese', () => {
+  it('keeps Chinese for an English quotation inside a long Chinese conversation', () => {
+    const history = [
+      { role: 'user' as const, text: '先看下这个迁移脚本' },
+      { role: 'assistant' as const, text: '已经检查完，下面列出几个问题。' },
+      { role: 'assistant' as const, text: '我继续处理了其余部分，全部使用中文回复。' },
+      { role: 'assistant' as const, text: '这里是剩余说明。' },
+    ]
+    const pairs = [
+      { role: 'user' as const, text: 'The fallback-control miss (control-holdout-vendor-wait scored as non-fallback) is still an open defect in the shipped prompt.' },
+      { role: 'assistant' as const, text: '已按你的要求处理，相关文档已更新。' },
+    ]
+    expect(suggestionLanguage(pairs, history)).toBe('简体中文')
+  })
+
+  it('stays English for a single English message with no Chinese context', () => {
+    expect(suggestionLanguage([
+      { role: 'user', text: 'The fallback-control miss is still an open defect.' },
+      { role: 'assistant', text: 'I have updated the ledger accordingly.' },
+    ])).toBe('English')
+  })
+
+  it('switches to English once the bounded Chinese context has rolled out', () => {
     const history = [
       { role: 'user' as const, text: '旧的中文提问' },
       { role: 'assistant' as const, text: '旧的中文回答' },
+      { role: 'user' as const, text: 'Switch to English from here.' },
+      { role: 'assistant' as const, text: 'Sure, I will reply in English.' },
+      { role: 'user' as const, text: 'Please run the tests.' },
+      { role: 'assistant' as const, text: 'The tests passed.' },
+      { role: 'user' as const, text: 'Now update the docs.' },
+      { role: 'assistant' as const, text: 'The docs are updated.' },
+      { role: 'user' as const, text: 'Thanks.' },
+      { role: 'assistant' as const, text: 'You are welcome.' },
     ]
     expect(suggestionLanguage([{ role: 'user', text: 'now write tests' }], history)).toBe('English')
   })
