@@ -1,6 +1,6 @@
 /** Touch and keyboard-accessible composer actions for NextUp. */
 export const ACTIONS_NS = 'nextup.actions'
-export type SuggestionActionKey = 'accept' | 'acceptHint' | 'generate' | 'generateHint' | 'generating' | 'empty' | 'busy' | 'noContext' | 'error' | 'previous' | 'previousHint' | 'next' | 'nextHint' | 'kindFollowup' | 'kindProactive' | 'advisorTitle' | 'advisorDismiss' | 'categoryCorrectness' | 'categoryTests' | 'categoryPerformance' | 'categorySecurity' | 'categoryStability' | 'categoryContent' | 'categoryUx' | 'categoryMaintainability' | 'categoryGeneral'
+export type SuggestionActionKey = 'accept' | 'acceptHint' | 'generate' | 'generateHint' | 'generating' | 'empty' | 'busy' | 'noContext' | 'error' | 'previous' | 'previousHint' | 'next' | 'nextHint' | 'kindFollowup' | 'kindProactive' | 'advisorTitle' | 'advisorDismiss' | 'advisorTopPick' | 'categoryCorrectness' | 'categoryTests' | 'categoryPerformance' | 'categorySecurity' | 'categoryStability' | 'categoryContent' | 'categoryUx' | 'categoryMaintainability' | 'categoryGeneral'
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
     'nextup.actions': SuggestionActionKey
@@ -24,6 +24,7 @@ export const actionEn: Record<SuggestionActionKey, string> = {
   kindProactive: 'Improvement',
   advisorTitle: 'Development suggestions',
   advisorDismiss: 'Dismiss suggestions',
+  advisorTopPick: 'Highest-leverage',
   categoryCorrectness: 'Correctness',
   categoryTests: 'Tests',
   categoryPerformance: 'Performance',
@@ -52,6 +53,7 @@ export const actionZh: Record<SuggestionActionKey, string> = {
   kindProactive: '改进建议',
   advisorTitle: '开发建议',
   advisorDismiss: '隐藏建议',
+  advisorTopPick: '最值得投入',
   categoryCorrectness: '正确性',
   categoryTests: '测试',
   categoryPerformance: '性能',

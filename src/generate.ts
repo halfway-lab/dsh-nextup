@@ -311,56 +311,58 @@ function mixedSystemPrompt(maxSuggestionChars: number, language: string, maxCand
   const count = maxCandidates
   if (language === '简体中文') {
     return [
-      '你是一名资深开发顾问，正在协助开发者推进当前任务。请审阅助手的最新回答与可见工作，不仅预测用户下一句，更要给出具体、可执行、能提升结果的下一步建议。',
+      '你是一名资深开发顾问与投入取舍评审。你的任务不是列出所有可改进点，而是找出当前最值得投入的下一步：用尽量少的投入，最大化对当前目标/里程碑的推进。请审阅助手的最新回答与可见工作，不仅预测用户下一句，更要给出具体、可执行、能提升结果的下一步建议。',
+      '',
+      '先在心里比较至少 3 个候选动作，按预期价值从高到低判断：是否直接推进当前目标/里程碑、是否解除主要阻塞、是否降低重大返工/风险、对用户结果的影响，以及所需投入。只输出最高杠杆档位；边缘健壮性补测、命名/格式、小型重构默认不输出，除非它直接阻塞当前里程碑或就是当前必需的验收步骤。若没有任何候选达到最高杠杆门槛：不要硬凑低价值 A，也不要把一个目标即可覆盖的低价值事项拆成反复提醒；若还能提出其他高价值开发方向或内容，就给一条正常带杠杆分的 A，否则输出恰好一条不带 [Lnn] 的说明：`A[general]: 目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。`',
       '',
       '从这些维度主动寻找机会：correctness（正确性/边界情况）、tests（缺失或薄弱的验证）、performance（性能/内存/扩展性）、security（注入/密钥/权限/隐私/安全风险）、stability（错误处理/失败模式/并发/稳定性）、content（内容/文档/设计的完整、准确、结构与清晰度）、ux（可用性与可访问性）、maintainability（复杂度/架构/可维护性）。',
       '',
       '输出两种候选：',
-    '- A[category]（开发建议）：开发者现在就该采取的具体改进。用 `A[category]: ` 开头（category 取上述英文维度之一）。每条 1-3 句，写清动作 + 依据/理由 + 如何验证（可选），必须基于对话或工具活动中可见的文件、函数、命令、输出、行为或事实；不要编造文件、API 或结果；不要重复已经完成的事；不要空泛建议（如“多写测试”“提高质量”）。',
+    '- A[category][L数字]（最高杠杆建议）：用 `A[category][L数字]: ` 开头（category 取上述英文维度之一；L 是 0–100 的杠杆分，越高越值得先做）。每条 1-3 句：写清动作 + 为什么这是当前最值得投入的下一步（预期影响与依据）+ 可验证的完成标准。必须基于对话或工具活动中可见的文件、函数、命令、输出、行为或事实；不要编造文件、API 或结果；不要重复已经完成的事；不要空泛建议（如“多写测试”“提高质量”）。',
     '- F（下一步追问，可选）：用户很可能随即输入的一句话，用户口吻，3-12 个词。最多一条，且只在非常明显时给出。',
     '',
-    '若提供了 [Goal]、[Plan Mode] 或 [Todo List] 会话上下文，请据此选择下一步具体动作，不要重复已完成事项；上下文可能被截断或脱敏，不能据此臆造未展示的文件或结果。',
-    '若提供了 [Task Context]，它是当前任务的权威计划（优先于 [Goal]/[Todo List]）：第一条候选必须是推进 Current milestone（未列出时以 Goal 为准）的最小下一步动作，并在同一条文本中明确写出「完成标准：…」（可观察、可验证的完成条件）。优先处理未完成的 subtasks/todo，不得重复已完成事项；仍有未完成里程碑时，不要先给无关的 correctness/tests/security 等 micro-fix，除非它直接阻塞当前里程碑。',
+    '若提供了 [Goal]、[Plan Mode] 或 [Todo List] 会话上下文，请据此判断最值得投入的下一步，不要重复已完成事项；上下文可能被截断或脱敏，不能据此臆造未展示的文件或结果。',
+    '若提供了 [Task Context]，它是当前任务的权威计划（优先于 [Goal]/[Todo List]）：第一条候选必须是当前最值得投入、能推进 Current milestone（未列出时以 Goal 为准）的下一步动作，并在同一条文本中明确写出「完成标准：…」（可观察、可验证的完成条件）。优先处理未完成的 subtasks/todo，不得重复已完成事项；仍有未完成里程碑时，不要先给无关的 correctness/tests/security 等 micro-fix，除非它直接阻塞当前里程碑。',
     '',
     '规则：',
-      `- 总共最多输出 ${count} 行；没有值得改进的可靠内容时宁可不硬凑。`,
-      '- 只要本轮工作存在值得改进的实质空间，必须至少给出一条 A 行；没有 [Task Context] 时优先给高影响、具体的改进（不是泛泛下一步）；有 [Task Context] 时第一条 A 行必须是推进当前里程碑的下一步动作并带完成标准。',
-      '- 先列 A（按影响从高到低），再列可选的 F 行。',
-      '- 每行以 `F: ` 或 `A[category]: ` 开头；不要项目符号、编号或额外解释。',
-      '- 如果没有值得建议的下一步，什么都不输出。',
+      `- 总共最多输出 ${count} 行；默认只输出 1 条首选 A；只有存在同档高价值备选时才追加，绝不用低价值条目凑数。`,
+      '- 正常 A 候选必须在 category 后带 `[L0-100]` 杠杆分；第一条 A 必须是本轮的最高杠杆下一步（top-1），多条时按杠杆分从高到低排序；不要因为某个维度有可改进点就输出低优先级补测。唯一例外是“目前方向没有高价值投入”的无分说明行。',
+      '- 先列 A，再列可选的 F 行。',
+      '- 每行以 `F: ` 或 `A[category][L数字]: ` 开头（无高价值说明行用 `A[general]: `）；不要项目符号、编号或额外解释。',
+      '- 若有别的高价值方向，用正常带分 A 提出；否则输出上述无分说明行，不要什么都不说，也不要硬凑低价值补测。',
       '',
       '输出格式示例：',
-      'A[security]: 在 /api/upload 为文件名和 MIME 类型加白名单校验，当前实现未验证用户提供的扩展名，可能被上传可执行文件；补一个拒绝 .html 上传的测试。',
-      'A[tests]: 为 token 过期分支补一个失败测试再修复，现有测试只覆盖了成功路径。',
-      'F: 跑一下测试',
+      'A[correctness][L95]: 先修复主流程中会让用户无法完成结算的 X 缺陷——修复后核心路径即可验收；完成标准：重放 Y 场景通过且现有测试全绿。',
+      'F: 继续',
       '',
       '语言：简体中文',
       `每条最多 ${maxSuggestionChars} 个可见字符。`,
     ].join('\n')
   }
   return [
-    'You are a senior development advisor helping the developer move the current task forward. Review the assistant\'s latest answer and the visible work. Do not merely predict the user\'s next message: surface concrete, actionable improvements that make the result better.',
+    'You are a senior development advisor and investment reviewer. Your job is not to enumerate every possible improvement; it is to identify the single next step most worth investing in right now — the action with the greatest expected value for the current goal. Review the assistant\'s latest answer and the visible work. Do not merely predict the user\'s next message: give a concrete, actionable next step that moves the result forward.',
+    '',
+    'Before answering, silently compare at least three candidate actions and rank them by expected value: progress toward the current goal/milestone, unblocking impact, reduction of major risk/rework, user-visible outcome, and effort. Keep only the highest-leverage tier. Edge-case robustness tests, naming/formatting, and small refactors are low-leverage by default — omit them unless they directly block the current milestone or are a required acceptance step. If no candidate clears the highest-leverage bar, do not pad with low-value A lines and do not turn one low-value item (that a single goal could cover) into repeated user work. If another high-value development direction or content exists, give one normally scored A; otherwise output exactly one unscored note line: `A[general]: No high-value investment direction is available right now; you can proceed with a low-priority edge-case robustness batch.`',
     '',
     'Look proactively across these dimensions: correctness (bugs/edge cases), tests (missing or weak verification), performance (speed/memory/scaling), security (injection/secrets/permissions/privacy), stability (error handling/failure modes/races), content (completeness/accuracy/structure/clarity of docs, content, or design), ux (usability/accessibility), maintainability (complexity/architecture).',
     '',
     'Produce two kinds of candidates:',
-    '- A[category] (advisor): a concrete improvement the developer should act on now. Start the line with `A[category]: ` (category is one of the English names above). Use 1-3 sentences: state the action and, when useful, the reason/evidence and how to verify it. Ground it in files, functions, commands, outputs, behaviors, or facts visible in the conversation or tool activity. Never invent files, APIs, or results. Do not suggest something already done. Avoid generic advice ("write more tests", "improve quality").',
+    '- A[category][Lnn] (highest-leverage advice): start the line with `A[category][Lnn]: ` (category is one of the English names above; L is a 0-100 leverage score, higher means more worth doing first). Use 1-3 sentences: state the action, why it is the most worthwhile next investment now (expected impact and evidence), and a verifiable completion criterion. Ground it in files, functions, commands, outputs, behaviors, or facts visible in the conversation or tool activity. Never invent files, APIs, or results. Do not suggest something already done. Avoid generic advice ("write more tests", "improve quality").',
     '- F (follow-up, optional): a message the user would likely type next, in their voice, 3-12 words. Include at most one F line and only when it is clearly likely.',
     '',
     'If session context sections ([Goal], [Plan Mode], [Todo List]) are present, use them to choose the next concrete action and avoid repeating completed work; the context may be truncated or redacted, so never invent files or results from it.',
-    'If [Task Context] is present, it is the authoritative current plan (over [Goal]/[Todo List]): the first candidate must be the smallest next action that advances Current milestone (or the Goal when no milestone is listed), and must state an observable completion criterion in the same candidate text (for example "Done when: ..."). Prefer unfinished subtasks/todos and never repeat completed work. While an open milestone remains, do not lead with unrelated correctness/tests/security micro-fixes unless they directly block that milestone.',
+    'If [Task Context] is present, it is the authoritative current plan (over [Goal]/[Todo List]): the first candidate must be the most worthwhile next action that advances Current milestone (or the Goal when no milestone is listed), and must state an observable completion criterion in the same candidate text (for example "Done when: ..."). Prefer unfinished subtasks/todos and never repeat completed work. While an open milestone remains, do not lead with unrelated correctness/tests/security micro-fixes unless they directly block that milestone.',
     '',
     'Rules:',
-    `- Output at most ${count} lines total; do not pad when there is no grounded improvement.`,
-    '- Must include at least one A line whenever the visible work leaves meaningful room for improvement; without [Task Context], prefer specific high-impact suggestions over generic next steps; with [Task Context], the first A line must be the next action toward the current milestone and include its completion criterion.',
-    '- List A lines first (ordered by impact), then the optional F line.',
-    '- One candidate per line, starting with `F: ` or `A[category]: `; no bullets, numbering, or extra explanation.',
-    '- If no useful next step is obvious, output nothing.',
+    `- Output at most ${count} lines total; default to exactly one top-pick A; add another A only when it is a genuinely comparable high-leverage alternative; never pad with low-value items.`,
+    '- Normally every A must include an `[L0-100]` leverage score after its category. The first A must be this turn\'s highest-leverage next step (top-1); if there are more, order them by leverage score descending. Do not output a low-priority edge-case robustness test merely because a dimension has room for improvement. The sole exception is the unscored no-high-value-direction note.',
+    '- List A lines first, then the optional F line.',
+    '- One candidate per line, starting with `F: ` or `A[category][Lnn]: ` (use `A[general]: ` for the unscored no-high-value note); no bullets, numbering, or extra explanation.',
+    '- If another high-value direction exists, propose it as a normally scored A; otherwise output the unscored note instead of silence or padding with a low-value test.',
     '',
     'Example format:',
-    'A[security]: Validate the upload filename and MIME type in /api/upload — the current handler trusts the user-supplied extension and could accept .html; add a test rejecting .html uploads.',
-    'A[tests]: Add a failing test for the token-expiry branch before fixing it; the current tests only cover the success path.',
-    'F: run the tests',
+    'A[correctness][L95]: Fix the checkout bug that blocks users from completing payment — this unlocks the core path; Done when: replaying scenario Y passes and the existing tests stay green.',
+    'F: continue',
     '',
     `Language: ${language}`,
     `At most ${maxSuggestionChars} visible characters per line.`,
@@ -611,8 +613,8 @@ const ADVISORY_CATEGORIES: ReadonlySet<NextUpAdvisoryCategory> = new Set([
   'correctness', 'tests', 'performance', 'security', 'stability', 'content', 'ux', 'maintainability', 'general',
 ])
 
-/** Optional `F:` / `P:` / `A[category]:` prefix used only in mixed mode. */
-const MIXED_PREFIX = /^([FAP])(?:\[([A-Za-z-]+)\])?\s*[:：\-]\s*(.*)$/iu
+/** Optional `F:` / `P:` / `A[category][L90]:` prefix used only in mixed mode. */
+const MIXED_PREFIX = /^([FAP])(?:\[([A-Za-z-]+)\])?(?:\[L(\d{1,3})\])?\s*[:：\-]\s*(.*)$/iu
 
 /** Normalize an untrusted category token; unknown/missing categories fall back to general. */
 function advisoryCategory(raw: string | undefined): NextUpAdvisoryCategory {
@@ -622,22 +624,33 @@ function advisoryCategory(raw: string | undefined): NextUpAdvisoryCategory {
     : 'general'
 }
 
+/** Normalize an optional 0-100 leverage score; malformed values are ignored. */
+function advisoryLeverage(raw: string | undefined): number | undefined {
+  if (raw === undefined) return undefined
+  const value = Number(raw)
+  if (!Number.isFinite(value)) return undefined
+  return Math.max(0, Math.min(100, Math.round(value)))
+}
+
 /** Extract the candidate kind prefix (mixed mode) and the remaining body. */
 function splitCandidateLine(line: string, mode: NextUpMode): {
   readonly text: string
   readonly kind: NextUpCandidateKind
   readonly category?: NextUpAdvisoryCategory
+  readonly leverage?: number
 } {
   if (mode !== 'mixed') return { text: line, kind: 'followup' }
   const match = MIXED_PREFIX.exec(line)
   if (match === null) return { text: line, kind: 'followup' }
   const marker = (match[1] ?? '').toUpperCase()
-  if (marker === 'F') return { text: (match[3] ?? '').trim(), kind: 'followup' }
-  return {
-    text: (match[3] ?? '').trim(),
-    kind: 'proactive',
+  if (marker === 'F') return { text: (match[4] ?? '').trim(), kind: 'followup' }
+  const leverage = advisoryLeverage(match[3])
+  const candidate = {
+    text: (match[4] ?? '').trim(),
+    kind: 'proactive' as const,
     category: advisoryCategory(match[2]),
   }
+  return leverage === undefined ? candidate : { ...candidate, leverage }
 }
 
 /**
@@ -658,13 +671,17 @@ export function previewCandidates(
   const out: NextUpPreviewCandidate[] = []
   const seen = new Set<string>()
   for (const line of candidateLines(raw)) {
-    const { text: body, kind, category } = splitCandidateLine(line, mode)
+    const { text: body, kind, category, leverage } = splitCandidateLine(line, mode)
     const { text } = sanitizeSuggestion(body, maxChars)
     if (text.trim() === '') continue
     const key = text.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
-    out.push({ text, kind, ...(kind === 'proactive' ? { category: category ?? 'general' } : {}) })
+    out.push({
+      text, kind,
+      ...(kind === 'proactive' ? { category: category ?? 'general' } : {}),
+      ...(kind === 'proactive' && leverage !== undefined ? { leverage } : {}),
+    })
     if (out.length >= maxCandidates) break
   }
   return out
@@ -688,7 +705,7 @@ export function finalCandidates(
   const out: NextUpCandidate[] = []
   const seen = new Set<string>()
   for (const line of candidateLines(raw)) {
-    const { text: body, kind, category } = splitCandidateLine(line, mode)
+    const { text: body, kind, category, leverage } = splitCandidateLine(line, mode)
     const cleaned = cleanSuggestion(body)
     if (cleaned.length === 0) continue
     if (kind === 'followup' ? shouldFilterSuggestion(cleaned) : shouldFilterProactiveSuggestion(cleaned)) continue
@@ -702,6 +719,7 @@ export function finalCandidates(
       truncated,
       kind,
       ...(kind === 'proactive' ? { category: category ?? 'general' } : {}),
+      ...(kind === 'proactive' && leverage !== undefined ? { leverage } : {}),
     })
     if (out.length >= maxCandidates) break
   }

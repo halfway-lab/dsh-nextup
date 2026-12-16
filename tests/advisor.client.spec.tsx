@@ -15,8 +15,8 @@ const SUGGESTION: NextUpSuggestion = {
   acceptKey: 'Tab',
   suggestions: [
     { text: '跑一下测试', truncated: false, kind: 'followup' },
-    { text: '为上传接口增加文件名白名单校验，并补一个拒绝 .html 的测试。', truncated: false, kind: 'proactive', category: 'security' },
-    { text: '为列表接口补分页基准测试，避免 N+1 查询。', truncated: false, kind: 'proactive', category: 'performance' },
+    { text: '为上传接口增加文件名白名单校验，并补一个拒绝 .html 的测试。', truncated: false, kind: 'proactive', category: 'security', leverage: 92 },
+    { text: '为列表接口补分页基准测试，避免 N+1 查询。', truncated: false, kind: 'proactive', category: 'performance', leverage: 35 },
   ],
 }
 
@@ -62,6 +62,9 @@ describe('AdvisorSuggestions', () => {
     expect(view.getByText('开发建议')).toBeTruthy()
     expect(view.getByText('安全')).toBeTruthy()
     expect(view.getByText('性能')).toBeTruthy()
+    expect(view.getByText('最值得投入')).toBeTruthy()
+    expect(view.container.querySelectorAll('[data-top-pick="true"]')).toHaveLength(1)
+    expect(view.container.querySelector('[data-top-pick="true"]')?.textContent).toContain('为上传接口增加文件名白名单校验')
     expect(view.queryByText('跑一下测试')).toBeNull()
     const security = view.getByRole('button', { name: /为上传接口增加文件名白名单校验/ })
     fireEvent.click(security)
@@ -69,6 +72,125 @@ describe('AdvisorSuggestions', () => {
       '为上传接口增加文件名白名单校验，并补一个拒绝 .html 的测试。',
     )
     expect(k.submit).not.toHaveBeenCalled()
+  })
+
+  it('ranks by declared leverage instead of suggestion array order', async () => {
+    const lowFirst: NextUpSuggestion = {
+      ...SUGGESTION,
+      suggestions: [
+        { text: '为路由参数补一个边界情况测试。', truncated: false, kind: 'proactive', category: 'tests', leverage: 12 },
+        { text: '先修复阻塞主流程的登录失效问题。', truncated: false, kind: 'proactive', category: 'correctness', leverage: 95 },
+        { text: '跑一下测试', truncated: false, kind: 'followup' },
+      ],
+    }
+    const k = kit(lowFirst)
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    const topPicks = view.container.querySelectorAll('[data-top-pick="true"]')
+    expect(topPicks).toHaveLength(1)
+    expect(topPicks[0]?.textContent).toContain('先修复阻塞主流程的登录失效问题')
+    expect(topPicks[0]?.textContent).not.toContain('边界情况测试')
+    const items = view.container.querySelectorAll('.dsh-nextup-advisor-item')
+    expect(items[0]?.textContent).toContain('先修复阻塞主流程的登录失效问题')
+    expect(items[1]?.textContent).toContain('边界情况测试')
+
+    const noScores = { ...SUGGESTION, suggestions: SUGGESTION.suggestions.map(({ leverage, ...candidate }) => candidate) }
+    const unscored = kit(noScores)
+    const noScoreView = render(<AdvisorSuggestions {...unscored.props} />)
+    await waitFor(() => { expect(noScoreView.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    expect(noScoreView.container.querySelector('[data-top-pick="true"]')).toBeNull()
+    expect(noScoreView.container.querySelector('.dsh-nextup-top')).toBeNull()
+  })
+
+  it('breaks equal top leverage scores by original array order', async () => {
+    const tied: NextUpSuggestion = {
+      ...SUGGESTION,
+      suggestions: [
+        { text: '较低杠杆的先出现项。', truncated: false, kind: 'proactive', category: 'tests', leverage: 30 },
+        { text: '并列最高分的第一条。', truncated: false, kind: 'proactive', category: 'correctness', leverage: 90 },
+        { text: '并列最高分的第二条。', truncated: false, kind: 'proactive', category: 'security', leverage: 90 },
+      ],
+    }
+    const view = render(<AdvisorSuggestions {...kit(tied).props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    const items = [...view.container.querySelectorAll('.dsh-nextup-advisor-item')]
+    expect(items.map(item => item.textContent)).toEqual([
+      expect.stringContaining('并列最高分的第一条。'),
+      expect.stringContaining('并列最高分的第二条。'),
+      expect.stringContaining('较低杠杆的先出现项。'),
+    ])
+    const topPicks = view.container.querySelectorAll('[data-top-pick="true"]')
+    expect(topPicks).toHaveLength(1)
+    expect(topPicks[0]?.textContent).toContain('并列最高分的第一条。')
+  })
+
+  it('lets scored candidates beat earlier unscored candidates in a partial-score list', async () => {
+    const partial: NextUpSuggestion = {
+      ...SUGGESTION,
+      suggestions: [
+        { text: '没有杠杆分的先出现项。', truncated: false, kind: 'proactive', category: 'tests' },
+        { text: '有 70 分的候选。', truncated: false, kind: 'proactive', category: 'correctness', leverage: 70 },
+        { text: '另一个没有分数的项。', truncated: false, kind: 'proactive', category: 'performance' },
+        { text: '有 50 分的候选。', truncated: false, kind: 'proactive', category: 'security', leverage: 50 },
+      ],
+    }
+    const view = render(<AdvisorSuggestions {...kit(partial).props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    const items = [...view.container.querySelectorAll('.dsh-nextup-advisor-item')]
+    expect(items.map(item => item.textContent)).toEqual([
+      expect.stringContaining('有 70 分的候选。'),
+      expect.stringContaining('有 50 分的候选。'),
+      expect.stringContaining('没有杠杆分的先出现项。'),
+      expect.stringContaining('另一个没有分数的项。'),
+    ])
+    const topPicks = view.container.querySelectorAll('[data-top-pick="true"]')
+    expect(topPicks).toHaveLength(1)
+    expect(topPicks[0]?.textContent).toContain('有 70 分的候选。')
+  })
+
+  it('keeps unscored real candidates ahead of an unscored direction fallback note', async () => {
+    const fallbackFirst: NextUpSuggestion = {
+      ...SUGGESTION,
+      suggestions: [
+        {
+          text: '目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。',
+          truncated: false, kind: 'proactive', category: 'general',
+        },
+        { text: '真实但无分的候选一。', truncated: false, kind: 'proactive', category: 'correctness' },
+        { text: '真实但无分的候选二。', truncated: false, kind: 'proactive', category: 'tests' },
+      ],
+    }
+    const view = render(<AdvisorSuggestions {...kit(fallbackFirst).props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    const items = [...view.container.querySelectorAll('.dsh-nextup-advisor-item')]
+    expect(items.map(item => item.textContent)).toEqual([
+      expect.stringContaining('真实但无分的候选一。'),
+      expect.stringContaining('真实但无分的候选二。'),
+    ])
+    const notes = [...view.container.querySelectorAll('.dsh-nextup-advisor-note')]
+    expect(notes).toHaveLength(1)
+    expect(notes[0]?.textContent).toContain('目前方向没有高价值投入方向')
+    expect(view.container.querySelector('[data-top-pick="true"]')).toBeNull()
+    expect(view.container.querySelector('.dsh-nextup-top')).toBeNull()
+  })
+
+  it('renders a lone fallback note without a top-pick badge or selectable candidate', async () => {
+    const fallbackOnly: NextUpSuggestion = {
+      ...SUGGESTION,
+      suggestions: [{
+        text: '目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。',
+        truncated: false, kind: 'proactive', category: 'general',
+      }],
+    }
+    const view = render(<AdvisorSuggestions {...kit(fallbackOnly).props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    expect(view.container.querySelector('[data-top-pick="true"]')).toBeNull()
+    expect(view.container.querySelector('.dsh-nextup-top')).toBeNull()
+    expect(view.container.querySelectorAll('.dsh-nextup-advisor-item')).toHaveLength(0)
+    const note = view.container.querySelector('.dsh-nextup-advisor-note')
+    expect(note?.getAttribute('data-nextup-fallback')).toBe('')
+    expect(note?.textContent).toContain('目前方向没有高价值投入方向')
+    expect(view.getAllByRole('button')).toHaveLength(1)
   })
 
   it('hides the strip after dismissal without filling the draft', async () => {

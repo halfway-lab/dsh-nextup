@@ -4,6 +4,7 @@ import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from './action-locales.ts'
 import type { SuggestionActionKey } from './action-locales.ts'
+import { isDirectionFallbackNote, rankCandidates } from './candidate-ranking.ts'
 import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
 import { requestSuggestion, useSuggestionSource } from './suggestion-source.ts'
 import type { NextUpCandidateKind } from '../types.ts'
@@ -57,17 +58,27 @@ export function SuggestionActions({ sessionId, useSession, useInput, inputAction
   const phase = useInput(state => state.phase)
   const { suggestion, preview, generating, refresh } = useSuggestionSource(sessionId)
   const streaming = preview !== null && preview.suggestions.length > 0
-  const candidates: readonly { readonly text: string; readonly kind: NextUpCandidateKind }[] = streaming
-    ? preview.suggestions.map(candidate => ({ text: candidate.text, kind: candidate.kind }))
+  const candidates: readonly {
+    readonly text: string
+    readonly kind: NextUpCandidateKind
+    readonly leverage?: number | undefined
+  }[] = rankCandidates(streaming
+    ? preview.suggestions.map(candidate => ({
+      text: candidate.text,
+      kind: candidate.kind,
+      leverage: candidate.leverage,
+    }))
     : suggestion === null ? [] : suggestion.suggestions.map(candidate => ({
       text: candidate.text,
       kind: candidate.kind ?? 'followup',
-    }))
+      leverage: candidate.leverage,
+    }))).filter(candidate => !isDirectionFallbackNote(candidate))
   const acceptKey = (streaming ? preview.acceptKey : suggestion?.acceptKey) ?? 'Tab'
   const selectionKey = candidateSelectionKey(sessionId, streaming ? preview.turn : suggestion?.turn)
   const { index, select } = useCandidateSelection(selectionKey, candidates.length)
   const selectedKind = candidates[index]?.kind ?? 'followup'
   const showKind = candidates.some(candidate => candidate.kind === 'proactive')
+  const actionable = suggestion !== null && candidates.length > 0
   const request = useRef<AbortController | null>(null)
   const accepted = useRef(false)
   const root = useRef<HTMLSpanElement | null>(null)
@@ -134,7 +145,7 @@ export function SuggestionActions({ sessionId, useSession, useInput, inputAction
     const current = live.current
     if (composing.current || accepted.current || current.sessionId !== sessionId || current.running || streaming
       || current.draft.trim() !== '' || (current.phase !== undefined && current.phase !== 'plain')
-      || suggestion === null) return
+      || suggestion === null || candidates.length === 0) return
     const chosen = candidates[index]
     if (chosen === undefined) return
     accepted.current = true
@@ -184,16 +195,16 @@ export function SuggestionActions({ sessionId, useSession, useInput, inputAction
           onClick={() => { select(index + 1) }}>›</button>
       </> : null}
     <button type="button" className="dsh-suggest-action" disabled={waiting} aria-busy={waiting}
-      aria-label={t(waiting ? 'generating' : suggestion === null ? 'generate' : 'accept')}
-      title={t(waiting ? 'generating' : suggestion === null ? 'generateHint' : 'acceptHint')
-        + (!waiting && suggestion !== null ? ` (${acceptKey})` : '')}
-      aria-keyshortcuts={!waiting && suggestion !== null ? acceptKey : undefined}
+      aria-label={t(waiting ? 'generating' : !actionable ? 'generate' : 'accept')}
+      title={t(waiting ? 'generating' : !actionable ? 'generateHint' : 'acceptHint')
+        + (!waiting && actionable ? ` (${acceptKey})` : '')}
+      aria-keyshortcuts={!waiting && actionable ? acceptKey : undefined}
       onMouseDown={event => { event.preventDefault() }}
-      onClick={() => { if (waiting) return; if (suggestion === null) void generate(); else accept() }}>
+      onClick={() => { if (waiting) return; if (!actionable) void generate(); else accept() }}>
       <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
-        <path d={waiting || suggestion === null ? 'M8 1v4m-2-2h4M3 7v4m-2-2h4M11 6l3 3-6 6-3-3z' : 'm3 8 3 3 7-7'} />
+        <path d={waiting || !actionable ? 'M8 1v4m-2-2h4M3 7v4m-2-2h4M11 6l3 3-6 6-3-3z' : 'm3 8 3 3 7-7'} />
       </svg>
     </button>
-    {feedback !== null && suggestion === null ? <span className="dsh-suggest-feedback" role="status">{t(feedback)}</span> : null}
+    {feedback !== null && !actionable ? <span className="dsh-suggest-feedback" role="status">{t(feedback)}</span> : null}
   </span>
 }

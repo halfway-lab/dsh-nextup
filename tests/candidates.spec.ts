@@ -40,6 +40,23 @@ describe('previewCandidates', () => {
     // Without mixed mode the prefix is ordinary text and must not be stripped.
     expect(previewCandidates('F: run the tests', 3, 80)[0]).toEqual({ text: 'F: run the tests', kind: 'followup' })
   })
+
+  it('parses optional [Lnn] leverage scores for proactive candidates only', () => {
+    expect(previewCandidates(
+      'A[correctness][L95]: fix the primary path\nA[tests][L12]: add an edge test\nA[security][L140]: clamp this score\nF[L99]: run the tests',
+      4,
+      80,
+      'mixed',
+    )).toEqual([
+      { text: 'fix the primary path', kind: 'proactive', category: 'correctness', leverage: 95 },
+      { text: 'add an edge test', kind: 'proactive', category: 'tests', leverage: 12 },
+      { text: 'clamp this score', kind: 'proactive', category: 'security', leverage: 100 },
+      { text: 'run the tests', kind: 'followup' },
+    ])
+    expect(finalCandidates('A[security][L88]: validate the filename', 3, 80, 'mixed')).toEqual([
+      { text: 'validate the filename', truncated: false, kind: 'proactive', category: 'security', leverage: 88 },
+    ])
+  })
 })
 
 describe('finalCandidates', () => {
@@ -96,6 +113,22 @@ describe('finalCandidates', () => {
       { text: '为失败分支补一个最小复现测试并补基准。', truncated: false, kind: 'proactive', category: 'performance' },
     ])
   })
+
+  it('keeps the unscored no-high-value-direction note as a proactive fallback', () => {
+    const result = finalCandidates(
+      'A[general]: 目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。',
+      3,
+      200,
+      'mixed',
+    )
+    expect(result).toEqual([{
+      text: '目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。',
+      truncated: false,
+      kind: 'proactive',
+      category: 'general',
+    }])
+    expect(result[0]?.leverage).toBeUndefined()
+  })
 })
 
 describe('systemPrompt contracts', () => {
@@ -116,7 +149,11 @@ describe('systemPrompt contracts', () => {
     expect(en).toContain('stability')
     expect(en).toContain('content')
     expect(en).toContain('Output at most 3 lines total')
-    expect(en).toContain('Must include at least one A line')
+    expect(en).toContain('highest-leverage')
+    expect(en).toContain('default to exactly one top-pick A')
+    expect(en).toContain('Edge-case robustness tests')
+    expect(en).toContain('No high-value investment direction is available right now')
+    expect(en).not.toContain('Must include at least one A line')
     expect(en).toContain('F (follow-up, optional)')
     const zh = systemPrompt(120, '简体中文', 3, 'mixed')
     expect(zh).toContain('资深开发顾问')
@@ -125,6 +162,11 @@ describe('systemPrompt contracts', () => {
     expect(zh).toContain('性能')
     expect(zh).toContain('稳定性')
     expect(zh).toContain('总共最多输出 3 行')
-    expect(zh).toContain('必须至少给出一条 A 行')
+    expect(zh).toContain('最高杠杆')
+    expect(zh).toContain('默认只输出 1 条首选 A')
+    expect(zh).toContain('边缘健壮性补测')
+    expect(zh).toContain('目前方向没有高价值投入方向')
+    expect(zh).toContain('不要什么都不说')
+    expect(zh).not.toContain('必须至少给出一条 A 行')
   })
 })

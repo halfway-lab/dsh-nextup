@@ -86,6 +86,10 @@ function isCandidate(value: unknown): value is NextUpCandidate {
     && typeof record.truncated === 'boolean'
     && (record.kind === undefined || record.kind === 'followup' || record.kind === 'proactive')
     && (record.category === undefined || CATEGORIES.has(record.category as NextUpAdvisoryCategory))
+    && (record.leverage === undefined || (
+      typeof record.leverage === 'number' && Number.isInteger(record.leverage)
+      && record.leverage >= 0 && record.leverage <= 100
+    ))
 }
 
 /** Validate one stored suggestion payload before it can become editor text. */
@@ -112,6 +116,10 @@ function isPreview(value: unknown): value is NextUpPreview {
       return typeof candidate.text === 'string' && candidate.text.trim() !== ''
         && (candidate.kind === 'followup' || candidate.kind === 'proactive')
         && (candidate.category === undefined || CATEGORIES.has(candidate.category as NextUpAdvisoryCategory))
+        && (candidate.leverage === undefined || (
+          typeof candidate.leverage === 'number' && Number.isInteger(candidate.leverage)
+          && candidate.leverage >= 0 && candidate.leverage <= 100
+        ))
     })
     && Number.isSafeInteger(record.turn) && Number(record.turn) >= 0
     && Number.isSafeInteger(record.baseSeq) && Number(record.baseSeq) >= 0
@@ -250,6 +258,7 @@ function sameSuggestion(left: NextUpSuggestion | null, right: NextUpSuggestion |
       return other !== undefined && candidate.text === other.text && candidate.truncated === other.truncated
         && (candidate.kind ?? 'followup') === (other.kind ?? 'followup')
         && candidate.category === other.category
+        && candidate.leverage === other.leverage
     })
 }
 
@@ -266,5 +275,6 @@ function samePreview(left: NextUpPreview | null, right: NextUpPreview | null): b
       const other = right.suggestions[index]
       return other !== undefined && candidate.text === other.text && candidate.kind === other.kind
         && candidate.category === other.category
+        && candidate.leverage === other.leverage
     })
 }

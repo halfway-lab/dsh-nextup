@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.5.0 (2026-12-15, highest-leverage next step)
+
+- Mixed mode is now an investment-ranking task instead of a coverage review: the model must silently compare at least three candidate actions, rank by expected value (goal/milestone progress, unblocking, risk/rework, user outcome, effort), and output only the highest-leverage tier. The "must include at least one A line" quota is gone; if no high-leverage next step exists, the advisor returns the unscored no-high-value-direction note (or another scored high-value direction).
+- The first A line is explicitly the top-1 highest-leverage next step. It must say why this is the most worthwhile investment now and include a verifiable completion criterion. It defaults to one top pick; extra A lines are allowed only for genuinely comparable high-leverage alternatives.
+- Every A line now includes an explicit 0-100 leverage score in its prefix (`A[category][L90]: ...`). The parser carries it as optional `leverage` through preview, durable records and browser validation. The advice strip sorts proactive candidates by leverage (not array position) and marks the highest-scoring one; a missing score yields no badge.
+- When no candidate clears the highest-leverage bar, the advisor no longer stays silent or pads with low-value tests: it either proposes another high-value direction/content as a normally scored A, or emits one unscored `A[general]:` note saying that no high-value investment direction is available and a low-priority edge-case robustness batch may be done. This fallback is not awarded a top-pick badge.
+- Ghost, toolbar controls and the advisor strip now share the leverage ranking before `useCandidateSelection`: default index 0 is the top-scored candidate. All-unscored lists keep original order with no badge. The direction fallback is a non-button advisor note excluded from the selectable candidate list (and from the ghost): with only a fallback there is no ghost or candidate navigation, and the toolbar offers “生成建议” instead of “采纳”.
+- Edge-case robustness tests, naming/formatting and small refactors are explicitly low-leverage by default and are omitted unless they directly block the current milestone or are a required acceptance step.
+- Task-context first-candidate and completion-criterion requirements remain authoritative.
+- Tests: 18 test files / 325 tests pass (synced by verify:test-counts). Design notes: `docs/v0.5-high-leverage-next-step.md`.
+
 ## v0.4.0 (2026-12-15, session-aware advisor batch 1)
 
 - Fold `goal/change`, `plan/mode` and `todo/write` into bounded, redacted transcript context (goal/plan flag/todos); mixed-mode framing and prompt include `[Goal]`, `[Plan Mode]` and `[Todo List]`, while followup mode remains unchanged. Transcript state version 4.
