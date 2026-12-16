@@ -80,12 +80,15 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
   const suggestionBaseSeq = suggestion?.baseSeq
   const hasSuggestion = suggestion !== null
   useEffect(() => {
-    if (dismissed === null) return
-    if (!hasSuggestion || dismissed.sessionId !== sessionId
-      || typeof suggestionBaseSeq !== 'number' || dismissed.baseSeq !== suggestionBaseSeq) {
-      setDismissed(null)
-    }
-  }, [dismissed, sessionId, hasSuggestion, suggestionBaseSeq])
+    setDismissed(previous => {
+      if (previous === null) return previous
+      if (!hasSuggestion || previous.sessionId !== sessionId
+        || typeof suggestionBaseSeq !== 'number' || previous.baseSeq !== suggestionBaseSeq) {
+        return null
+      }
+      return previous
+    })
+  }, [sessionId, hasSuggestion, suggestionBaseSeq])
   const candidates = suggestion === null ? [] : suggestion.suggestions
   const selectionKey = candidateSelectionKey(sessionId, suggestion?.turn)
   const { select } = useCandidateSelection(selectionKey, candidates.length)
