@@ -25,16 +25,18 @@ function kit(
   over: { running?: boolean; draft?: string; phase?: string; preview?: unknown; generating?: boolean } = {},
 ) {
   const state = { running: over.running ?? false, draft: over.draft ?? '', phase: over.phase ?? 'plain' }
+  let currentSuggestion = suggestion
   const setDraft = vi.fn((text: string) => { state.draft = text })
   const submit = vi.fn()
-  vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
+  const fetchMock = vi.fn(async (url: RequestInfo | URL) => {
     if (String(url) !== NEXTUP_ROUTE_PATH) throw new Error('unexpected URL')
     return Response.json({
-      suggestion,
+      suggestion: currentSuggestion,
       preview: over.preview ?? null,
       generating: over.generating ?? false,
     })
-  }))
+  })
+  vi.stubGlobal('fetch', fetchMock)
   const props = {
     sessionId: 'advisor-session',
     useSession: (selector: (value: typeof state) => unknown) => selector(state),
@@ -42,7 +44,14 @@ function kit(
     inputActions: { setDraft, submit },
     t: (key: keyof typeof actionZh) => actionZh[key],
   } as unknown as AdvisorSuggestionsProps
-  return { props, state, setDraft, submit }
+  return {
+    props,
+    state,
+    setDraft,
+    submit,
+    fetchMock,
+    setSuggestion(next: NextUpSuggestion | null) { currentSuggestion = next },
+  }
 }
 
 describe('AdvisorSuggestions', () => {
@@ -70,6 +79,60 @@ describe('AdvisorSuggestions', () => {
     expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
     expect(k.setDraft).not.toHaveBeenCalled()
     expect(k.submit).not.toHaveBeenCalled()
+  })
+
+  it('hides by the dismissed baseSeq and reappears when a newer baseSeq arrives', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+
+    // A different suggestion with the SAME baseSeq must stay dismissed.
+    const callsBefore = k.fetchMock.mock.calls.length
+    k.setSuggestion({
+      ...SUGGESTION,
+      suggestions: [{
+        text: '同一 baseSeq 的新建议仍保持隐藏。',
+        truncated: false,
+        kind: 'proactive',
+        category: 'correctness',
+      }],
+    })
+    await waitFor(() => {
+      expect(k.fetchMock.mock.calls.length).toBeGreaterThan(callsBefore)
+    }, { timeout: 2500 })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+
+    // A newer suggestion (different baseSeq) restores the strip automatically.
+    k.setSuggestion({
+      ...SUGGESTION,
+      turn: 4,
+      baseSeq: 21,
+      suggestions: [{
+        text: '为搜索接口补输入长度限制测试。',
+        truncated: false,
+        kind: 'proactive',
+        category: 'security',
+      }],
+    })
+    await waitFor(() => {
+      expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+    }, { timeout: 2500 })
+    expect(view.getByText('为搜索接口补输入长度限制测试。')).toBeTruthy()
+  })
+
+  it('renders no dismiss button when the suggestion is follow-up-only', async () => {
+    const k = kit({
+      ...SUGGESTION,
+      suggestions: [{ text: '跑一下测试', truncated: false, kind: 'followup' }],
+    })
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(k.fetchMock).toHaveBeenCalled() })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+    expect(view.queryByRole('button', { name: '隐藏建议' })).toBeNull()
   })
 
   it('hides for follow-up-only suggestions, non-empty drafts, running agents, and streaming previews', async () => {
