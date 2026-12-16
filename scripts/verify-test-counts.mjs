@@ -3,6 +3,10 @@
  * Run the unit suite once and verify that the current test/file totals match
  * the counts recorded in CHANGELOG.md (latest release entry) and AGENTS.md.
  *
+ * Reports containing skipped, todo, or failed tests fail the check as well:
+ * the release notes claim the recorded tests pass, so a green count check must
+ * not hide tests that did not run.
+ *
  * Usage: node scripts/verify-test-counts.mjs
  * @module dsh-nextup/scripts/verify-test-counts
  */
@@ -10,53 +14,149 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const vitestBin = join(packageRoot, 'node_modules', 'vitest', 'vitest.mjs')
-const reportDir = mkdtempSync(join(tmpdir(), 'nextup-test-counts-'))
-const reportPath = join(reportDir, 'vitest-report.json')
-const failures = []
-let exitCode = 0
-let fileCount = 0
-let testCount = 0
 
 /** Return the 1-based line number of a string index. */
-function lineOf(text, index) {
+export function lineOf(text, index) {
   return text.slice(0, index).split('\n').length
 }
 
-/** Validate documented "N files / M tests" and "N unit tests" mentions. */
-function checkDocumentedCounts(label, text, options) {
+/**
+ * Validate documented "N files / M tests" and "N unit tests" mentions.
+ * @param options - label, text, actual counts, and formatting switches.
+ * @returns every mismatch with its source line.
+ */
+export function collectDocumentedCountMismatches(options) {
+  const {
+    label, text, fileCount, testCount, lineOffset = 0, requireMentions = false,
+  } = options
+  const failures = []
   let mentions = 0
+
   const pairPattern = /(\d+)\s+(?:test\s+)?files\s*\/\s*(\d+)\s+tests\b/gi
   for (const match of text.matchAll(pairPattern)) {
     mentions += 1
     if (Number(match[1]) === fileCount && Number(match[2]) === testCount) continue
     failures.push(
-      label + ':' + (lineOf(text, match.index) + options.lineOffset) + ': documented ' + match[1] +
+      label + ':' + (lineOf(text, match.index) + lineOffset) + ': documented ' + match[1] +
       ' files / ' + match[2] + ' tests, actual ' + fileCount + ' files / ' + testCount + ' tests',
     )
   }
+
   const unitPattern = /(\d+)\s+unit tests\b/gi
   for (const match of text.matchAll(unitPattern)) {
     mentions += 1
     if (Number(match[1]) === testCount) continue
     failures.push(
-      label + ':' + (lineOf(text, match.index) + options.lineOffset) + ': documented ' + match[1] +
+      label + ':' + (lineOf(text, match.index) + lineOffset) + ': documented ' + match[1] +
       ' unit tests, actual ' + testCount + ' tests',
     )
   }
-  if (options.requireMentions && mentions === 0) {
-    failures.push(label + ': no test count documented')
+
+  if (requireMentions && mentions === 0) failures.push(label + ': no test count documented')
+  return failures
+}
+
+/**
+ * Extract the latest "## " release section from CHANGELOG.md.
+ * @returns section text plus line offset, or null when no release heading exists.
+ */
+export function extractLatestReleaseSection(changelog) {
+  const heading = /^##\s+[^\n]*\n/m.exec(changelog)
+  if (heading === null) return null
+  const next = changelog.indexOf('\n## ', heading.index + 1)
+  return {
+    text: changelog.slice(heading.index, next === -1 ? changelog.length : next),
+    lineOffset: lineOf(changelog, heading.index) - 1,
   }
 }
 
-if (!existsSync(vitestBin)) {
-  console.error('verify-test-counts: vitest entry not found at ' + vitestBin)
-  exitCode = 1
-} else {
+/**
+ * Compare AGENTS.md and the latest CHANGELOG release entry against the suite.
+ * Historical CHANGELOG sections are intentionally ignored.
+ */
+export function verifyDocumentedCounts({ agents, changelog, fileCount, testCount }) {
+  const failures = collectDocumentedCountMismatches({
+    label: 'AGENTS.md',
+    text: agents,
+    fileCount,
+    testCount,
+    requireMentions: true,
+  })
+  const latest = extractLatestReleaseSection(changelog)
+  if (latest === null) {
+    failures.push('CHANGELOG.md: no release entry found')
+  } else {
+    failures.push(...collectDocumentedCountMismatches({
+      label: 'CHANGELOG.md (latest entry)',
+      text: latest.text,
+      fileCount,
+      testCount,
+      lineOffset: latest.lineOffset,
+      requireMentions: true,
+    }))
+  }
+  return failures
+}
+
+/**
+ * Read and validate the file/test totals from a Vitest JSON report.
+ * skipped/todo tests stay in the totals; vitestReportIssues() reports them.
+ */
+export function summarizeVitestReport(report) {
+  if (report === null || typeof report !== 'object') {
+    throw new Error('Vitest JSON report must be an object')
+  }
+  if (!Array.isArray(report.testResults)) {
+    throw new Error('Vitest JSON report is missing testResults')
+  }
+  for (const field of [
+    'numTotalTests', 'numPassedTests', 'numFailedTests', 'numPendingTests', 'numTodoTests',
+  ]) {
+    if (typeof report[field] !== 'number') {
+      throw new Error('Vitest JSON report is missing numeric ' + field)
+    }
+  }
+  return {
+    fileCount: report.testResults.length,
+    testCount: report.numTotalTests,
+    passedCount: report.numPassedTests,
+    failedCount: report.numFailedTests,
+    skippedCount: report.numPendingTests,
+    todoCount: report.numTodoTests,
+  }
+}
+
+/** Report skipped, todo, or failed tests that would make a passing count misleading. */
+export function vitestReportIssues(summary) {
+  const issues = []
+  if (summary.failedCount > 0) {
+    issues.push('Vitest report: ' + summary.failedCount + ' failed tests')
+  }
+  if (summary.skippedCount > 0) {
+    issues.push(
+      'Vitest report: ' + summary.skippedCount +
+      ' skipped tests; all unit tests must run for documented counts',
+    )
+  }
+  if (summary.todoCount > 0) {
+    issues.push(
+      'Vitest report: ' + summary.todoCount +
+      ' todo tests; all unit tests must run for documented counts',
+    )
+  }
+  return issues
+}
+
+function main() {
+  const reportDir = mkdtempSync(join(tmpdir(), 'nextup-test-counts-'))
+  const reportPath = join(reportDir, 'vitest-report.json')
+  let exitCode = 0
+
   try {
     const run = spawnSync(process.execPath, [
       vitestBin,
@@ -69,47 +169,45 @@ if (!existsSync(vitestBin)) {
     if (run.status !== 0) {
       console.error('verify-test-counts: unit suite failed; documentation counts not checked')
       exitCode = run.status ?? 1
-    } else {
-      if (!existsSync(reportPath)) throw new Error('vitest did not write ' + reportPath)
-      const report = JSON.parse(readFileSync(reportPath, 'utf8'))
-      if (!Array.isArray(report.testResults) || typeof report.numTotalTests !== 'number') {
-        throw new Error('vitest JSON report is missing testResults/numTotalTests')
-      }
-      fileCount = report.testResults.length
-      testCount = report.numTotalTests
-
-      const agents = readFileSync(join(packageRoot, 'AGENTS.md'), 'utf8')
-      checkDocumentedCounts('AGENTS.md', agents, { requireMentions: true, lineOffset: 0 })
-
-      const changelog = readFileSync(join(packageRoot, 'CHANGELOG.md'), 'utf8')
-      const heading = /^##\s+[^\n]*\n/m.exec(changelog)
-      if (heading === null) {
-        failures.push('CHANGELOG.md: no release entry found')
-      } else {
-        const next = changelog.indexOf('\n## ', heading.index + 1)
-        const section = changelog.slice(heading.index, next === -1 ? changelog.length : next)
-        checkDocumentedCounts('CHANGELOG.md (latest entry)', section, {
-          requireMentions: true,
-          lineOffset: lineOf(changelog, heading.index) - 1,
-        })
-      }
-
-      if (failures.length > 0) {
-        for (const failure of failures) console.error('  - ' + failure)
-        console.error('verify-test-counts: documented test counts do not match the actual suite')
-        exitCode = 1
-      } else {
-        console.log(
-          'verify-test-counts: docs match ' + fileCount + ' test files / ' + testCount + ' tests',
-        )
-      }
+      return
     }
+    if (!existsSync(reportPath)) throw new Error('vitest did not write ' + reportPath)
+
+    const summary = summarizeVitestReport(JSON.parse(readFileSync(reportPath, 'utf8')))
+    const reportIssues = vitestReportIssues(summary)
+    if (reportIssues.length > 0) {
+      for (const issue of reportIssues) console.error('  - ' + issue)
+      console.error('verify-test-counts: unit suite reported skipped/todo/failed tests')
+      exitCode = 1
+      return
+    }
+
+    const failures = verifyDocumentedCounts({
+      agents: readFileSync(join(packageRoot, 'AGENTS.md'), 'utf8'),
+      changelog: readFileSync(join(packageRoot, 'CHANGELOG.md'), 'utf8'),
+      fileCount: summary.fileCount,
+      testCount: summary.testCount,
+    })
+    if (failures.length > 0) {
+      for (const failure of failures) console.error('  - ' + failure)
+      console.error('verify-test-counts: documented test counts do not match the actual suite')
+      exitCode = 1
+      return
+    }
+    console.log(
+      'verify-test-counts: docs match ' + summary.fileCount + ' test files / ' +
+      summary.testCount + ' tests',
+    )
   } catch (error) {
     console.error('verify-test-counts: ' + (error instanceof Error ? error.message : String(error)))
     exitCode = 1
   } finally {
     rmSync(reportDir, { recursive: true, force: true })
   }
+
+  process.exitCode = exitCode
 }
 
-process.exitCode = exitCode
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main()
+}
