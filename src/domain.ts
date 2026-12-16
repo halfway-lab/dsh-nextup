@@ -51,6 +51,32 @@ export interface NextUpFeedbackRecord {
   readonly createdAt: number
 }
 
+/**
+ * One generated candidate exposed to the user. The exposure table is the
+ * denominator for calibration: every candidate in a generated suggestion is
+ * written once per display rank, not only candidates that got feedback.
+ * `candidateIndex` is the same 0-based displayed index used by feedback
+ * payloads (fallback notes are logged with selectable=false and must not be
+ * counted in the denominator).
+ */
+export interface NextUpExposureRecord {
+  readonly version: 1
+  readonly sessionId: string
+  readonly turn: number
+  readonly baseSeq: number
+  /** 0-based displayed rank (rankCandidates order). */
+  readonly rank: number
+  /** Alias of rank for joining with NextUpFeedbackRecord.candidateIndex. */
+  readonly candidateIndex: number
+  readonly candidateText: string
+  readonly kind: 'followup' | 'proactive'
+  readonly category: NextUpCandidate['category'] | null
+  readonly leverage: number | null
+  /** False for the unscored no-high-value fallback note (not a feedback target). */
+  readonly selectable: boolean
+  readonly createdAt: number
+}
+
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
     /**

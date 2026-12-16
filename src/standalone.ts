@@ -9,7 +9,7 @@
  */
 
 import { summarizeNextUpFeedback, type NextUpFeedbackSummary } from './feedback.ts'
-import type { NextUpFeedbackRecord } from './domain.ts'
+import type { NextUpExposureRecord, NextUpFeedbackRecord } from './domain.ts'
 import { finalCandidates, frameTranscript, suggestionLanguage, systemPrompt, type TranscriptPair } from './prompt.ts'
 import { rankCandidates } from './browser/candidate-ranking.ts'
 import type { NextUpCandidate } from './types.ts'
@@ -43,6 +43,8 @@ export interface NextUpStandaloneSnapshot {
   readonly taskContext?: unknown
   /** Real-user feedback rows; summarized into a descriptive calibration block. */
   readonly feedback?: readonly NextUpFeedbackRecord[]
+  /** Per-candidate exposure rows (rank/category/leverage) used as the denominator. */
+  readonly exposure?: readonly NextUpExposureRecord[]
   /** Optional durable board-progress ledger (host progress table record). */
   readonly progressLedger?: unknown
   /** Defaults to mixed. */
@@ -120,15 +122,16 @@ function validateMode(value: unknown): NextUpMode {
 }
 
 /**
- * Turn feedback rows into a bounded descriptive calibration block. Rows carry
- * no exposure denominator, so rates are shown only when an explicit numerator
- * and denominator exist and are explicitly labelled descriptive.
+ * Turn feedback and exposure rows into a bounded descriptive calibration
+ * block. accepted/exposed uses the logged candidate denominator; explicit
+ * worth_it is self-selected and still has no exposure denominator. Neither is
+ * causal evidence.
  */
 export function frameFeedbackCalibration(summary: NextUpFeedbackSummary): string | undefined {
-  if (summary.rows === 0) return undefined
+  if (summary.rows === 0 && summary.exposure.exposed === 0) return undefined
   const lines = [
     '[Feedback Calibration]',
-    'Descriptive aggregate of past user feedback. These groups have no exposure denominator and are not a causal conclusion — use them only as a weak prior; never override the current Goal or Task Context.',
+    'Descriptive aggregate of past user feedback. accepted/exposed uses logged candidate exposure rows; explicit worth_it is self-selected and has no exposure denominator. Neither is a causal conclusion — use them only as a weak prior; never override the current Goal or Task Context.',
     `rows: ${summary.rows}; suggestion groups: ${summary.suggestionGroups}`,
     `signals: accepted=${summary.bySignal.accepted}, dismissed=${summary.bySignal.dismissed}, worth_it=${summary.bySignal.worth_it}, not_worth_it=${summary.bySignal.not_worth_it}`,
     `explicit worth_it: ${summary.explicitWorthIt.worthIt}/${summary.explicitWorthIt.worthIt + summary.explicitWorthIt.notWorthIt}` + (summary.explicitWorthIt.rate === null ? '' : ` (${(summary.explicitWorthIt.rate * 100).toFixed(0)}%)`),
@@ -144,6 +147,19 @@ export function frameFeedbackCalibration(summary: NextUpFeedbackSummary): string
   }
   const acceptedRanks = Object.entries(summary.acceptedCandidateIndexes).filter(([, count]) => count > 0)
   if (acceptedRanks.length > 0) lines.push('accepted displayed candidate ranks (0=top): ' + acceptedRanks.map(([rank, count]) => rank + ': ' + count).join(', '))
+  if (summary.exposure.exposed > 0) {
+    const exposurePct = summary.exposure.acceptedRate === null ? '' : ' (' + (summary.exposure.acceptedRate * 100).toFixed(0) + '%)'
+    lines.push('accepted/exposed: ' + summary.exposure.accepted + '/' + summary.exposure.exposed + exposurePct)
+    const exposureBuckets = Object.entries(summary.exposure.byLeverageBucket)
+      .filter(([, value]) => value.exposed > 0)
+      .map(([bucket, value]) => bucket + ': ' + value.accepted + '/' + value.exposed)
+    if (exposureBuckets.length > 0) lines.push('accepted/exposed by leverage bucket: ' + exposureBuckets.join(', '))
+    const exposureCategories = Object.entries(summary.exposure.byCategory)
+      .map(([category, value]) => category + ': ' + value.accepted + '/' + value.exposed)
+    if (exposureCategories.length > 0) lines.push('accepted/exposed by category: ' + exposureCategories.join(', '))
+  } else if (summary.rows > 0) {
+    lines.push('accepted/exposed: unavailable (no exposure rows logged)')
+  }
   return lines.join('\n')
 }
 
@@ -160,7 +176,9 @@ export function buildStandalonePrompt(snapshot: NextUpStandaloneSnapshot): NextU
   const maxCandidates = validateMaxCandidates(snapshot.maxCandidates)
   const maxSuggestionChars = validateMaxChars(snapshot.maxSuggestionChars)
   const taskContext = normalizeNextUpTaskContext(snapshot.taskContext)
-  const feedbackSummary = snapshot.feedback === undefined ? undefined : summarizeNextUpFeedback(snapshot.feedback)
+  const feedbackSummary = snapshot.feedback === undefined && snapshot.exposure === undefined
+    ? undefined
+    : summarizeNextUpFeedback(snapshot.feedback ?? [], snapshot.exposure ?? [])
   const progressLedger = validateProgressLedger(snapshot.progressLedger)
   const framed = frameTranscript(
     transcript,

@@ -8,7 +8,7 @@
  */
 
 import type { NextUpCandidate } from './types.ts'
-import type { NextUpFeedbackRecord } from './domain.ts'
+import type { NextUpExposureRecord, NextUpFeedbackRecord } from './domain.ts'
 import {
   NEXTUP_FEEDBACK_SIGNALS,
   type NextUpFeedbackPayload,
@@ -111,6 +111,20 @@ export function buildNextUpFeedbackRecord(
 /** Coarse leverage buckets used for feedback roll-ups. */
 export type NextUpFeedbackLeverageBucket = 'unscored' | '0-39' | '40-69' | '70-89' | '90-100'
 
+/** Accepted/exposed counts and their rate over a set of generated candidate exposures. */
+export interface NextUpExposureRateSummary {
+  readonly exposed: number
+  readonly accepted: number
+  readonly acceptedRate: number | null
+}
+
+/** Exposure-denominator view: accepted feedback matched to every generated candidate. */
+export interface NextUpFeedbackExposureSummary extends NextUpExposureRateSummary {
+  readonly exposedSuggestionGroups: number
+  readonly byLeverageBucket: Record<NextUpFeedbackLeverageBucket, NextUpExposureRateSummary>
+  readonly byCategory: Record<string, NextUpExposureRateSummary>
+}
+
 /** Aggregate counters over feedback rows; rates are null when their denominator is zero. */
 export interface NextUpFeedbackSummary {
   readonly rows: number
@@ -125,6 +139,8 @@ export interface NextUpFeedbackSummary {
     readonly notWorthIt: number
     readonly rate: number | null
   }>
+  /** Acceptance rate over the exposure denominator, not just feedback rows. */
+  readonly exposure: NextUpFeedbackExposureSummary
 }
 
 function leverageBucket(leverage: number | null): NextUpFeedbackLeverageBucket {
@@ -137,14 +153,22 @@ function leverageBucket(leverage: number | null): NextUpFeedbackLeverageBucket {
 
 const FEEDBACK_BUCKETS: NextUpFeedbackLeverageBucket[] = ['unscored', '0-39', '40-69', '70-89', '90-100']
 
+function exposureJoinKey(sessionId: string, turn: number, baseSeq: number, rank: number): string {
+  return JSON.stringify([sessionId, turn, baseSeq, rank])
+}
+
 /**
- * Roll up feedback rows without inventing exposure data. This answers: how
- * many signals exist, how dominant are explicit worth-it votes, which
- * displayed candidate indexes get accepted and how they split across leverage.
+ * Roll up feedback rows and exposure rows. Without exposure rows the
+ * accepted/exposed view has a zero denominator and a null rate: accepted
+ * feedback counts are never turned into a rate without logged candidates.
  * @param records - durable feedback rows, in any order.
+ * @param exposureRecords - per-candidate exposure rows written by the prompt path.
  * @returns deterministic summary ready for a CLI/JSON report.
  */
-export function summarizeNextUpFeedback(records: readonly NextUpFeedbackRecord[]): NextUpFeedbackSummary {
+export function summarizeNextUpFeedback(
+  records: readonly NextUpFeedbackRecord[],
+  exposureRecords: readonly NextUpExposureRecord[] = [],
+): NextUpFeedbackSummary {
   const bySignal: Record<NextUpFeedbackSignal, number> = { accepted: 0, dismissed: 0, worth_it: 0, not_worth_it: 0 }
   const groups = new Set<string>()
   const dismissedGroups = new Set<string>()
@@ -174,6 +198,53 @@ export function summarizeNextUpFeedback(records: readonly NextUpFeedbackRecord[]
     const entry = explicitWorthByLeverageBucket[bucket] as { worthIt: number; notWorthIt: number; rate: number | null }
     entry.rate = rateOf(entry.worthIt, entry.notWorthIt)
   }
+  const acceptedExposureKeys = new Set<string>()
+  for (const record of records) {
+    if (record.signal === 'accepted' && record.candidateIndex !== null) {
+      acceptedExposureKeys.add(exposureJoinKey(record.sessionId, record.turn, record.baseSeq, record.candidateIndex))
+    }
+  }
+  const exposureByLeverage = Object.fromEntries(FEEDBACK_BUCKETS.map(bucket => [bucket, {
+    exposed: 0, accepted: 0, acceptedRate: null as number | null,
+  }])) as unknown as Record<NextUpFeedbackLeverageBucket, { exposed: number; accepted: number; acceptedRate: number | null }>
+  const exposureByCategory: Record<string, { exposed: number; accepted: number; acceptedRate: number | null }> = {}
+  const seenExposures = new Set<string>()
+  const exposedGroups = new Set<string>()
+  let exposed = 0
+  let acceptedExposures = 0
+  for (const exposure of exposureRecords) {
+    if (!exposure.selectable) continue
+    const key = exposureJoinKey(exposure.sessionId, exposure.turn, exposure.baseSeq, exposure.candidateIndex)
+    if (seenExposures.has(key)) continue
+    seenExposures.add(key)
+    exposed += 1
+    exposedGroups.add(exposure.sessionId + '\u0000' + String(exposure.turn) + '\u0000' + String(exposure.baseSeq))
+    const matched = acceptedExposureKeys.has(key)
+    if (matched) acceptedExposures += 1
+    const bucket = leverageBucket(exposure.leverage)
+    const bucketEntry = exposureByLeverage[bucket]
+    bucketEntry.exposed += 1
+    if (matched) bucketEntry.accepted += 1
+    const category = exposure.category ?? 'followup'
+    exposureByCategory[category] ??= { exposed: 0, accepted: 0, acceptedRate: null }
+    exposureByCategory[category].exposed += 1
+    if (matched) exposureByCategory[category].accepted += 1
+  }
+  for (const bucket of FEEDBACK_BUCKETS) {
+    const entry = exposureByLeverage[bucket]
+    entry.acceptedRate = entry.exposed > 0 ? entry.accepted / entry.exposed : null
+  }
+  for (const entry of Object.values(exposureByCategory)) {
+    entry.acceptedRate = entry.exposed > 0 ? entry.accepted / entry.exposed : null
+  }
+  const exposure: NextUpFeedbackExposureSummary = {
+    exposed,
+    accepted: acceptedExposures,
+    acceptedRate: exposed > 0 ? acceptedExposures / exposed : null,
+    exposedSuggestionGroups: exposedGroups.size,
+    byLeverageBucket: exposureByLeverage,
+    byCategory: Object.fromEntries(Object.entries(exposureByCategory).sort(([left], [right]) => left.localeCompare(right))),
+  }
   return {
     rows: records.length,
     suggestionGroups: groups.size,
@@ -183,5 +254,6 @@ export function summarizeNextUpFeedback(records: readonly NextUpFeedbackRecord[]
     acceptedCandidateIndexes,
     acceptedByLeverageBucket,
     explicitWorthByLeverageBucket,
+    exposure,
   }
 }

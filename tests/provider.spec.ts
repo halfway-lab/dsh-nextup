@@ -27,6 +27,7 @@ import {
   systemPrompt,
 } from '../src/generate.ts'
 import { NEXTUP_DOMAIN_NAME } from '../src/records.ts'
+import { summarizeNextUpFeedback } from '../src/feedback.ts'
 import {
   NEXTUP_FEEDBACK_ROUTE_PATH,
   NEXTUP_GENERATE_ROUTE_PATH,
@@ -2002,7 +2003,7 @@ describe('NextUp board progress ledger', () => {
   }
 
   it('persists changed Task Context snapshots and feeds the Board Progress delta into mixed generation', async () => {
-    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2, maxInputBytes: 5000 })
     const adapter = new ImmediateAdapter('A[correctness][L90]: Continue the current milestone; Done when: replay passes.')
     ctx.llm.registerAdapter(['main'], adapter)
     const session = await createBenchSession(ctx, SessionId('progress-ledger-host'))
@@ -2052,6 +2053,84 @@ describe('NextUp board progress ledger', () => {
     expect(domain.progressRecords.size).toBe(1)
     expect(adapter.requests).toHaveLength(1)
     expect(requestText(adapter.requests[0])).not.toContain('[Board Progress]')
+  })
+})
+
+describe('NextUp exposure denominator', () => {
+  const RAW = 'A[correctness][L90]: Fix the blocking path; Done when: replay passes.\nA[tests][L20]: Add a regression test for the replay path; Done when: it fails before the fix.\nF: continue'
+  function requestText(request: GenerateOptions | undefined): string {
+    return request?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ') ?? ''
+  }
+
+  it('writes every generated candidate as an exposure row with rank/category/leverage', async () => {
+    const { ctx, domain } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 3, maxSuggestionChars: 360 })
+    const adapter = new ImmediateAdapter(RAW)
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('exposure-auto'))
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+
+    expect(adapter.requests).toHaveLength(1)
+    const stored = storedRecord(domain, session.id)!
+    const rows = [...domain.exposureRecords.values()].sort((a, b) => a.rank - b.rank)
+    expect(rows).toHaveLength(stored.suggestions.length)
+    expect(rows).toHaveLength(3)
+    expect(rows.map(row => [row.rank, row.candidateIndex, row.category, row.leverage, row.selectable])).toEqual([
+      [0, 0, 'correctness', 90, true],
+      [1, 1, 'tests', 20, true],
+      [2, 2, null, null, true],
+    ])
+    expect(rows.map(row => row.candidateText)).toEqual(['Fix the blocking path; Done when: replay passes.',
+      'Add a regression test for the replay path; Done when: it fails before the fix.', 'continue'])
+    expect(rows.every(row => row.turn === stored.turn && row.baseSeq === stored.baseSeq && row.sessionId === session.id)).toBe(true)
+    expect(domain.exposurePuts).toBe(3)
+    expect(summarizeNextUpFeedback([], rows).exposure).toMatchObject({ exposed: 3, accepted: 0, acceptedRate: 0 })
+  })
+
+  it('reports accepted/exposed rate in the next prompt after the top candidate is accepted', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 3 })
+    const adapter = new ImmediateAdapter(RAW)
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('exposure-accepted'))
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    const stored = storedRecord(domain, session.id)!
+    const response = await nextUpFeedback(routes, {
+      sessionId: session.id, turn: stored.turn, baseSeq: stored.baseSeq, candidateIndex: 0, signal: 'accepted',
+    })
+    expect(response.status).toBe(200)
+
+    const summary = summarizeNextUpFeedback([...domain.feedbackRecords.values()], [...domain.exposureRecords.values()])
+    expect(summary.exposure).toMatchObject({ exposed: 3, accepted: 1, acceptedRate: 1 / 3, exposedSuggestionGroups: 1 })
+    expect(summary.exposure.byLeverageBucket['90-100']).toEqual({ exposed: 1, accepted: 1, acceptedRate: 1 })
+    expect(summary.exposure.byLeverageBucket['0-39']).toEqual({ exposed: 1, accepted: 0, acceptedRate: 0 })
+    expect(summary.exposure.byCategory.correctness).toEqual({ exposed: 1, accepted: 1, acceptedRate: 1 })
+
+    const regenerated = await manual(routes, { sessionId: session.id })
+    expect(regenerated.status).toBe(200)
+    expect(adapter.requests).toHaveLength(2)
+    expect(requestText(adapter.requests[1])).toContain('accepted/exposed: 1/3 (33%)')
+    expect(requestText(adapter.requests[1])).toContain('accepted/exposed by leverage bucket: unscored: 0/1, 0-39: 0/1, 90-100: 1/1')
+    expect(requestText(adapter.requests[1])).toContain('accepted/exposed by category: correctness: 1/1, followup: 0/1, tests: 0/1')
+    expect(domain.exposureRecords.size).toBe(3)
+  })
+
+  it('replaces the same group\'s exposure set on manual regeneration instead of stacking duplicates', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 3 })
+    const adapter = new ImmediateAdapter(RAW)
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('exposure-manual'))
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    expect(domain.exposureRecords.size).toBe(3)
+    domain.exposureRecords.clear()
+    const response = await manual(routes, { sessionId: session.id })
+    expect(response.status).toBe(200)
+    expect(domain.exposureRecords.size).toBe(3)
+    expect([...domain.exposureRecords.values()].map(row => row.rank).sort()).toEqual([0, 1, 2])
   })
 })
 

@@ -34,11 +34,13 @@ import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { generateSuggestion, resolveNextUpConfig } from './generate.ts'
 import {
   clearSuggestion,
+  readExposureRecords,
   readFeedback,
   readProgressLedger,
   readSuggestion,
   NEXTUP_DOMAIN_NAME,
   nextUpDomainSpec,
+  writeExposureRecords,
   writeFeedback,
   writeProgressLedger,
   writeSuggestion,
@@ -62,6 +64,7 @@ import {
 } from './feedback.ts'
 import type { NextUpFeedbackSummary } from './feedback.ts'
 import { appendProgressObservation, type NextUpProgressLedger } from './progress-ledger.ts'
+import { buildExposureRecords } from './exposure.ts'
 import type { NextUpMode, NextUpPreview, NextUpSuggestion, NextUpTaskContext, NextUpTranscriptState } from './types.ts'
 
 // The pure payload outlet (./types.ts, ONE home of the `nextUp`
@@ -325,11 +328,23 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
   const feedbackSummaryOf = (opened: NextUpDomain): NextUpFeedbackSummary | undefined => {
     try {
       const rows = readFeedback(opened)
-      return rows.length === 0 ? undefined : summarizeNextUpFeedback(rows)
+      const exposureRows = readExposureRecords(opened)
+      if (rows.length === 0 && exposureRows.length === 0) return undefined
+      return summarizeNextUpFeedback(rows, exposureRows)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       ctx.logger.warn(`nextup: could not read feedback for calibration: ${message}`)
       return undefined
+    }
+  }
+
+  /** Best-effort exposure-denominator write for one generated suggestion group. */
+  const recordExposure = async (opened: NextUpDomain, sessionId: string, record: NextUpStorageRecord): Promise<void> => {
+    try {
+      await writeExposureRecords(opened, buildExposureRecords(sessionId, record))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      ctx.logger.warn(`nextup: could not record exposure rows: ${message}`)
     }
   }
 
@@ -552,6 +567,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
       await mutate(state, async () => {
         if (state.pending?.controller !== controller) return
         await writeSuggestion(opened, session.id, suggested)
+        await recordExposure(opened, session.id, suggested)
         if (state.pending?.controller !== controller) await clearSuggestion(opened, session.id)
       })
       if (state.pending?.controller !== controller) return
@@ -716,6 +732,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
         await mutate(state, async () => {
           if (!ownsFlight()) return
           await writeSuggestion(opened, session.id, result)
+          await recordExposure(opened, session.id, result)
           if (!ownsFlight()) await clearSuggestion(opened, session.id)
         })
         if (!ownsFlight()) return reply('busy', 409)

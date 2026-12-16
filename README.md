@@ -77,7 +77,7 @@ Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-nex
 - Evidence ledger: the full evidence chain, feedback loop status and limits are summarized in [docs/v0.6-evidence-ledger.md](docs/v0.6-evidence-ledger.md).
 - No-Goal/no-Task-Context controls: five short transcripts with no Goal, milestone, acceptance criteria or Task Context assert that the mixed prompt assigns no leverage score and does not pick a nearest-neighbour test patch. The new highest-priority missing-Goal branch returns exactly one unscored A[general] asking for the goal; controls are now 5/5. See [docs/v0.6-no-goal-controls.md](docs/v0.6-no-goal-controls.md).
 - Feedback capture is wired: accepted/dismissed implicit signals and explicit worth-it/not-worth-it buttons on the scored top pick POST to /api/nextup/feedback. The host re-reads the stored suggestion, validates turn/baseSeq/candidate index, and stores canonical feedback rows in an additive plugin-domain table (never the session log). Details: [docs/v0.6-feedback-capture.md](docs/v0.6-feedback-capture.md).
-- Feedback summary CLI: node scripts/summarize-nextup-feedback.mjs reads and validates the feedback rows and prints signal counts, worth-it rate, accepted candidate indexes and leverage buckets without claiming an acceptance rate (no exposure denominator yet).
+- Feedback summary CLI: node scripts/summarize-nextup-feedback.mjs reads and validates feedback plus exposure rows and prints signal counts, worth-it rate, accepted candidate indexes, leverage buckets, and accepted/exposed rates when logged candidate exposures exist.
 
 ### v0.7 standalone core (in progress)
 
@@ -85,6 +85,7 @@ Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-nex
 - Adapters: `scripts/nextup-cli.mjs` (prompt / parse / suggest) and `scripts/nextup-mcp.mjs` (stdio MCP `nextup_prompt` / `nextup_suggest`). A copied-src, zod-only isolation test proves the standalone path has no DSH runtime dependency.
 - Host feedback calibration: both automatic and manual mixed generation now read feedback rows, summarize them, and append a descriptive `[Feedback Calibration]` weak-prior block; no block when rows are empty and no calibration in followup mode. See [docs/v0.7-feedback-calibration.md](docs/v0.7-feedback-calibration.md).
 - Board progress ledger: the host persists normalized Task Context snapshot deltas per session in the nextup storage domain (bounded, deduped) and adds a `[Board Progress]` block to mixed prompts only; clearing Task Context hides the block. See [docs/v0.7-progress-ledger.md](docs/v0.7-progress-ledger.md).
+- Exposure denominator: after every persisted suggestion the host writes one `exposure` row per generated candidate (display rank/category/leverage/selectable), and the feedback summary reports accepted/exposed rates overall/by leverage bucket/by category. See [docs/v0.7-exposure-denominator.md](docs/v0.7-exposure-denominator.md).
 - Overall v0.7 loop evidence and limits: [docs/v0.7-loop-evidence.md](docs/v0.7-loop-evidence.md). Still pending: statistical feedback calibration of ranking.
 
 ### Install
@@ -204,7 +205,7 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 - 证据总账：完整证据链、反馈闭环状态与限制汇总在 [docs/v0.6-evidence-ledger.md](docs/v0.6-evidence-ledger.md)。
 - 无 Goal/无 Task Context 对照组：5 段没有 Goal、milestone、验收标准或 Task Context 的短 transcript，断言 mixed prompt 不会给出杠杆分，也不会把最近邻测试修补当作首选。新增的最高优先级缺目标分支只输出一条不带分的 A[general] 并请用户补充目标；对照现在 5/5 通过。详见 [docs/v0.6-no-goal-controls.md](docs/v0.6-no-goal-controls.md)。
 - 反馈采集已接上：采纳/隐藏的隐式反馈，以及给最高分首选的“值得/不值得”按钮，都 POST 到 /api/nextup/feedback。宿主重新读取已存建议，校验 turn/baseSeq/candidate index，并把规范化的反馈写入插件域的新增表（不写会话日志）。详见 [docs/v0.6-feedback-capture.md](docs/v0.6-feedback-capture.md)。
-- 反馈汇总 CLI：node scripts/summarize-nextup-feedback.mjs 读取并校验反馈行，输出各信号计数、值得投入比例、被采纳候选的索引与杠杆分桶；由于还没有曝光分母，不宣称采纳率。
+- 反馈汇总 CLI：node scripts/summarize-nextup-feedback.mjs 读取并校验反馈行与 exposure 行，输出各信号计数、值得投入比例、被采纳候选索引与杠杆分桶，以及 accepted/exposed 接受率。
 
 ### v0.7 解耦核心（进行中）
 

@@ -19,7 +19,8 @@
 - Standalone snapshot progress parity: `buildStandalonePrompt` accepts and validates `progressLedger`, emits the same `[Board Progress]` block in mixed mode only, and CLI/MCP schemas expose the field.
 - Feedback calibration now includes accepted-signal evidence: the prompt block prints accepted candidate counts by leverage bucket and accepted displayed ranks (0=top), alongside explicit worth-it data. First real feedback row arrived locally: accepted top-ranked candidate (leverage 85, stability); no explicit worth-it votes, n=1.
 - v0.7 loop close-out: consolidated evidence for real Task Context, persisted board-progress deltas, feedback calibration data, and DSH-free library/CLI/MCP. Local data: 2 accepted top-ranked stability candidates (leverage 85 and 80), 0 explicit worth-it votes, 0 persisted progress-ledger rows; no ranking change yet. See `docs/v0.7-loop-evidence.md`.
-- Tests: 21 test files / 370 tests pass (45 added: feedback path, roll-up, prompt-contract, language-context, no-goal-control, standalone-core, host-feedback-calibration, progress-ledger and standalone-progress-parity coverage).
+- Exposure denominator: new additive `exposure` table logs one row per generated candidate (rank/candidateIndex/category/leverage/selectable), written on both automatic and manual persist paths and replaced per suggestion group. `summarizeNextUpFeedback(records, exposures)` now reports accepted/exposed overall, by leverage bucket and by category; the feedback prompt block and CLI include those rates; standalone snapshot accepts exposure rows. n=2 accepted fixture: 2 accepted / 4 exposed = 50%.
+- Tests: 22 test files / 378 tests pass (53 added: feedback path, roll-up, prompt-contract, language-context, no-goal-control, standalone-core, host-feedback-calibration, progress-ledger, standalone-progress-parity and exposure-denominator coverage).
 
 ## v0.5.0 (2026-12-15, highest-leverage next step)
 

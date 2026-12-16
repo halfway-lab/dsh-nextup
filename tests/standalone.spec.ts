@@ -11,6 +11,7 @@ import { buildStandalonePrompt, frameFeedbackCalibration, parseStandaloneCandida
 import { systemPrompt } from '../src/prompt.ts'
 import { summarizeNextUpFeedback } from '../src/feedback.ts'
 import { appendProgressObservation } from '../src/progress-ledger.ts'
+import { buildExposureRecords } from '../src/exposure.ts'
 import type { NextUpFeedbackRecord } from '../src/domain.ts'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
@@ -48,7 +49,11 @@ const feedback: NextUpFeedbackRecord[] = [
 
 describe('DSH-free standalone snapshot prompt', () => {
   it('builds the host system prompt and frames transcript, Goal context, Task Context and calibration', () => {
-    const built = buildStandalonePrompt({ ...snapshot, feedback })
+    const exposure = buildExposureRecords('s', { version: 2, turn: 1, baseSeq: 1, acceptKey: 'Tab', suggestions: [
+      { text: 'x', truncated: false, kind: 'proactive', category: 'correctness', leverage: 95 },
+      { text: 'y', truncated: false, kind: 'proactive', category: 'tests', leverage: 60 },
+    ] }, 4)
+    const built = buildStandalonePrompt({ ...snapshot, feedback, exposure })
     expect(built.language).toBe('简体中文')
     expect(built.mode).toBe('mixed')
     expect(built.system).toBe(systemPrompt(360, '简体中文', 3, 'mixed'))
@@ -65,6 +70,10 @@ describe('DSH-free standalone snapshot prompt', () => {
     expect(built.user).toContain('accepted candidate signals by leverage bucket: 90-100: 1')
     expect(built.user).toContain('accepted displayed candidate ranks (0=top): 0: 1')
     expect(built.feedbackSummary?.bySignal.accepted).toBe(1)
+    expect(built.feedbackSummary?.exposure).toMatchObject({ accepted: 1, exposed: 2, acceptedRate: 0.5 })
+    expect(built.user).toContain('accepted/exposed: 1/2 (50%)')
+    expect(built.user).toContain('accepted/exposed by leverage bucket: 40-69: 0/1, 90-100: 1/1')
+    expect(built.user).toContain('accepted/exposed by category: correctness: 1/1, tests: 0/1')
   })
 
   it('allows an explicit language override and keeps zero feedback out of the prompt', () => {

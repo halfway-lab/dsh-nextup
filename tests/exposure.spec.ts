@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { NextUpCandidate } from '../src/types.ts'
+import type { NextUpExposureRecord, NextUpFeedbackRecord, NextUpStorageRecord } from '../src/domain.ts'
+import { buildExposureRecords, exposureStorageKey } from '../src/exposure.ts'
+import { summarizeNextUpFeedback } from '../src/feedback.ts'
+import { nextUpDomainSpec, readExposureRecords, writeExposureRecords } from '../src/records.ts'
+import { createFakeDomain } from './storage.ts'
+import { loadExposureDirectory } from '../scripts/summarize-nextup-feedback.mjs'
+
+const CANDIDATES: NextUpCandidate[] = [
+  { text: '低杠杆候选', truncated: false, kind: 'proactive', category: 'tests', leverage: 10 },
+  { text: '最高杠杆候选', truncated: false, kind: 'proactive', category: 'correctness', leverage: 90 },
+  { text: '目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。', truncated: false, kind: 'proactive', category: 'general' },
+  { text: '下一句预测', truncated: false, kind: 'followup' },
+]
+const RECORD: NextUpStorageRecord = { version: 2, turn: 4, baseSeq: 20, acceptKey: 'Tab', suggestions: CANDIDATES }
+
+function accepted(turn: number, baseSeq: number, leverage: number): NextUpFeedbackRecord {
+  return {
+    version: 1, sessionId: 's-feedback', turn, baseSeq, signal: 'accepted', candidateIndex: 0,
+    candidateText: 'stability candidate', kind: 'proactive', category: 'stability', leverage, createdAt: turn,
+  }
+}
+
+describe('exposure denominator', () => {
+  it('logs every generated candidate with display rank, category, leverage and selectable flag', () => {
+    const rows = buildExposureRecords('s-feedback', RECORD, 1700000000000)
+    expect(rows.map(row => ({
+      rank: row.rank, candidateIndex: row.candidateIndex, text: row.candidateText,
+      kind: row.kind, category: row.category, leverage: row.leverage, selectable: row.selectable,
+    }))).toEqual([
+      { rank: 0, candidateIndex: 0, text: '最高杠杆候选', kind: 'proactive', category: 'correctness', leverage: 90, selectable: true },
+      { rank: 1, candidateIndex: 1, text: '低杠杆候选', kind: 'proactive', category: 'tests', leverage: 10, selectable: true },
+      { rank: 2, candidateIndex: 2, text: '下一句预测', kind: 'followup', category: null, leverage: null, selectable: true },
+      { rank: 3, candidateIndex: 3, text: '目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。', kind: 'proactive', category: 'general', leverage: null, selectable: false },
+    ])
+    expect(rows.every(row => row.version === 1 && row.sessionId === 's-feedback' && row.turn === 4
+      && row.baseSeq === 20 && row.createdAt === 1700000000000)).toBe(true)
+    expect(exposureStorageKey(rows[0]!)).toMatch(/^ex-[0-9a-f]{32}$/)
+    expect(exposureStorageKey(rows[0]!)).toBe(exposureStorageKey(rows[0]!))
+    expect(exposureStorageKey(rows[0]!)).not.toBe(exposureStorageKey(rows[1]!))
+    expect(nextUpDomainSpec.tables.exposure.valueSchema.safeParse(rows[0]).success).toBe(true)
+    expect(nextUpDomainSpec.tables.exposure.valueSchema.safeParse({ ...rows[0], leverage: 101 }).success).toBe(false)
+  })
+
+  it('round-trips exposure rows and replaces a shorter re-generated group without stale slots', async () => {
+    const domain = createFakeDomain()
+    const rows = buildExposureRecords('s-feedback', RECORD, 1700000000000)
+    await writeExposureRecords(domain as never, rows)
+    expect(domain.exposurePuts).toBe(4)
+    expect(readExposureRecords(domain as never)).toHaveLength(4)
+
+    const shorter = buildExposureRecords('s-feedback', { ...RECORD, suggestions: [CANDIDATES[0]!, CANDIDATES[1]!] }, 1700000001000)
+    await writeExposureRecords(domain as never, shorter)
+    const after = readExposureRecords(domain as never).sort((a, b) => a.rank - b.rank)
+    expect(after).toHaveLength(2)
+    expect(after.map(row => row.rank)).toEqual([0, 1])
+    expect(after.map(row => row.leverage)).toEqual([90, 10])
+    expect(domain.exposureRecords.size).toBe(2)
+  })
+
+  it('reports accepted/exposed for the n=2 accepted feedback case instead of using only accepted rows', () => {
+    const records: NextUpStorageRecord[] = [
+      { version: 2, turn: 7, baseSeq: 2867, acceptKey: 'Tab', suggestions: [
+        { text: 'stability candidate', truncated: false, kind: 'proactive', category: 'stability', leverage: 85 },
+        { text: 'tests candidate', truncated: false, kind: 'proactive', category: 'tests', leverage: 50 },
+      ] },
+      { version: 2, turn: 8, baseSeq: 3296, acceptKey: 'Tab', suggestions: [
+        { text: 'stability candidate', truncated: false, kind: 'proactive', category: 'stability', leverage: 80 },
+        { text: 'correctness candidate', truncated: false, kind: 'proactive', category: 'correctness', leverage: 60 },
+      ] },
+    ]
+    const rows = records.flatMap(record => buildExposureRecords('s-feedback', record, 1000))
+    const feedback = [accepted(7, 2867, 85), accepted(8, 3296, 80)]
+    const summary = summarizeNextUpFeedback(feedback, rows)
+    expect(summary.rows).toBe(2)
+    expect(summary.exposure).toMatchObject({ exposed: 4, accepted: 2, acceptedRate: 0.5, exposedSuggestionGroups: 2 })
+    expect(summary.exposure.byLeverageBucket['70-89']).toEqual({ exposed: 2, accepted: 2, acceptedRate: 1 })
+    expect(summary.exposure.byLeverageBucket['40-69']).toEqual({ exposed: 2, accepted: 0, acceptedRate: 0 })
+    expect(summary.exposure.byCategory.stability).toEqual({ exposed: 2, accepted: 2, acceptedRate: 1 })
+    expect(summary.exposure.byCategory.tests).toEqual({ exposed: 1, accepted: 0, acceptedRate: 0 })
+    expect(summary.exposure.byCategory.correctness).toEqual({ exposed: 1, accepted: 0, acceptedRate: 0 })
+  })
+
+  it('loads exposure directories with the same validation and reports their accepted/exposed rate', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'nextup-exposure-'))
+    try {
+      const record: NextUpStorageRecord = { version: 2, turn: 7, baseSeq: 2867, acceptKey: 'Tab', suggestions: [
+        { text: 'stability candidate', truncated: false, kind: 'proactive', category: 'stability', leverage: 85 },
+        { text: 'tests candidate', truncated: false, kind: 'proactive', category: 'tests', leverage: 20 },
+      ] }
+      const exposure = buildExposureRecords('s-feedback', record, 5)
+      await writeFile(join(dir, 'first.json'), JSON.stringify({ version: 1, record: exposure[0] }))
+      await writeFile(join(dir, 'second.json'), JSON.stringify(exposure[1]))
+      const loaded = await loadExposureDirectory(dir)
+      expect(loaded.filesRead).toBe(2)
+      expect(loaded.records).toHaveLength(2)
+      expect(loaded.invalid).toEqual([])
+      const summary = summarizeNextUpFeedback([accepted(7, 2867, 85)], loaded.records)
+      expect(summary.exposure).toMatchObject({ accepted: 1, exposed: 2, acceptedRate: 0.5 })
+    } finally { await rm(dir, { recursive: true, force: true }) }
+  })
+
+  it('reports a null accepted/exposed rate and zero accepted when no exposure rows exist', () => {
+    const summary = summarizeNextUpFeedback([accepted(7, 2867, 85), accepted(8, 3296, 80)])
+    expect(summary.bySignal.accepted).toBe(2)
+    expect(summary.exposure).toMatchObject({ exposed: 0, accepted: 0, acceptedRate: null, exposedSuggestionGroups: 0 })
+  })
+})
