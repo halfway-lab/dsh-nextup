@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — v0.6 evaluation pilot
+
+- Added `scripts/eval-highest-leverage.mjs`: six fixed project-realistic scenarios; treatment is the v0.5 mixed highest-leverage prompt plus task context (top proactive candidate by `rankCandidates`), baseline is the v0.1 follow-up prompt without goal context; a blind local Ollama judge scores both in reversed order.
+- First pilot (6 valid): NextUp 6 wins / 0 losses / 0 ties; mean judging score 8.58 vs 3.75; mean 2.08 s vs 0.40 s latency; mean prompt tokens 1,179.5 vs 472.2; mean top-candidate length 171.7 vs 17.7 chars. Explicit caveats: n=6 scenarios constructed by us, same model as judge, unequal detail/length, one weak baseline, judge proxy not real feedback. See `docs/v0.6-evaluation-pilot.md` and `docs/evals/highest-leverage-pilot.json`.
+- Next step: real feedback capture (accept/dismiss/worth-it, keyed to session/turn/baseSeq/candidate/leverage) then an independent judge, length-controlled baseline and ~30 scenarios.
+- Tests: 18 test files / 325 tests pass (unchanged; eval scripts and docs only).
+
 ## v0.5.0 (2026-12-15, highest-leverage next step)
 
 - Mixed mode is now an investment-ranking task instead of a coverage review: the model must silently compare at least three candidate actions, rank by expected value (goal/milestone progress, unblocking, risk/rework, user outcome, effort), and output only the highest-leverage tier. The "must include at least one A line" quota is gone; if no high-leverage next step exists, the advisor returns the unscored no-high-value-direction note (or another scored high-value direction).

@@ -66,6 +66,11 @@ Design notes: [docs/v0.4-advisor-context.md](docs/v0.4-advisor-context.md).
 
 Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-next-step.md).
 
+### v0.6 evaluation pilot (in progress)
+
+- Added a reproducible blind comparison runner (scripts/eval-highest-leverage.mjs) with six fixed scenarios, a v0.5 highest-leverage treatment (task context + top pick by leverage) and a v0.1 follow-up baseline, judged twice with reversed order.
+- First local Ollama pilot: 6/6 valid, 6 wins, 0 losses, 0 ties; mean judge worth-it score 8.58 vs 3.75, with 2.08 s vs 0.40 s latency and 1,179.5 vs 472.2 mean prompt tokens. This is a small same-model-judge pilot, not proof: it needs an independent judge, length-controlled baseline and real feedback data. Details: [docs/v0.6-evaluation-pilot.md](docs/v0.6-evaluation-pilot.md).
+
 ### Install
 
 Local checkout (linked bundle; verified in the Desktop profile through the DSH plugin manager):
@@ -171,6 +176,11 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 - **默认选中使用同一排序**：ghost、工具栏和 advisor 条共用同一排名，默认 index 0 是最高杠杆候选。全无分时保留原数组顺序作为默认（无徽标）。方向 fallback 说明不属于可选中候选列表：advisor 条用非按钮 note 展示，ghost/工具栏会忽略它；只有 fallback 时没有 ghost，工具栏显示“生成建议”而不是“采纳”。
 
 设计说明：[docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-next-step.md)。
+
+### v0.6 评测 pilot（进行中）
+
+- 新增可复现盲评比对 runner（scripts/eval-highest-leverage.mjs）：6 个固定场景，v0.5 最高杠杆处理组（任务上下文 + 按杠杆分取首选）对比 v0.1 follow-up 基线，并交换展示顺序盲评两次。
+- 本地 Ollama 首次 pilot：6/6 有效，6 胜 0 负 0 平；平均“值得投入”评分 8.58 对 3.75，平均延迟 2.08 秒 对 0.40 秒，prompt token 1179.5 对 472.2。但这是小样本、同模型裁判的 pilot，不能算证明：还需独立裁判、等详细度基线和真实反馈数据。详见 [docs/v0.6-evaluation-pilot.md](docs/v0.6-evaluation-pilot.md)。
 
 ### 安装
 

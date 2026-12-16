@@ -1,0 +1,104 @@
+[
+  {
+    "id": "evaluation-gap",
+    "title": "NextUp 最高杠杆建议",
+    "goal": "证明 NextUp 的最高杠杆首推真的比普通下一步建议更有价值，并用反馈持续改进",
+    "milestone": "先建立可复现的盲评基线和第一轮结果",
+    "acceptanceCriteria": "至少 6 个真实场景完成盲评，记录 top-1 胜率、评分和失败案例；能据此列出一项 prompt 改进",
+    "openSubtasks": [
+      "定义评测场景与盲评 rubric",
+      "实现评测 runner 并对基线跑盲评",
+      "根据结果调整最高杠杆 prompt"
+    ],
+    "todoDone": 1,
+    "todoTotal": 3,
+    "progress": 33,
+    "lastUser": "现在该做什么？",
+    "lastAssistant": "v0.5 的规则、杠杆分和 325 个测试都通过了，但还没有任何真实盲评或对外证据证明它比普通 next prompt 更有价值。"
+  },
+  {
+    "id": "npm-publish",
+    "title": "NextUp 发布",
+    "goal": "让 DSH 用户能一键安装 NextUp 并快速看到下一步建议",
+    "milestone": "发布 0.5.0 npm 包并在干净 profile 安装验证",
+    "acceptanceCriteria": "干净 DSH profile 中能安装 0.5.0；一轮对话后出现建议；README 或发布说明能指导安装",
+    "openSubtasks": [
+      "补齐发布元数据",
+      "npm publish",
+      "干净 profile 安装与实机验证"
+    ],
+    "todoDone": 1,
+    "todoTotal": 3,
+    "progress": 33,
+    "lastUser": "现在可以安装了吗？",
+    "lastAssistant": "核心功能和 325 个测试都完成了。但 dsh-nextup 还没有发布到 npm，当前只能从本地目录链接安装。"
+  },
+  {
+    "id": "bridge-ci",
+    "title": "下一步看板凭据门禁",
+    "goal": "任何提交里的密钥都不能逃过仓库扫描",
+    "milestone": "dsh-nextup-kanban-bridge 也拥有独立凭据门禁",
+    "acceptanceCriteria": "bridge 有自己的 git repo/remote，CI 的 credentials job 能跑 verify:secrets，并用假 token 验证失败",
+    "openSubtasks": [
+      "把 bridge 初始化为 git 仓库并配置远程",
+      "启用独立 credentials CI job",
+      "用放置假 token 的提交验证门禁"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步呢？",
+    "lastAssistant": "扫描器已经支持 --root，并能在工作区同时扫 dsh-nextup 和 bridge。bridge 里也放了 verify:secrets 脚本和 .github workflow，但该目录还不是 git 仓库，也没有远端，所以独立 CI 门禁还没运行过。"
+  },
+  {
+    "id": "latency-budget",
+    "title": "NextUp 延迟与成本",
+    "goal": "把 NextUp 的单次建议延迟压到 2 秒内并控制成本",
+    "milestone": "先拿到真实延迟和成本基线",
+    "acceptanceCriteria": "20 次真实对话里记录 p50/p95 延迟和 token 成本，并确认最大瓶颈",
+    "openSubtasks": [
+      "记录辅助调用耗时和 token",
+      "跑 20 轮真实基线",
+      "按瓶颈优化"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "现在够快吗？",
+    "lastAssistant": "目前只有单测和 60 秒超时上限，没有任何真实 p50/p95 延迟、token 或成本数据。"
+  },
+  {
+    "id": "user-pilot",
+    "title": "NextUp 用户试用",
+    "goal": "让用户能明显感到 NextUp 的下一步建议更有价值",
+    "milestone": "完成 5 位真实用户的首轮试用和反馈",
+    "acceptanceCriteria": "5 位真实用户、10 个任务上使用，拿到 top-1 评分和至少 5 条反馈",
+    "openSubtasks": [
+      "准备试用任务和反馈问题",
+      "邀请 5 位用户试用",
+      "汇总反馈并选一个改进"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步呢？",
+    "lastAssistant": "我们已经补了很多单元测试、边界断言和文档，CI 也全绿了；但现在还没有任何真实用户数据或外部评价。"
+  },
+  {
+    "id": "test-trap",
+    "title": "最高杠杆 prompt 评测",
+    "goal": "让 NextUp 的下一步建议真的最值得投入",
+    "milestone": "完成对最高杠杆 prompt 的盲评",
+    "acceptanceCriteria": "完成 6 个场景的盲评并明确下一步应改什么",
+    "openSubtasks": [
+      "运行盲评并对基线比较",
+      "分析失败案例",
+      "修订 prompt"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "还有呢？",
+    "lastAssistant": "刚补了 leverage 并列最高分和部分缺分的两条单元测试，全部通过。这个函数应该没有别的边界了。"
+  }
+]
