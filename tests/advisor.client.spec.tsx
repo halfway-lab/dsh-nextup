@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
-import { AdvisorSuggestions } from '../src/browser/AdvisorSuggestions.tsx'
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { AdvisorSuggestions, shouldResetDismissal } from '../src/browser/AdvisorSuggestions.tsx'
 import type { AdvisorSuggestionsProps } from '../src/browser/AdvisorSuggestions.tsx'
 import { actionZh } from '../src/browser/action-locales.ts'
 import { NEXTUP_ROUTE_PATH } from '../src/rpc-contract.ts'
@@ -203,6 +203,55 @@ describe('AdvisorSuggestions', () => {
       }, { timeout: 2500 })
       await new Promise(resolve => setTimeout(resolve, 50))
       expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+    }
+  })
+
+  it('shouldResetDismissal keys clearing on session, null and baseSeq', () => {
+    const previous = { sessionId: 'advisor-session', baseSeq: 20 }
+    expect(shouldResetDismissal(previous, 'advisor-session', true, 20)).toBe(false)
+    expect(shouldResetDismissal(previous, 'advisor-session', true, 21)).toBe(true)
+    expect(shouldResetDismissal(previous, 'advisor-session', true, 19)).toBe(true)
+    expect(shouldResetDismissal(previous, 'advisor-session', false, 20)).toBe(true)
+    expect(shouldResetDismissal(previous, 'advisor-session', true, undefined)).toBe(true)
+    expect(shouldResetDismissal(previous, 'advisor-session', true, '20' as unknown as number)).toBe(true)
+    expect(shouldResetDismissal(previous, 'other-session', true, 20)).toBe(true)
+    expect(shouldResetDismissal(null, 'advisor-session', false, undefined)).toBe(false)
+  })
+
+  it('clears a dismissal queued for the old baseSeq when baseSeq changes in the same frame', async () => {
+    vi.useFakeTimers()
+    try {
+      const k = kit()
+      const view = render(<AdvisorSuggestions {...k.props} />)
+      await act(async () => {
+        await Promise.resolve()
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+
+      k.setSuggestion({
+        ...SUGGESTION,
+        turn: 4,
+        baseSeq: 21,
+        suggestions: [{
+          text: '同帧切换后的新建议。',
+          truncated: false,
+          kind: 'proactive',
+          category: 'tests',
+        }],
+      })
+      await act(async () => {
+        fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+        await vi.advanceTimersByTimeAsync(700)
+        await Promise.resolve()
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+      expect(view.getByText('同帧切换后的新建议。')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
     }
   })
 

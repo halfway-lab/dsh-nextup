@@ -15,6 +15,27 @@ import { useSuggestionSource } from './suggestion-source.ts'
 
 export type AdvisorSuggestionsProps = PropsRuntime<'conversation.input.dock'> & PropsLocale<'nextup.actions'>
 
+/** The suggestion a dismissal was recorded for. */
+export interface DismissedSuggestion {
+  readonly sessionId: string
+  readonly baseSeq: number
+}
+
+/**
+ * Whether a recorded dismissal must be cleared after the suggestion identity
+ * changed. Pure so callers/tests can pin session, null and baseSeq transitions.
+ */
+export function shouldResetDismissal(
+  previous: DismissedSuggestion | null,
+  sessionId: string,
+  hasSuggestion: boolean,
+  suggestionBaseSeq: number | undefined,
+): boolean {
+  if (previous === null) return false
+  return !hasSuggestion || previous.sessionId !== sessionId
+    || typeof suggestionBaseSeq !== 'number' || previous.baseSeq !== suggestionBaseSeq
+}
+
 const CATEGORY_KEYS: Record<NextUpAdvisoryCategory, SuggestionActionKey> = {
   correctness: 'categoryCorrectness',
   tests: 'categoryTests',
@@ -75,19 +96,14 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
   const running = useSession(state => state.running)
   const draft = useInput(state => state.draft)
   const phase = useInput(state => state.phase)
-  const [dismissed, setDismissed] = useState<{ sessionId: string; baseSeq: number } | null>(null)
+  const [dismissed, setDismissed] = useState<DismissedSuggestion | null>(null)
   const { suggestion, preview, generating } = useSuggestionSource(sessionId)
   const suggestionBaseSeq = suggestion?.baseSeq
   const hasSuggestion = suggestion !== null
   useEffect(() => {
-    setDismissed(previous => {
-      if (previous === null) return previous
-      if (!hasSuggestion || previous.sessionId !== sessionId
-        || typeof suggestionBaseSeq !== 'number' || previous.baseSeq !== suggestionBaseSeq) {
-        return null
-      }
-      return previous
-    })
+    setDismissed(previous => (
+      shouldResetDismissal(previous, sessionId, hasSuggestion, suggestionBaseSeq) ? null : previous
+    ))
   }, [sessionId, hasSuggestion, suggestionBaseSeq])
   const candidates = suggestion === null ? [] : suggestion.suggestions
   const selectionKey = candidateSelectionKey(sessionId, suggestion?.turn)
