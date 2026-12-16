@@ -150,7 +150,7 @@ export function buildStandalonePrompt(snapshot: NextUpStandaloneSnapshot): NextU
     snapshot.context,
     taskContext,
   )
-  const calibration = feedbackSummary === undefined ? undefined : frameFeedbackCalibration(feedbackSummary)
+  const calibration = mode === 'mixed' && feedbackSummary !== undefined ? frameFeedbackCalibration(feedbackSummary) : undefined
   return {
     system: systemPrompt(maxSuggestionChars, language, maxCandidates, mode),
     user: calibration === undefined ? framed : framed + '\n\n' + calibration,

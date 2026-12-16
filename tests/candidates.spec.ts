@@ -197,4 +197,15 @@ describe('systemPrompt contracts', () => {
     expect(zh).toContain('你的整个回答必须只有下面这一行')
     expect(zh).toContain('缺少 Goal/Task Context 时请求补充目标的')
   })
+
+  it('treats [Feedback Calibration] as a descriptive weak prior only', () => {
+    const en = systemPrompt(120, 'English', 3, 'mixed')
+    expect(en).toContain('If [Feedback Calibration] is present')
+    expect(en).toContain('no exposure denominator')
+    expect(en).toContain('weak prior')
+    const zh = systemPrompt(120, '简体中文', 3, 'mixed')
+    expect(zh).toContain('若提供了 [Feedback Calibration]')
+    expect(zh).toContain('没有曝光分母')
+    expect(zh).toContain('弱先验参考')
+  })
 })

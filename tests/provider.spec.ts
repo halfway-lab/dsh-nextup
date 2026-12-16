@@ -33,7 +33,7 @@ import {
   NEXTUP_ROUTE_METHOD,
   NEXTUP_ROUTE_PATH,
 } from '../src/rpc-contract.ts'
-import type { NextUpStorageRecord } from '../src/domain.ts'
+import type { NextUpFeedbackRecord, NextUpStorageRecord } from '../src/domain.ts'
 import type { NextUpSuggestion, NextUpTranscriptState } from '../src/types.ts'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE } from '../src/transcript.ts'
 import { createBenchSession, createFakeDomain, createFixtureSession, installFakeStorage, mountSessionBench } from './storage.ts'
@@ -1923,6 +1923,66 @@ describe('NextUp task context in the mixed prompt', () => {
     expect(requestText(adapter.requests[1])).toContain('Current milestone: Wire context into generation')
   })
 })
+describe('NextUp feedback calibration context', () => {
+  const FEEDBACK: NextUpFeedbackRecord = {
+    version: 1, sessionId: 'other-session', turn: 2, baseSeq: 4, signal: 'worth_it', candidateIndex: 0,
+    candidateText: 'Fix the blocking path', kind: 'proactive', category: 'correctness', leverage: 90, createdAt: 1,
+  }
+  function requestText(request: GenerateOptions | undefined): string {
+    return request?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ') ?? ''
+  }
+
+  it('includes a feedback calibration block in automatic mixed generation when feedback rows exist', async () => {
+    const { ctx, domain } = await bench({ ...CONFIG, mode: 'mixed' })
+    domain.feedbackRecords.set('feedback-calibration-auto', FEEDBACK)
+    const adapter = new ImmediateAdapter('A[correctness][L90]: Fix the blocking path; Done when: replay passes.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('feedback-calibration-auto'))
+    appendTurn(session, 1, '修一下这个 bug', '修好了')
+    await settle()
+    expect(adapter.requests).toHaveLength(1)
+    const framed = requestText(adapter.requests[0])
+    expect(framed).toContain('[Feedback Calibration]')
+    expect(framed).toContain('rows: 1; suggestion groups: 1')
+    expect(framed).toContain('explicit worth_it: 1/1 (100%)')
+    expect(adapter.requests[0]?.system).toContain('弱先验参考')
+  })
+
+  it('reads feedback before manual mixed generation and leaves zero-feedback prompts unchanged', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed' })
+    const adapter = new ImmediateAdapter('A[correctness][L90]: Fix the blocking path; Done when: replay passes.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('feedback-calibration-manual'))
+    appendTurn(session, 1, '修一下这个 bug', '修好了')
+    await settle()
+    expect(adapter.requests).toHaveLength(1)
+    expect(requestText(adapter.requests[0])).not.toContain('[Feedback Calibration]')
+
+    domain.feedbackRecords.set('feedback-calibration-manual', FEEDBACK)
+    const response = await manual(routes, { sessionId: session.id })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ status: 'generated' })
+    expect(adapter.requests).toHaveLength(2)
+    expect(requestText(adapter.requests[1])).toContain('[Feedback Calibration]')
+    expect(requestText(adapter.requests[1])).toContain('rows: 1; suggestion groups: 1')
+  })
+
+  it('does not add feedback calibration to followup mode', async () => {
+    const { ctx, domain } = await bench({ ...CONFIG, mode: 'followup' })
+    domain.feedbackRecords.set('feedback-calibration-followup', FEEDBACK)
+    const adapter = new ImmediateAdapter('继续修复登录页')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('feedback-calibration-followup'))
+    appendTurn(session, 1, '修一下这个 bug', '修好了')
+    await settle()
+    expect(adapter.requests).toHaveLength(1)
+    expect(requestText(adapter.requests[0])).not.toContain('[Feedback Calibration]')
+  })
+})
+
 async function nextUpFeedback(routes: FetchRouteStandin, body: unknown): Promise<Response> {
   return routes.routes.get(NEXTUP_FEEDBACK_ROUTE_PATH)!.fetch(new Request('http://localhost' + NEXTUP_FEEDBACK_ROUTE_PATH, {
     method: 'POST', headers: { 'content-type': 'application/json' },

@@ -34,6 +34,7 @@ import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { generateSuggestion, resolveNextUpConfig } from './generate.ts'
 import {
   clearSuggestion,
+  readFeedback,
   readSuggestion,
   NEXTUP_DOMAIN_NAME,
   nextUpDomainSpec,
@@ -55,7 +56,9 @@ import {
   buildNextUpFeedbackRecord,
   displayedFeedbackCandidate,
   parseNextUpFeedbackPayload,
+  summarizeNextUpFeedback,
 } from './feedback.ts'
+import type { NextUpFeedbackSummary } from './feedback.ts'
 import type { NextUpMode, NextUpPreview, NextUpSuggestion, NextUpTaskContext, NextUpTranscriptState } from './types.ts'
 
 // The pure payload outlet (./types.ts, ONE home of the `nextUp`
@@ -310,6 +313,23 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
     return domainPromise
   }
 
+  /**
+   * Build a descriptive feedback summary, if rows exist. A feedback read is
+   * advisory: a broken feedback table must not block suggestion generation.
+   * @param opened - the already-open nextup storage domain.
+   * @returns the aggregate, or undefined when there are no rows or the read fails.
+   */
+  const feedbackSummaryOf = (opened: NextUpDomain): NextUpFeedbackSummary | undefined => {
+    try {
+      const rows = readFeedback(opened)
+      return rows.length === 0 ? undefined : summarizeNextUpFeedback(rows)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      ctx.logger.warn(`nextup: could not read feedback for calibration: ${message}`)
+      return undefined
+    }
+  }
+
   // Close the handle this mount owns when the fiber unloads. Without it every
   // reload leaves the name reserved and the next mount's reads reject with
   // `already-open` — the plugin looks active while its endpoint answers errors.
@@ -535,6 +555,8 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
       // answers `null` instead of a suggestion this turn has already replaced.
       await retirePrevious()
       if (state.pending?.controller !== controller) return
+      const feedbackSummary = feedbackSummaryOf(await domain())
+      if (state.pending?.controller !== controller) return
       // The transcript fold reflects every event up to and including this
       // turn/end, so reading it here yields the completed turn's messages.
       return await generateSuggestion(
@@ -544,6 +566,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
           state.pending.preview = { turn, ...draft, acceptKey: resolved.acceptKey ?? 'Tab' }
         },
         state.taskContext,
+        feedbackSummary,
       )
     }).then(
       (suggested) => persist(suggested),
@@ -638,6 +661,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
           })
           if (!ownsFlight()) return reply('busy', 409)
         }
+        const feedbackSummary = feedbackSummaryOf(opened)
         const result = await generateSuggestion(
           ctx, resolved, session, turn, transcript, controller.signal,
           (draft) => {
@@ -645,6 +669,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
             state.pending.preview = { turn, ...draft, acceptKey: resolved.acceptKey ?? 'Tab' }
           },
           state.taskContext,
+          feedbackSummary,
         )
         if (!ownsFlight()) return reply('busy', 409)
         if (result === undefined) {

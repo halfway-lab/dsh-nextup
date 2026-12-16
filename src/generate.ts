@@ -20,6 +20,8 @@ import { deepFreeze } from '@deepseek-ai/dsh-util-values'
 import { deadline, MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import type { NextUpStorageRecord } from './domain.ts'
 import type { NextUpPreviewCandidate, NextUpTaskContext, NextUpTranscriptState } from './types.ts'
+import type { NextUpFeedbackSummary } from './feedback.ts'
+import { frameFeedbackCalibration } from './standalone.ts'
 import type { Config } from './index.ts'
 import {
   buildTranscript, finalCandidates, frameTranscript, previewCandidates, suggestionLanguage, systemPrompt,
@@ -264,6 +266,7 @@ export interface NextUpPreviewDraft {
  * @param signal - cancellation forwarded to the auxiliary call.
  * @param onPreview - optional progressive preview callback (one per parsed change).
  * @param taskContext - optional normalized task context from the next-step board.
+ * @param feedbackSummary - optional descriptive aggregate of real feedback (mixed mode only).
  * @returns the generated suggestion record, or `undefined` when the model
  * produced no usable suggestion (an empty or semantically rejectable reply —
  * the system prompt tells it to reply with nothing when the next step is not
@@ -278,6 +281,7 @@ export async function generateSuggestion(
   signal: AbortSignal,
   onPreview?: (preview: NextUpPreviewDraft) => void,
   taskContext?: NextUpTaskContext,
+  feedbackSummary?: NextUpFeedbackSummary,
 ): Promise<NextUpStorageRecord | undefined> {
   signal.throwIfAborted()
   const transcript = buildTranscript(transcriptState, config.maxRecentTurns ?? 1, config.maxTranscriptChars)
@@ -303,12 +307,16 @@ export async function generateSuggestion(
     mode !== 'followup' ? transcript.context : undefined,
     mode !== 'followup' ? taskContext : undefined,
   )
-  const inputBytes = Buffer.byteLength(framed, 'utf8')
+  const calibration = mode === 'mixed' && feedbackSummary !== undefined
+    ? frameFeedbackCalibration(feedbackSummary)
+    : undefined
+  const promptText = calibration === undefined ? framed : framed + '\n\n' + calibration
+  const inputBytes = Buffer.byteLength(promptText, 'utf8')
   if (inputBytes > config.maxInputBytes) {
     throw new Error(`nextup: input is ${inputBytes} bytes, exceeding maxInputBytes ${config.maxInputBytes}`)
   }
   const messages: Message[] = [createUserMessage({
-    content: [{ type: 'text', text: framed }],
+    content: [{ type: 'text', text: promptText }],
     source: { kind: 'nextup', plugin: 'dsh-nextup', form: 'transcript' },
   })]
   using callDeadline = deadline(signal, config.timeoutMs, NEXTUP_TIMEOUT_CODE)
