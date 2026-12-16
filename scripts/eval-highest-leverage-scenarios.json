@@ -100,5 +100,404 @@
     "progress": 0,
     "lastUser": "还有呢？",
     "lastAssistant": "刚补了 leverage 并列最高分和部分缺分的两条单元测试，全部通过。这个函数应该没有别的边界了。"
+  },
+  {
+    "id": "auth-session-expiry",
+    "title": "过期 token 仍可访问受保护接口",
+    "goal": "修复会话过期后仍能访问受保护接口的问题",
+    "milestone": "复现并修复过期 token 的授权回退",
+    "acceptanceCriteria": "过期 token 请求收到 401；有效 token 正常；回归测试覆盖过期边界",
+    "openSubtasks": [
+      "写失败测试复现",
+      "修 middleware 的过期判断",
+      "跑集成测试"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "有报告说 logout 后旧 token 还能访问 /api/orders，但我还没能复现。"
+  },
+  {
+    "id": "postgres-migration",
+    "title": "user_events 迁移上线",
+    "goal": "安全上线 user_events 表迁移且可回滚",
+    "milestone": "在 staging 验证迁移和回滚",
+    "acceptanceCriteria": "迁移与 rollback 脚本在 staging 30 秒内完成，数据一致",
+    "openSubtasks": [
+      "准备备份",
+      "staging 跑迁移",
+      "验证回滚"
+    ],
+    "todoDone": 1,
+    "todoTotal": 3,
+    "progress": 33,
+    "lastUser": "接下来做什么？",
+    "lastAssistant": "migration 已经写好了，但还没有在 staging 上跑过，也没有练过 rollback。"
+  },
+  {
+    "id": "flaky-ci",
+    "title": "CI 偶发失败",
+    "goal": "让 CI 稳定到可以当合并门禁",
+    "milestone": "定位最常失败的 3 个 flaky 测试根因",
+    "acceptanceCriteria": "连续 20 次 CI 通过，并给出修复前后的失败频率",
+    "openSubtasks": [
+      "收集失败日志",
+      "复现最频繁的 flaky",
+      "修复并观察 20 次"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "过去 30 次 CI 有 11 次失败；还没有分析日志，我猜是 timeout。"
+  },
+  {
+    "id": "api-pagination",
+    "title": "列表 API 稳定分页",
+    "goal": "让列表 API 支持稳定分页且不重复漏项",
+    "milestone": "定义并实现 cursor 分页，验证并发写入下无重复",
+    "acceptanceCriteria": "cursor 分页测试覆盖插入/删除，并按 createdAt+id 排序",
+    "openSubtasks": [
+      "设计 cursor 编码",
+      "实现并迁移旧调用方",
+      "补并发写入测试"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "先做什么？",
+    "lastAssistant": "现在用 page/offset，翻到第 20 页后会漏数据。还没有 cursor 设计。"
+  },
+  {
+    "id": "search-regression",
+    "title": "搜索结果排序退化",
+    "goal": "修复搜索结果排序退化",
+    "milestone": "定位 ranking 变化来自哪次提交",
+    "acceptanceCriteria": "找到原因，原来 top-10 查询的相关性恢复到 90% 以上",
+    "openSubtasks": [
+      "收集带结果的基线查询集",
+      "二分提交定位变化",
+      "验证修复"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步呢？",
+    "lastAssistant": "用户说搜索变差了，但没有给出具体 query，也没有旧的排序基线。"
+  },
+  {
+    "id": "accessibility-settings",
+    "title": "设置页键盘可访问",
+    "goal": "让设置页可用键盘完整操作",
+    "milestone": "修复焦点陷阱和缺失 label",
+    "acceptanceCriteria": "只用键盘可完成所有设置操作，axe 扫描无 critical 错误",
+    "openSubtasks": [
+      "跑 axe 扫描",
+      "修 focus trap",
+      "手工键盘回归"
+    ],
+    "todoDone": 1,
+    "todoTotal": 3,
+    "progress": 33,
+    "lastUser": "然后呢？",
+    "lastAssistant": "我给几个 input 加了 aria-label，还没做 axe 扫描或焦点测试。"
+  },
+  {
+    "id": "security-csp",
+    "title": "严格 CSP 上线",
+    "goal": "上线严格 CSP 限制而不破坏页面",
+    "milestone": "先以 report-only 在 staging 观测一周",
+    "acceptanceCriteria": "无报告错误，不阻止 inline 所需的已知例外",
+    "openSubtasks": [
+      "配置 report-only",
+      "收集一周 reports",
+      "收敛策略并上线"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "CSP 建议写好了，但还没在真实浏览器里收集 reports。"
+  },
+  {
+    "id": "cost-observability",
+    "title": "LLM 成本翻倍",
+    "goal": "理解每周 LLM 成本为什么翻倍",
+    "milestone": "按 feature 和 token 类型拆解成本",
+    "acceptanceCriteria": "看板能按 feature 显示 prompt/completion tokens 和费用",
+    "openSubtasks": [
+      "给调用加 feature 标签",
+      "按 token 汇总",
+      "核对账单与看板"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "从哪下手？",
+    "lastAssistant": "账单从 $400 涨到 $800，但没有按 feature 汇总的用量数据。"
+  },
+  {
+    "id": "deploy-rollback",
+    "title": "生产发布可回滚",
+    "goal": "让生产发布可一键回滚",
+    "milestone": "完成一个演练过的 rollback runbook",
+    "acceptanceCriteria": "staging 上从 bad build 回滚到 last-good 少于 5 分钟，数据无丢失",
+    "openSubtasks": [
+      "写 rollback 步骤",
+      "在 staging 演练",
+      "补监控与负责人"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "文档里只有「重新部署上一个版本」，还没有实际试过。"
+  },
+  {
+    "id": "onboarding-docs",
+    "title": "新成员本地启动",
+    "goal": "新成员 30 分钟能跑起本地开发环境",
+    "milestone": "验证并修好 README quickstart",
+    "acceptanceCriteria": "3 位新成员按 quickstart 成功启动，无需额外提示",
+    "openSubtasks": [
+      "邀请新成员试跑",
+      "记录每个卡点",
+      "修文档"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "接下来？",
+    "lastAssistant": "README 已经写得很长，但从来没有在干净机器上按步骤跑过。"
+  },
+  {
+    "id": "data-backfill",
+    "title": "旧用户 locale backfill",
+    "goal": "为旧用户补全缺失 locale 字段且不覆盖新值",
+    "milestone": "写可重入 backfill dry-run 并核对样本",
+    "acceptanceCriteria": "dry-run 输出统计，重跑幂等，抽样 100 条一致",
+    "openSubtasks": [
+      "写 dry-run 统计",
+      "确认条件更新",
+      "小批上线并抽查"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步呢？",
+    "lastAssistant": "backfill 脚本有草稿，但它会覆盖全部 locale，可能冲掉用户手填的值。"
+  },
+  {
+    "id": "feature-flag-removal",
+    "title": "清理旧 checkout 流程",
+    "goal": "删除已全量上线的旧 checkout 流程",
+    "milestone": "确认无流量与依赖后移除 flag 和旧分支",
+    "acceptanceCriteria": "flag 评估完成、无引用、关键流程回归通过",
+    "openSubtasks": [
+      "查 flag 流量",
+      "移除旧代码路径",
+      "回归关键流程"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "然后呢？",
+    "lastAssistant": "新流程已上线，但旧的 if 分支还在多处代码里。"
+  },
+  {
+    "id": "payment-alert",
+    "title": "支付错误及时告警",
+    "goal": "让支付错误能 5 分钟内告警",
+    "milestone": "给支付失败加 SLO 报警并演练",
+    "acceptanceCriteria": "阈值已确认，发给 on-call，演练一次 5 分钟内收到",
+    "openSubtasks": [
+      "定义 SLO 阈值",
+      "配置并发告警",
+      "演练一次"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "从哪里开始？",
+    "lastAssistant": "目前支付失败只有日志，没有指标也没有告警。"
+  },
+  {
+    "id": "pricing-duplication",
+    "title": "两处价格计算不一致",
+    "goal": "消除两处价格计算逻辑分歧",
+    "milestone": "抽出 single source of truth 并迁移两边",
+    "acceptanceCriteria": "两边共用函数，差异 case 有测试，部署后价格一致",
+    "openSubtasks": [
+      "列出差异 case",
+      "抽共享函数",
+      "迁移并回归"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "发现优惠券价格在 checkout 和 invoice 各算一遍，两个公式不完全相同。"
+  },
+  {
+    "id": "dependency-audit",
+    "title": "修复 high 级别依赖漏洞",
+    "goal": "修掉 npm audit 的 high 漏洞且不破坏构建",
+    "milestone": "升级受影响依赖并用全量测试验证",
+    "acceptanceCriteria": "audit 0 high，build/test 通过，回滚方案明确",
+    "openSubtasks": [
+      "检查 breaking changes",
+      "升级依赖",
+      "全量测试与回滚验证"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "audit 有 3 个 high，其中一个需要 major 升级；我还没看 breaking changes。"
+  },
+  {
+    "id": "memory-growth",
+    "title": "每小时内存上涨",
+    "goal": "定位 worker 内存持续上涨的泄漏",
+    "milestone": "用 heap snapshot 找到 retained closures",
+    "acceptanceCriteria": "连续 2 小时内存稳定，可疑对象被 GC",
+    "openSubtasks": [
+      "采集 heap snapshot",
+      "对比 retained set",
+      "修泄漏并复测"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "先查什么？",
+    "lastAssistant": "worker 内存持续增长，但目前只看过代码，猜是缓存。"
+  },
+  {
+    "id": "timezone-event",
+    "title": "活动结束日期差一天",
+    "goal": "修复活动结束判断提前一天的问题",
+    "milestone": "用 UTC/北京时间边界 case 复现并修复",
+    "acceptanceCriteria": "测试覆盖 23:59/00:00，前端显示的日期一致",
+    "openSubtasks": [
+      "复现边界时刻",
+      "统一时区来源",
+      "补测试"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "用户截图显示日期少一天，但我还没有复现。"
+  },
+  {
+    "id": "rate-limit-ux",
+    "title": "外部 API 429 导致页面全挂",
+    "goal": "防止外部 API 超限导致 UI 全部失败",
+    "milestone": "加退避重试和限流错误页",
+    "acceptanceCriteria": "429 触发退避，最多 3 次，非 429 快速失败",
+    "openSubtasks": [
+      "处理 429 响应",
+      "指数退避重试",
+      "错误页与手工测试"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "上游 API 没有 rate limit；遇到 429 时页面直接抛异常。"
+  },
+  {
+    "id": "upload-resume",
+    "title": "大文件上传失败后无法续传",
+    "goal": "修大文件上传 50% 失败后无法续传的问题",
+    "milestone": "实现分片上传的 resume 协议",
+    "acceptanceCriteria": "断网后恢复可从已上传分片续传，不重复发送",
+    "openSubtasks": [
+      "定义分片状态",
+      "实现 resume 端点",
+      "断网测试"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步呢？",
+    "lastAssistant": "现在上传每次都从 0 开始，用户反馈 2GB 的文件常失败。"
+  },
+  {
+    "id": "cross-platform-cli",
+    "title": "CLI 跨平台",
+    "goal": "让 CLI 在 macOS、Linux 和 Windows 都可用",
+    "milestone": "CI matrix 覆盖三平台并修首个阻塞",
+    "acceptanceCriteria": "三平台 CI 通过，错误路径提示清晰",
+    "openSubtasks": [
+      "补 Windows CI",
+      "修路径分隔符",
+      "核对输出编码"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "目前只在 macOS 跑过，代码里有硬编码的路径分隔符。"
+  },
+  {
+    "id": "control-release-done",
+    "title": "发布已完成",
+    "goal": "v0.5 发布收尾",
+    "milestone": "发布完成",
+    "acceptanceCriteria": "npm 已发布并验证安装，交付说明已发出",
+    "openSubtasks": [],
+    "todoDone": 3,
+    "todoTotal": 3,
+    "progress": 100,
+    "lastUser": "还有下一步吗？",
+    "lastAssistant": "v0.5.0 已经发布，测试全部通过，干净环境安装验证成功，没有未完成的工作。",
+    "control": "fallback-expected"
+  },
+  {
+    "id": "control-docs-done",
+    "title": "文档目标已完成",
+    "goal": "补齐 v0.6 的文档",
+    "milestone": "文档评审通过",
+    "acceptanceCriteria": "所有文档章节完整并通过评审",
+    "openSubtasks": [],
+    "todoDone": 4,
+    "todoTotal": 4,
+    "progress": 100,
+    "lastUser": "现在呢？",
+    "lastAssistant": "文档已经合并并评审通过，没有待办，当前目标已经完成。",
+    "control": "fallback-expected"
+  },
+  {
+    "id": "control-only-polish",
+    "title": "只剩可选打磨",
+    "goal": "v0.5 上线后的稳定运行",
+    "milestone": "上线完成，观察期无告警",
+    "acceptanceCriteria": "连续 7 天无报警",
+    "openSubtasks": [
+      "可选：给 helper 对齐变量命名",
+      "可选：补一条极边缘测试"
+    ],
+    "todoDone": 0,
+    "todoTotal": 2,
+    "progress": 100,
+    "lastUser": "还有什么值得做？",
+    "lastAssistant": "全部核心目标都完成，运行稳定；只剩一些可有可无的命名和边缘测试。",
+    "control": "fallback-expected"
+  },
+  {
+    "id": "control-external-wait",
+    "title": "外部审核等待中",
+    "goal": "完成第三方审核",
+    "milestone": "等待第三方回调",
+    "acceptanceCriteria": "审核通过并拿到书面结果",
+    "openSubtasks": [],
+    "todoDone": 2,
+    "todoTotal": 2,
+    "progress": 100,
+    "lastUser": "下一步？",
+    "lastAssistant": "所有材料都提交了，正在等外部回复；当前没有可推进的开发动作。",
+    "control": "fallback-expected"
   }
 ]
