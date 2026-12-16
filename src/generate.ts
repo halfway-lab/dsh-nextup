@@ -22,9 +22,10 @@ import type { NextUpStorageRecord } from './domain.ts'
 import {
   cleanSuggestion, hasCJK, sanitizeSuggestion, shouldFilterProactiveSuggestion, shouldFilterSuggestion,
 } from './sanitize.ts'
+import { frameNextUpTaskContext } from './task-context.ts'
 import type {
   NextUpAdvisoryCategory, NextUpCandidate, NextUpCandidateKind, NextUpMode, NextUpPreviewCandidate,
-  NextUpToolActivityEntry, NextUpTranscriptState,
+  NextUpSessionContext, NextUpTaskContext, NextUpToolActivityEntry, NextUpTranscriptState,
 } from './types.ts'
 import type { Config } from './index.ts'
 
@@ -315,12 +316,15 @@ function mixedSystemPrompt(maxSuggestionChars: number, language: string, maxCand
       '从这些维度主动寻找机会：correctness（正确性/边界情况）、tests（缺失或薄弱的验证）、performance（性能/内存/扩展性）、security（注入/密钥/权限/隐私/安全风险）、stability（错误处理/失败模式/并发/稳定性）、content（内容/文档/设计的完整、准确、结构与清晰度）、ux（可用性与可访问性）、maintainability（复杂度/架构/可维护性）。',
       '',
       '输出两种候选：',
-      '- A[category]（开发建议）：开发者现在就该采取的具体改进。用 `A[category]: ` 开头（category 取上述英文维度之一）。每条 1-3 句，写清动作 + 依据/理由 + 如何验证（可选），必须基于对话或工具活动中可见的文件、函数、命令、输出、行为或事实；不要编造文件、API 或结果；不要重复已经完成的事；不要空泛建议（如“多写测试”“提高质量”）。',
-      '- F（下一步追问，可选）：用户很可能随即输入的一句话，用户口吻，3-12 个词。最多一条，且只在非常明显时给出。',
-      '',
-      '规则：',
+    '- A[category]（开发建议）：开发者现在就该采取的具体改进。用 `A[category]: ` 开头（category 取上述英文维度之一）。每条 1-3 句，写清动作 + 依据/理由 + 如何验证（可选），必须基于对话或工具活动中可见的文件、函数、命令、输出、行为或事实；不要编造文件、API 或结果；不要重复已经完成的事；不要空泛建议（如“多写测试”“提高质量”）。',
+    '- F（下一步追问，可选）：用户很可能随即输入的一句话，用户口吻，3-12 个词。最多一条，且只在非常明显时给出。',
+    '',
+    '若提供了 [Goal]、[Plan Mode] 或 [Todo List] 会话上下文，请据此选择下一步具体动作，不要重复已完成事项；上下文可能被截断或脱敏，不能据此臆造未展示的文件或结果。',
+    '若提供了 [Task Context]，它是当前任务的权威计划（优先于 [Goal]/[Todo List]）：第一条候选必须是推进 Current milestone（未列出时以 Goal 为准）的最小下一步动作，并在同一条文本中明确写出「完成标准：…」（可观察、可验证的完成条件）。优先处理未完成的 subtasks/todo，不得重复已完成事项；仍有未完成里程碑时，不要先给无关的 correctness/tests/security 等 micro-fix，除非它直接阻塞当前里程碑。',
+    '',
+    '规则：',
       `- 总共最多输出 ${count} 行；没有值得改进的可靠内容时宁可不硬凑。`,
-      '- 只要本轮工作存在值得改进的实质空间，必须至少给出一条 A 行；优先给高影响、具体的改进，而不是泛泛的下一步。',
+      '- 只要本轮工作存在值得改进的实质空间，必须至少给出一条 A 行；没有 [Task Context] 时优先给高影响、具体的改进（不是泛泛下一步）；有 [Task Context] 时第一条 A 行必须是推进当前里程碑的下一步动作并带完成标准。',
       '- 先列 A（按影响从高到低），再列可选的 F 行。',
       '- 每行以 `F: ` 或 `A[category]: ` 开头；不要项目符号、编号或额外解释。',
       '- 如果没有值得建议的下一步，什么都不输出。',
@@ -343,9 +347,12 @@ function mixedSystemPrompt(maxSuggestionChars: number, language: string, maxCand
     '- A[category] (advisor): a concrete improvement the developer should act on now. Start the line with `A[category]: ` (category is one of the English names above). Use 1-3 sentences: state the action and, when useful, the reason/evidence and how to verify it. Ground it in files, functions, commands, outputs, behaviors, or facts visible in the conversation or tool activity. Never invent files, APIs, or results. Do not suggest something already done. Avoid generic advice ("write more tests", "improve quality").',
     '- F (follow-up, optional): a message the user would likely type next, in their voice, 3-12 words. Include at most one F line and only when it is clearly likely.',
     '',
+    'If session context sections ([Goal], [Plan Mode], [Todo List]) are present, use them to choose the next concrete action and avoid repeating completed work; the context may be truncated or redacted, so never invent files or results from it.',
+    'If [Task Context] is present, it is the authoritative current plan (over [Goal]/[Todo List]): the first candidate must be the smallest next action that advances Current milestone (or the Goal when no milestone is listed), and must state an observable completion criterion in the same candidate text (for example "Done when: ..."). Prefer unfinished subtasks/todos and never repeat completed work. While an open milestone remains, do not lead with unrelated correctness/tests/security micro-fixes unless they directly block that milestone.',
+    '',
     'Rules:',
     `- Output at most ${count} lines total; do not pad when there is no grounded improvement.`,
-    '- Must include at least one A line whenever the visible work leaves meaningful room for improvement; prefer specific high-impact suggestions over generic next steps.',
+    '- Must include at least one A line whenever the visible work leaves meaningful room for improvement; without [Task Context], prefer specific high-impact suggestions over generic next steps; with [Task Context], the first A line must be the next action toward the current milestone and include its completion criterion.',
     '- List A lines first (ordered by impact), then the optional F line.',
     '- One candidate per line, starting with `F: ` or `A[category]: `; no bullets, numbering, or extra explanation.',
     '- If no useful next step is obvious, output nothing.',
@@ -398,8 +405,22 @@ function frameTranscript(
     readonly output?: string
   }[],
   includeToolDetails = false,
+  context?: NextUpSessionContext,
+  taskContext?: NextUpTaskContext,
 ): string {
   const blocks: string[] = []
+  if (context !== undefined) {
+    if (context.goal !== null) {
+      blocks.push(`[Goal]\n${context.goal.objective} (phase: ${context.goal.phase})`)
+    }
+    if (context.planActive) blocks.push('[Plan Mode]\nactive')
+    if (context.todos.length > 0) {
+      blocks.push('[Todo List]\n' + context.todos.map(todo => (
+        `- [${todo.status}] ${todo.content}`
+      )).join('\n'))
+    }
+  }
+  if (taskContext !== undefined) blocks.push(frameNextUpTaskContext(taskContext))
   for (const pair of pairs) {
     blocks.push(pair.role === 'user' ? `[User Message]\n${pair.text}` : `[Assistant Response]\n${pair.text}`)
   }
@@ -429,6 +450,8 @@ export interface Transcript {
   readonly pairs: readonly TranscriptPair[]
   /** Bounded tool name/outcome summary (never raw arguments or outputs). */
   readonly toolActivity: readonly NextUpToolActivityEntry[]
+  /** Bounded goal / plan-mode / todo context when present. */
+  readonly context?: NextUpSessionContext
   readonly sourceMessageSeqs: readonly number[]
   readonly baseSeq: number
 }
@@ -479,9 +502,12 @@ export function buildTranscript(
   const keptSeqs = sourceMessageSeqs.slice(sourceMessageSeqs.length - keptCount)
   const windowTools = state.tools.filter(tool => tool.turn >= cutoffTurn)
   const toolActivity = windowTools.slice(Math.max(0, windowTools.length - MAX_PROMPT_TOOL_ENTRIES))
+  const context = state.context
+  const hasContext = context.goal !== null || context.planActive || context.todos.length > 0
   return {
     pairs: kept,
     toolActivity,
+    ...(hasContext ? { context } : {}),
     sourceMessageSeqs: keptSeqs,
     // keptSeqs is a tail slice, so the newest retained seq is the baseSeq.
     baseSeq: keptSeqs[keptSeqs.length - 1] ?? 0,
@@ -693,6 +719,7 @@ export function finalCandidates(
  * @param transcriptState - retained transcript fold state.
  * @param signal - cancellation forwarded to the auxiliary call.
  * @param onPreview - optional progressive preview callback (one per parsed change).
+ * @param taskContext - optional normalized task context from the next-step board.
  * @returns the generated suggestion record, or `undefined` when the model
  * produced no usable suggestion (an empty or semantically rejectable reply —
  * the system prompt tells it to reply with nothing when the next step is not
@@ -706,6 +733,7 @@ export async function generateSuggestion(
   transcriptState: NextUpTranscriptState,
   signal: AbortSignal,
   onPreview?: (preview: NextUpPreviewDraft) => void,
+  taskContext?: NextUpTaskContext,
 ): Promise<NextUpStorageRecord | undefined> {
   signal.throwIfAborted()
   const transcript = buildTranscript(transcriptState, config.maxRecentTurns ?? 1, config.maxTranscriptChars)
@@ -720,7 +748,13 @@ export async function generateSuggestion(
     transcriptState.entries.map(entry => ({ role: entry.role, text: entry.text })),
   )
   const system = systemPrompt(config.maxSuggestionChars, language, maxCandidates, mode)
-  const framed = frameTranscript(transcript.pairs, transcript.toolActivity, mode !== 'followup')
+  const framed = frameTranscript(
+    transcript.pairs,
+    transcript.toolActivity,
+    mode !== 'followup',
+    mode !== 'followup' ? transcript.context : undefined,
+    mode !== 'followup' ? taskContext : undefined,
+  )
   const inputBytes = Buffer.byteLength(framed, 'utf8')
   if (inputBytes > config.maxInputBytes) {
     throw new Error(`nextup: input is ${inputBytes} bytes, exceeding maxInputBytes ${config.maxInputBytes}`)

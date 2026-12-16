@@ -15,6 +15,9 @@ jobs:
         node: ['24.22.3']
     steps:
       - uses: actions/checkout@v7
+        with:
+          # verify:secrets scans the added lines of the latest commits.
+          fetch-depth: 0
 
       # No explicit version: pnpm/action-setup reads `packageManager` from
       # package.json (pnpm@9.15.0). Passing `version` here while package.json
@@ -35,6 +38,11 @@ jobs:
 
       - name: Typecheck
         run: pnpm typecheck
+
+      - name: Verify no hardcoded credentials
+        env:
+          SECRETS_HISTORY_DEPTH: '0'
+        run: pnpm verify:secrets
 
       - name: Test and verify documented test counts
         # Validation mode only: never pass --write in CI. Fails on count drift

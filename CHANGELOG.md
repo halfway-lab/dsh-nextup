@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.0 (2026-12-15, session-aware advisor batch 1)
+
+- Fold `goal/change`, `plan/mode` and `todo/write` into bounded, redacted transcript context (goal/plan flag/todos); mixed-mode framing and prompt include `[Goal]`, `[Plan Mode]` and `[Todo List]`, while followup mode remains unchanged. Transcript state version 4.
+- Advisor strip adds a localized Dismiss button scoped to `sessionId` + `baseSeq`; dismissal clears on null suggestion, baseSeq rollback/change and session changes, and does not fill or send the draft.
+- Added optional goal-driven `taskContext` for NextUp generation: the next-step board can send title, goal, current milestone, acceptance criteria, unfinished subtasks/todos, todo counts and numeric progress. Mixed prompts get `[Task Context]` and must lead with a next action toward the current milestone plus a completion criterion; the context is normalized, redacted, bounded and reused by automatic generation.
+- Added `pnpm verify:secrets` credential scanner wired into `pnpm check` and CI; it scans working-tree files, the staged diff and recent commit diffs. `SECRETS_HISTORY_DEPTH` defaults to 5 and 0 scans all history (CI uses 0 with full fetch depth). `--root`/`SECRETS_SCAN_ROOTS` add scan roots (non-git roots use a filesystem scan); the workspace-level `verify-secrets.mjs` wrapper covers both `dsh-nextup` and the sibling `dsh-nextup-kanban-bridge`, and the bridge has its own `verify:secrets` gate plus an independent CI job. Test fixtures assemble fake secrets at runtime; an exact allowlist covers fake fixtures already present in old commits.
+- Tests: 18 test files / 315 tests pass (synced by verify:test-counts). Design notes: `docs/v0.4-advisor-context.md`. Remaining v0.4 batches: grounding/dedupe, diff/project instructions, chips/feedback, live e2e/budgets.
+
 ## v0.3.0 (2026-12-15, advisor-led mixed mode)
 
 - Default mode switched to advisor-led `mixed`: senior-advisor prompt with review dimensions (correctness, tests, performance, security, stability, content, UX, maintainability), categorized `A[category]:` candidates (1–3 sentences, action + evidence + verification), optional single `F:` follow-up, explicit "at least one A when improvement exists" guidance.

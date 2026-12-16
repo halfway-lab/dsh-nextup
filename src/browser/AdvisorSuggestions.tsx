@@ -5,6 +5,7 @@
  * sends. Hidden for follow-up-only results or while the agent is busy.
  */
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { useEffect, useState } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from './action-locales.ts'
 import type { SuggestionActionKey } from './action-locales.ts'
@@ -13,6 +14,27 @@ import { candidateSelectionKey, useCandidateSelection } from './candidate-select
 import { useSuggestionSource } from './suggestion-source.ts'
 
 export type AdvisorSuggestionsProps = PropsRuntime<'conversation.input.dock'> & PropsLocale<'nextup.actions'>
+
+/** The suggestion a dismissal was recorded for. */
+export interface DismissedSuggestion {
+  readonly sessionId: string
+  readonly baseSeq: number
+}
+
+/**
+ * Whether a recorded dismissal must be cleared after the suggestion identity
+ * changed. Pure so callers/tests can pin session, null and baseSeq transitions.
+ */
+export function shouldResetDismissal(
+  previous: DismissedSuggestion | null,
+  sessionId: string,
+  hasSuggestion: boolean,
+  suggestionBaseSeq: number | undefined,
+): boolean {
+  if (previous === null) return false
+  return !hasSuggestion || previous.sessionId !== sessionId
+    || typeof suggestionBaseSeq !== 'number' || previous.baseSeq !== suggestionBaseSeq
+}
 
 const CATEGORY_KEYS: Record<NextUpAdvisoryCategory, SuggestionActionKey> = {
   correctness: 'categoryCorrectness',
@@ -34,8 +56,21 @@ const CSS = `
   background: var(--dsw-alias-bg-layer-3);
 }
 .dsh-nextup-advisor-title {
-  margin: 0 0 6px; font-size: 12px; line-height: 1.4; font-weight: 500;
+  margin: 0; font-size: 12px; line-height: 1.4; font-weight: 500;
   color: var(--dsw-alias-label-secondary);
+}
+.dsh-nextup-advisor-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 0 6px;
+}
+.dsh-nextup-advisor-dismiss {
+  flex: none; padding: 2px 6px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 1.4;
+  cursor: pointer;
+}
+.dsh-nextup-advisor-dismiss:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.dsh-nextup-advisor-dismiss:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px;
 }
 .dsh-nextup-advisor-list { display: flex; flex-direction: column; gap: 4px; }
 .dsh-nextup-advisor-item {
@@ -61,7 +96,15 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
   const running = useSession(state => state.running)
   const draft = useInput(state => state.draft)
   const phase = useInput(state => state.phase)
+  const [dismissed, setDismissed] = useState<DismissedSuggestion | null>(null)
   const { suggestion, preview, generating } = useSuggestionSource(sessionId)
+  const suggestionBaseSeq = suggestion?.baseSeq
+  const hasSuggestion = suggestion !== null
+  useEffect(() => {
+    setDismissed(previous => (
+      shouldResetDismissal(previous, sessionId, hasSuggestion, suggestionBaseSeq) ? null : previous
+    ))
+  }, [sessionId, hasSuggestion, suggestionBaseSeq])
   const candidates = suggestion === null ? [] : suggestion.suggestions
   const selectionKey = candidateSelectionKey(sessionId, suggestion?.turn)
   const { select } = useCandidateSelection(selectionKey, candidates.length)
@@ -72,10 +115,24 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
     .map((candidate, index) => ({ candidate, index }))
     .filter(({ candidate }) => candidate.kind === 'proactive')
   if (!editable || suggestion === null || advisors.length === 0) return null
+  if (dismissed !== null && dismissed.sessionId === sessionId && dismissed.baseSeq === suggestion.baseSeq) {
+    return null
+  }
   return (
     <div className="dsh-nextup-advisor" data-nextup-advisor="">
       <style>{CSS}</style>
-      <div className="dsh-nextup-advisor-title">{t('advisorTitle')}</div>
+      <div className="dsh-nextup-advisor-head">
+        <div className="dsh-nextup-advisor-title">{t('advisorTitle')}</div>
+        <button
+          type="button"
+          className="dsh-nextup-advisor-dismiss"
+          title={t('advisorDismiss')}
+          aria-label={t('advisorDismiss')}
+          onClick={() => { setDismissed({ sessionId, baseSeq: suggestion.baseSeq }) }}
+        >
+          {t('advisorDismiss')}
+        </button>
+      </div>
       <div className="dsh-nextup-advisor-list">
         {advisors.map(({ candidate, index }) => {
           const category = candidate.category ?? 'general'

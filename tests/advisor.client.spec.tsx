@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
-import { AdvisorSuggestions } from '../src/browser/AdvisorSuggestions.tsx'
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { AdvisorSuggestions, shouldResetDismissal } from '../src/browser/AdvisorSuggestions.tsx'
 import type { AdvisorSuggestionsProps } from '../src/browser/AdvisorSuggestions.tsx'
 import { actionZh } from '../src/browser/action-locales.ts'
 import { NEXTUP_ROUTE_PATH } from '../src/rpc-contract.ts'
@@ -25,16 +25,18 @@ function kit(
   over: { running?: boolean; draft?: string; phase?: string; preview?: unknown; generating?: boolean } = {},
 ) {
   const state = { running: over.running ?? false, draft: over.draft ?? '', phase: over.phase ?? 'plain' }
+  let currentSuggestion = suggestion
   const setDraft = vi.fn((text: string) => { state.draft = text })
   const submit = vi.fn()
-  vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
+  const fetchMock = vi.fn(async (url: RequestInfo | URL) => {
     if (String(url) !== NEXTUP_ROUTE_PATH) throw new Error('unexpected URL')
     return Response.json({
-      suggestion,
+      suggestion: currentSuggestion,
       preview: over.preview ?? null,
       generating: over.generating ?? false,
     })
-  }))
+  })
+  vi.stubGlobal('fetch', fetchMock)
   const props = {
     sessionId: 'advisor-session',
     useSession: (selector: (value: typeof state) => unknown) => selector(state),
@@ -42,7 +44,14 @@ function kit(
     inputActions: { setDraft, submit },
     t: (key: keyof typeof actionZh) => actionZh[key],
   } as unknown as AdvisorSuggestionsProps
-  return { props, state, setDraft, submit }
+  return {
+    props,
+    state,
+    setDraft,
+    submit,
+    fetchMock,
+    setSuggestion(next: NextUpSuggestion | null) { currentSuggestion = next },
+  }
 }
 
 describe('AdvisorSuggestions', () => {
@@ -60,6 +69,190 @@ describe('AdvisorSuggestions', () => {
       '为上传接口增加文件名白名单校验，并补一个拒绝 .html 的测试。',
     )
     expect(k.submit).not.toHaveBeenCalled()
+  })
+
+  it('hides the strip after dismissal without filling the draft', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+    expect(k.setDraft).not.toHaveBeenCalled()
+    expect(k.submit).not.toHaveBeenCalled()
+  })
+
+  it('hides by the dismissed baseSeq and reappears when a newer baseSeq arrives', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+
+    // A different suggestion with the SAME baseSeq must stay dismissed.
+    const callsBefore = k.fetchMock.mock.calls.length
+    k.setSuggestion({
+      ...SUGGESTION,
+      suggestions: [{
+        text: '同一 baseSeq 的新建议仍保持隐藏。',
+        truncated: false,
+        kind: 'proactive',
+        category: 'correctness',
+      }],
+    })
+    await waitFor(() => {
+      expect(k.fetchMock.mock.calls.length).toBeGreaterThan(callsBefore)
+    }, { timeout: 2500 })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+
+    // A newer suggestion (different baseSeq) restores the strip automatically.
+    k.setSuggestion({
+      ...SUGGESTION,
+      turn: 4,
+      baseSeq: 21,
+      suggestions: [{
+        text: '为搜索接口补输入长度限制测试。',
+        truncated: false,
+        kind: 'proactive',
+        category: 'security',
+      }],
+    })
+    await waitFor(() => {
+      expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+    }, { timeout: 2500 })
+    expect(view.getByText('为搜索接口补输入长度限制测试。')).toBeTruthy()
+
+    // Rolling back to the previously dismissed baseSeq must not resurrect the old dismissal.
+    const callsBeforeRollback = k.fetchMock.mock.calls.length
+    k.setSuggestion(SUGGESTION)
+    await waitFor(() => {
+      expect(k.fetchMock.mock.calls.length).toBeGreaterThan(callsBeforeRollback)
+    }, { timeout: 2500 })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+  })
+
+  it('forgets dismissal when the suggestion becomes null so an old baseSeq is shown again', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+
+    const beforeClear = k.fetchMock.mock.calls.length
+    k.setSuggestion(null)
+    await waitFor(() => {
+      expect(k.fetchMock.mock.calls.length).toBeGreaterThan(beforeClear)
+    }, { timeout: 2500 })
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    k.setSuggestion(SUGGESTION)
+    await waitFor(() => {
+      expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+    }, { timeout: 2500 })
+    expect(view.getByRole('button', { name: '隐藏建议' })).toBeTruthy()
+  })
+
+  it('does not carry dismissal across session changes', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+
+    view.rerender(<AdvisorSuggestions {...k.props} sessionId="advisor-session-2" />)
+    await waitFor(() => {
+      expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+    }, { timeout: 2500 })
+    expect(view.getByRole('button', { name: '隐藏建议' })).toBeTruthy()
+  })
+
+  it('renders no dismiss button when the suggestion is follow-up-only', async () => {
+    const k = kit({
+      ...SUGGESTION,
+      suggestions: [{ text: '跑一下测试', truncated: false, kind: 'followup' }],
+    })
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(k.fetchMock).toHaveBeenCalled() })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+    expect(view.queryByRole('button', { name: '隐藏建议' })).toBeNull()
+  })
+
+  it('keeps the same baseSeq hidden across two consecutive polls', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+
+    for (let poll = 0; poll < 2; poll += 1) {
+      const previousCalls = k.fetchMock.mock.calls.length
+      k.setSuggestion({
+        ...SUGGESTION,
+        baseSeq: 20,
+        suggestions: [{
+          text: '同一 baseSeq 的轮询建议 ' + String(poll),
+          truncated: false,
+          kind: 'proactive',
+          category: 'tests',
+        }],
+      })
+      await waitFor(() => {
+        expect(k.fetchMock.mock.calls.length).toBeGreaterThan(previousCalls)
+      }, { timeout: 2500 })
+      await new Promise(resolve => setTimeout(resolve, 50))
+      expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+    }
+  })
+
+  it('shouldResetDismissal keys clearing on session, null and baseSeq', () => {
+    const previous = { sessionId: 'advisor-session', baseSeq: 20 }
+    expect(shouldResetDismissal(previous, 'advisor-session', true, 20)).toBe(false)
+    expect(shouldResetDismissal(previous, 'advisor-session', true, 21)).toBe(true)
+    expect(shouldResetDismissal(previous, 'advisor-session', true, 19)).toBe(true)
+    expect(shouldResetDismissal(previous, 'advisor-session', false, 20)).toBe(true)
+    expect(shouldResetDismissal(previous, 'advisor-session', true, undefined)).toBe(true)
+    expect(shouldResetDismissal(previous, 'advisor-session', true, '20' as unknown as number)).toBe(true)
+    expect(shouldResetDismissal(previous, 'other-session', true, 20)).toBe(true)
+    expect(shouldResetDismissal(null, 'advisor-session', false, undefined)).toBe(false)
+  })
+
+  it('clears a dismissal queued for the old baseSeq when baseSeq changes in the same frame', async () => {
+    vi.useFakeTimers()
+    try {
+      const k = kit()
+      const view = render(<AdvisorSuggestions {...k.props} />)
+      await act(async () => {
+        await Promise.resolve()
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+
+      k.setSuggestion({
+        ...SUGGESTION,
+        turn: 4,
+        baseSeq: 21,
+        suggestions: [{
+          text: '同帧切换后的新建议。',
+          truncated: false,
+          kind: 'proactive',
+          category: 'tests',
+        }],
+      })
+      await act(async () => {
+        fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+        await vi.advanceTimersByTimeAsync(700)
+        await Promise.resolve()
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+      expect(view.getByText('同帧切换后的新建议。')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('hides for follow-up-only suggestions, non-empty drafts, running agents, and streaming previews', async () => {

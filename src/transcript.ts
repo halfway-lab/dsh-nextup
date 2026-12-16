@@ -19,9 +19,12 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { deriveEventMessage } from '@deepseek-ai/dsh-session'
 import type { Message } from '@deepseek-ai/dsh-llm'
 import type {
-  NextUpToolActivityEntry, NextUpTranscriptEntry, NextUpTranscriptState,
+  NextUpGoalContext, NextUpTodoItem, NextUpToolActivityEntry, NextUpTranscriptEntry,
+  NextUpTranscriptState,
 } from './types.ts'
-import { redactSecretsWithStatus, TEXT_WITHHELD, TOOL_DETAIL_WITHHELD } from './sanitize.ts'
+import {
+  redactSecretsWithStatus, sanitizeSuggestion, TEXT_WITHHELD, TOOL_DETAIL_WITHHELD,
+} from './sanitize.ts'
 
 /**
  * Retained-turn window for the fold. The transcript builder only ever reads
@@ -36,6 +39,13 @@ export const TOOL_ACTIVITY_RETAINED = 64
 /** Bound on each retained tool argument/result excerpt (redacted, single-line). */
 export const TOOL_DETAIL_MAX_CHARS = 300
 
+/** Bound on the retained goal objective and each todo item. */
+export const CONTEXT_GOAL_MAX_CHARS = 280
+export const CONTEXT_TODO_MAX_CHARS = 160
+
+/** Bound on the number of retained todo items. */
+export const CONTEXT_TODO_MAX_ITEMS = 12
+
 /** The empty fold: no completed turn, no retained pair, no prior suggestion. */
 export const EMPTY_TRANSCRIPT_STATE: NextUpTranscriptState = Object.freeze({
   lastCompletedTurn: 0,
@@ -43,6 +53,11 @@ export const EMPTY_TRANSCRIPT_STATE: NextUpTranscriptState = Object.freeze({
   entries: [],
   tools: [],
   lastSuggestedTurn: -1,
+  context: {
+    goal: null,
+    planActive: false,
+    todos: [],
+  },
 })
 
 /** Render a message's text blocks; non-text blocks contribute nothing. */
@@ -63,6 +78,79 @@ function renderMessageText(message: Message): string {
 export function withholdOnUnclosedQuote(text: string, placeholder: string): string {
   const redacted = redactSecretsWithStatus(text)
   return redacted.unclosedQuote ? placeholder : redacted.text
+}
+
+/** Whether a runtime value is a plain record. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Sanitize, redact, and bound one context string; undefined when unusable. */
+function contextText(value: unknown, maxChars: number): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const clean = sanitizeSuggestion(withholdOnUnclosedQuote(value, TEXT_WITHHELD), maxChars).text
+  return clean === '' ? undefined : clean
+}
+
+/** Fold a `todo/write` whole-list snapshot into session context. */
+function foldTodoWrite(
+  state: NextUpTranscriptState,
+  event: SessionEvent,
+): NextUpTranscriptState {
+  const data = (event as unknown as { readonly data?: unknown }).data
+  const rawItems = isRecord(data) ? data.todos : undefined
+  if (!Array.isArray(rawItems)) return state
+  const todos: NextUpTodoItem[] = []
+  for (const raw of rawItems) {
+    if (todos.length >= CONTEXT_TODO_MAX_ITEMS) break
+    if (!isRecord(raw)) continue
+    const status = raw.status === 'pending' || raw.status === 'in_progress' || raw.status === 'completed'
+      ? raw.status
+      : undefined
+    const content = contextText(raw.content, CONTEXT_TODO_MAX_CHARS)
+    if (status === undefined || content === undefined) continue
+    todos.push({ content, status })
+  }
+  const previous = state.context.todos
+  if (previous.length === todos.length && previous.every((item, index) => (
+    item.content === todos[index]?.content && item.status === todos[index]?.status
+  ))) return state
+  return { ...state, context: { ...state.context, todos } }
+}
+
+/** Fold the latest `plan/mode` active flag into session context. */
+function foldPlanMode(
+  state: NextUpTranscriptState,
+  event: SessionEvent,
+): NextUpTranscriptState {
+  const data = (event as unknown as { readonly data?: unknown }).data
+  const active = isRecord(data) ? data.active : undefined
+  if (typeof active !== 'boolean' || active === state.context.planActive) return state
+  return { ...state, context: { ...state.context, planActive: active } }
+}
+
+/** Fold a `goal/change` snapshot (or clear) into session context. */
+function foldGoalChange(
+  state: NextUpTranscriptState,
+  event: SessionEvent,
+): NextUpTranscriptState {
+  const data = (event as unknown as { readonly data?: unknown }).data
+  if (!isRecord(data)) return state
+  if (data.operation === 'clear') {
+    if (state.context.goal === null) return state
+    return { ...state, context: { ...state.context, goal: null } }
+  }
+  const rawGoal = data.goal
+  if (!isRecord(rawGoal)) return state
+  const objective = contextText(rawGoal.objective, CONTEXT_GOAL_MAX_CHARS)
+  const phase = typeof rawGoal.phase === 'string'
+    ? sanitizeSuggestion(rawGoal.phase, 32).text
+    : ''
+  if (objective === undefined || phase === '') return state
+  const goal: NextUpGoalContext = { objective, phase }
+  const previous = state.context.goal
+  if (previous?.objective === goal.objective && previous.phase === goal.phase) return state
+  return { ...state, context: { ...state.context, goal } }
 }
 
 /**
@@ -207,6 +295,10 @@ export function applyTranscriptProjection(
   state: NextUpTranscriptState,
   event: SessionEvent,
 ): NextUpTranscriptState {
+  const eventType = (event as unknown as { readonly type: string }).type
+  if (eventType === 'todo/write') return foldTodoWrite(state, event)
+  if (eventType === 'plan/mode') return foldPlanMode(state, event)
+  if (eventType === 'goal/change') return foldGoalChange(state, event)
   switch (event.type) {
     case 'turn/start':
       return {

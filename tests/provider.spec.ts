@@ -1503,7 +1503,7 @@ class StreamingPreviewAdapter extends LlmAdapter {
 }
 
 /** Drive the browser read route and return its complete JSON body. */
-async function readRoute(routes: FetchRouteStandin, sessionId: string): Promise<{
+async function readRoute(routes: FetchRouteStandin, sessionId: string, extra?: Record<string, unknown>): Promise<{
   suggestion: NextUpSuggestion | null
   preview: { turn: number; suggestions: string[]; acceptKey: string } | null
   generating: boolean
@@ -1513,7 +1513,7 @@ async function readRoute(routes: FetchRouteStandin, sessionId: string): Promise<
   const response = await route.fetch(new Request(`http://localhost${NEXTUP_ROUTE_PATH}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ sessionId }),
+    body: JSON.stringify({ sessionId, ...(extra ?? {}) }),
   }))
   return await response.json() as never
 }
@@ -1654,19 +1654,23 @@ describe('NextUp v0.2 mixed mode', () => {
     const { ctx, domain } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
     const adapter = new ImmediateAdapter('A[tests]: Add a regression test for the retry path.')
     ctx.llm.registerAdapter(['main'], adapter)
+    const secret = 'sk-' + 'abcdefghijklmnopqrstuv'
     const session = await createBenchSession(ctx, SessionId('mixed-tool-details'))
     session.append('turn/start', { turn: 1 })
     session.append('user/message', userMessage('检查重试逻辑'), { surfaceOp: 'append' })
     session.append('assistant/message', { turn: 1, step: 1, message: assistantMessage('已检查') }, { surfaceOp: 'append' })
     session.append('tool/call', {
       turn: 1, step: 1, callId: 'call-detail' as never, name: 'bash',
-      arguments: '{"command":"curl -H Authorization:Bearer\u0020sk-abcdefghijklmnopqrstuv","url":"https://example.test"}',
+      arguments: JSON.stringify({
+        command: `curl -H Authorization:Bearer ${secret}`,
+        url: 'https://example.test',
+      }),
     })
     session.append('tool/result', {
       turn: 1, step: 1,
       message: createToolResultMessage({
         callId: 'call-detail' as never,
-        content: [{ type: 'text', text: 'line one result sk-abcdefghijklmnopqrstuv done' }],
+        content: [{ type: 'text', text: `line one result ${secret} done` }],
         isError: false,
       }),
     }, { surfaceOp: 'append' })
@@ -1682,7 +1686,7 @@ describe('NextUp v0.2 mixed mode', () => {
     expect(framed).toContain('- bash: ok')
     expect(framed).toContain('input:')
     expect(framed).toContain('result: line one result')
-    expect(framed).not.toContain('sk-abcdefghijklmnopqrstuv')
+    expect(framed).not.toContain(secret)
     expect(framed).toContain('<secret-token>')
     expect(storedRecord(domain, 'mixed-tool-details')?.suggestions[0]).toMatchObject({
       kind: 'proactive', category: 'tests',
@@ -1726,5 +1730,137 @@ describe('NextUp v0.3 advisor redaction in the mixed prompt', () => {
     }
     expect(framed).toContain('<secret-token>')
     expect(framed).toContain('echo ready')
+  })
+})
+
+describe('NextUp v0.4 session context in the mixed prompt', () => {
+  function appendContext(session: Session): void {
+    session.append('goal/change' as never, {
+      operation: 'set',
+      version: 1,
+      goal: { id: 'goal-1', revision: 1, objective: 'ship session-aware advice', phase: 'active', maxGoalRounds: 3 },
+      roundsStarted: 0,
+      createdAt: 1,
+      updatedAt: 2,
+    } as never)
+    session.append('plan/mode' as never, { active: true } as never)
+    session.append('todo/write' as never, { todos: [
+      { content: 'finish context tests', status: 'in_progress' },
+      { content: 'ship the batch', status: 'pending' },
+    ] } as never)
+  }
+
+  async function sessionWithContext(ctx: Context, id: string): Promise<Session> {
+    const session = await createBenchSession(ctx, SessionId(id))
+    session.append('turn/start', { turn: 1 })
+    session.append('user/message', userMessage('继续'), { surfaceOp: 'append' })
+    session.append('assistant/message', { turn: 1, step: 1, message: assistantMessage('已更新') }, { surfaceOp: 'append' })
+    appendContext(session)
+    session.append('request/header', { header: { config: { provider: 'main', model: 'main-model' } }, reason: 'initial' })
+    session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    return session
+  }
+
+  function framedRequest(adapter: ImmediateAdapter): string {
+    return adapter.requests[0]?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ') ?? ''
+  }
+
+  it('adds goal, plan mode, and todo context in mixed mode but not in followup mode', async () => {
+    const mixed = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
+    const mixedAdapter = new ImmediateAdapter('A[tests]: Add a context test.')
+    mixed.ctx.llm.registerAdapter(['main'], mixedAdapter)
+    await sessionWithContext(mixed.ctx, 'context-mixed')
+
+    await settle()
+    const mixedFramed = framedRequest(mixedAdapter)
+    expect(mixedAdapter.requests[0]?.system).toContain('[Goal]')
+    expect(mixedAdapter.requests[0]?.system).toContain('[Todo List]')
+    expect(mixedFramed).toContain('[Goal]')
+    expect(mixedFramed).toContain('ship session-aware advice (phase: active)')
+    expect(mixedFramed).toContain('[Plan Mode]')
+    expect(mixedFramed).toContain('active')
+    expect(mixedFramed).toContain('[Todo List]')
+    expect(mixedFramed).toContain('- [in_progress] finish context tests')
+
+    const follow = await bench({ ...CONFIG, mode: 'followup', maxCandidates: 2 })
+    const followAdapter = new ImmediateAdapter('run the tests')
+    follow.ctx.llm.registerAdapter(['main'], followAdapter)
+    await sessionWithContext(follow.ctx, 'context-followup')
+
+    await settle()
+    const followFramed = framedRequest(followAdapter)
+    expect(followFramed).not.toContain('[Goal]')
+    expect(followFramed).not.toContain('[Plan Mode]')
+    expect(followFramed).not.toContain('[Todo List]')
+    expect(followFramed).not.toContain('finish context tests')
+  })
+})
+
+describe('NextUp task context in the mixed prompt', () => {
+  const taskContext = {
+    title: 'Ship task context',
+    goal: 'Make next steps goal-driven',
+    milestone: 'Wire context into generation',
+    acceptanceCriteria: 'A goal-driven suggestion includes a completion criterion',
+    openSubtasks: ['Add parser', 'Add prompt test'],
+    todoDone: 1,
+    todoTotal: 3,
+    progress: 40,
+  }
+
+  function requestText(request: GenerateOptions | undefined): string {
+    return request?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ') ?? ''
+  }
+
+  it('persists board task context from a read request and uses it for automatic generation', async () => {
+    const { ctx, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
+    const adapter = new ImmediateAdapter('A[general]: Wire the parser; Done when: the task-context test passes.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('task-context-auto'))
+    await readRoute(routes, session.id, { taskContext })
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+
+    expect(adapter.requests).toHaveLength(1)
+    expect(adapter.requests[0]?.system).toContain('[Task Context]')
+    expect(adapter.requests[0]?.system).toContain('完成标准')
+    expect(adapter.requests[0]?.system).toContain('micro-fix')
+    const framed = requestText(adapter.requests[0])
+    expect(framed).toContain('[Task Context]')
+    expect(framed).toContain('Goal: Make next steps goal-driven')
+    expect(framed).toContain('Current milestone: Wire context into generation')
+    expect(framed).toContain('Acceptance criteria: A goal-driven suggestion includes a completion criterion')
+    expect(framed).toContain('Unfinished subtasks/todos:\n- Add parser\n- Add prompt test')
+    expect(framed).toContain('Todo progress: 1/3 completed')
+    expect(framed).toContain('Board progress: 40%')
+
+    await readRoute(routes, session.id, { taskContext: null })
+    appendTurn(session, 2, '下一步', '已完成')
+    await settle()
+    expect(requestText(adapter.requests[1])).not.toContain('[Task Context]')
+  })
+
+  it('uses task context from a manual generation request', async () => {
+    const { ctx, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
+    const adapter = new ImmediateAdapter('A[general]: Advance the milestone; Done when: checks pass.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('task-context-manual'))
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    expect(adapter.requests).toHaveLength(1)
+    expect(requestText(adapter.requests[0])).not.toContain('[Task Context]')
+
+    const response = await manual(routes, { sessionId: session.id, taskContext })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ status: 'generated' })
+    expect(adapter.requests).toHaveLength(2)
+    expect(requestText(adapter.requests[1])).toContain('[Task Context]')
+    expect(requestText(adapter.requests[1])).toContain('Current milestone: Wire context into generation')
   })
 })
