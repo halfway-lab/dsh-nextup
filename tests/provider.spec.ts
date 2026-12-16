@@ -407,6 +407,31 @@ describe('suggestionLanguage', () => {
     ])).toBe('English')
   })
 
+  it('short-circuits to Chinese from exactly two Chinese users in the four-user window', () => {
+    const englishAssistant = (count: number) => Array.from(
+      { length: count },
+      (_, index) => ({ role: 'assistant' as const, text: 'English filler ' + String(index) }),
+    )
+    const history = [
+      { role: 'user' as const, text: '第一个中文问题' },
+      ...englishAssistant(4),
+      { role: 'user' as const, text: 'second English question' },
+      ...englishAssistant(4),
+      { role: 'user' as const, text: '第二个中文问题' },
+      ...englishAssistant(8),
+    ]
+    // The eight messages before the latest user are all English, so only
+    // the four-user-message window can select Chinese here.
+    expect(history.slice(-8).every(message => !/[一-龥]/.test(message.text))).toBe(true)
+    const englishQuote = 'The fallback-control miss is still an open defect in the shipped prompt.'
+    const fourUserWindow = [...history.filter(message => message.role === 'user'), { role: 'user' as const, text: englishQuote }].slice(-4)
+    expect(fourUserWindow.filter(message => /[一-龥]/.test(message.text))).toHaveLength(2)
+    for (const text of [englishQuote, '', '/usr/local/bin/node']) {
+      expect(suggestionLanguage([{ role: 'user', text }], history)).toBe('简体中文')
+    }
+    expect(suggestionLanguage([{ role: 'user', text: '' }])).toBe('English')
+    expect(suggestionLanguage([{ role: 'user', text: '/usr/local/bin/node' }])).toBe('English')
+  })
   it('switches to English once the bounded Chinese context has rolled out', () => {
     const history = [
       { role: 'user' as const, text: '旧的中文提问' },
