@@ -1,6 +1,6 @@
 /** Touch and keyboard-accessible composer actions for NextUp. */
 export const ACTIONS_NS = 'nextup.actions'
-export type SuggestionActionKey = 'accept' | 'acceptHint' | 'generate' | 'generateHint' | 'generating' | 'empty' | 'busy' | 'noContext' | 'error' | 'previous' | 'previousHint' | 'next' | 'nextHint' | 'kindFollowup' | 'kindProactive' | 'advisorTitle' | 'advisorDismiss' | 'advisorTopPick' | 'categoryCorrectness' | 'categoryTests' | 'categoryPerformance' | 'categorySecurity' | 'categoryStability' | 'categoryContent' | 'categoryUx' | 'categoryMaintainability' | 'categoryGeneral'
+export type SuggestionActionKey = 'accept' | 'acceptHint' | 'generate' | 'generateHint' | 'generating' | 'empty' | 'busy' | 'noContext' | 'error' | 'previous' | 'previousHint' | 'next' | 'nextHint' | 'kindFollowup' | 'kindProactive' | 'advisorTitle' | 'advisorDismiss' | 'advisorTopPick' | 'advisorFeedbackPrompt' | 'advisorFeedbackWorth' | 'advisorFeedbackNotWorth' | 'advisorFeedbackRecorded' | 'advisorFeedbackFailed' | 'advisorFeedbackPending' | 'categoryCorrectness' | 'categoryTests' | 'categoryPerformance' | 'categorySecurity' | 'categoryStability' | 'categoryContent' | 'categoryUx' | 'categoryMaintainability' | 'categoryGeneral'
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
     'nextup.actions': SuggestionActionKey
@@ -25,6 +25,12 @@ export const actionEn: Record<SuggestionActionKey, string> = {
   advisorTitle: 'Development suggestions',
   advisorDismiss: 'Dismiss suggestions',
   advisorTopPick: 'Highest-leverage',
+  advisorFeedbackPrompt: 'Is this suggestion worth investing in?',
+  advisorFeedbackWorth: 'Worth it',
+  advisorFeedbackNotWorth: 'Not worth it',
+  advisorFeedbackRecorded: 'Feedback recorded',
+  advisorFeedbackFailed: 'Feedback was not recorded',
+  advisorFeedbackPending: 'Recording…',
   categoryCorrectness: 'Correctness',
   categoryTests: 'Tests',
   categoryPerformance: 'Performance',
@@ -54,6 +60,12 @@ export const actionZh: Record<SuggestionActionKey, string> = {
   advisorTitle: '开发建议',
   advisorDismiss: '隐藏建议',
   advisorTopPick: '最值得投入',
+  advisorFeedbackPrompt: '这条建议值得投入吗？',
+  advisorFeedbackWorth: '值得',
+  advisorFeedbackNotWorth: '不值得',
+  advisorFeedbackRecorded: '已记录反馈',
+  advisorFeedbackFailed: '反馈未记录',
+  advisorFeedbackPending: '记录中…',
   categoryCorrectness: '正确性',
   categoryTests: '测试',
   categoryPerformance: '性能',

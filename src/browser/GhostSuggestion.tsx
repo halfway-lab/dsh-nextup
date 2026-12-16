@@ -26,6 +26,7 @@ import { parseAcceptKey } from './accept-key.ts'
 import type { AcceptKeyMatcher } from './accept-key.ts'
 import { isDirectionFallbackNote, rankCandidates } from './candidate-ranking.ts'
 import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
+import { sendNextUpFeedback } from './feedback.ts'
 import { findComposerCard, measureGhostBox, sameGhostBox } from './ghost-geometry.ts'
 import type { GhostBox } from './ghost-geometry.ts'
 import { useSuggestionSource } from './suggestion-source.ts'
@@ -192,10 +193,16 @@ export function GhostSuggestion({
       if (acceptText === undefined || !acceptMatcher(event)) return
       event.preventDefault()
       inputActions.setDraft(acceptText)
+      if (suggestion !== null) {
+        void sendNextUpFeedback({
+          sessionId, turn: suggestion.turn, baseSeq: suggestion.baseSeq,
+          candidateIndex: index, signal: 'accepted',
+        })
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => { window.removeEventListener('keydown', onKeyDown) }
-  }, [display, acceptText, candidates.length, index, select, acceptMatcher, inputActions])
+  }, [display, acceptText, candidates.length, index, select, acceptMatcher, inputActions, suggestion, sessionId])
 
   // Inject the ghost styles once for as long as this plugin is mounted.
   useEffect(() => {

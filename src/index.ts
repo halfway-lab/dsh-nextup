@@ -37,14 +37,25 @@ import {
   readSuggestion,
   NEXTUP_DOMAIN_NAME,
   nextUpDomainSpec,
+  writeFeedback,
   writeSuggestion,
 } from './records.ts'
 import type { NextUpDomain } from './records.ts'
 import type { NextUpStorageRecord } from './domain.ts'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE } from './transcript.ts'
 import { taskContextFieldOf } from './task-context.ts'
-import { NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH } from './rpc-contract.ts'
-import type { NextUpGenerateStatus } from './rpc-contract.ts'
+import {
+  NEXTUP_FEEDBACK_ROUTE_PATH,
+  NEXTUP_GENERATE_ROUTE_PATH,
+  NEXTUP_ROUTE_METHOD,
+  NEXTUP_ROUTE_PATH,
+} from './rpc-contract.ts'
+import type { NextUpFeedbackResponse, NextUpGenerateStatus } from './rpc-contract.ts'
+import {
+  buildNextUpFeedbackRecord,
+  displayedFeedbackCandidate,
+  parseNextUpFeedbackPayload,
+} from './feedback.ts'
 import type { NextUpMode, NextUpPreview, NextUpSuggestion, NextUpTaskContext, NextUpTranscriptState } from './types.ts'
 
 // The pure payload outlet (./types.ts, ONE home of the `nextUp`
@@ -58,7 +69,7 @@ export type * from './domain.ts'
  * The browser-facing RPC channel this plugin owns. Absolute by contract
  * (`/^\/[A-Za-z0-9._~-]+$/`), and never the reserved `/api`.
  */
-export { NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH }
+export { NEXTUP_FEEDBACK_ROUTE_PATH, NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH }
 
 interface NextUpLifecycle {
   readonly running: boolean
@@ -656,6 +667,36 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
       }
     },
   }), 'nextup: manual generation route')
+
+  // Explicit real-user feedback. Requests name only a displayed candidate
+  // index and a signal; candidate text/metadata is rebuilt from the stored
+  // suggestion, so the browser cannot inject arbitrary feedback rows.
+  ctx.effect(() => ctx.connection.fetch.register({
+    path: NEXTUP_FEEDBACK_ROUTE_PATH,
+    methods: ['POST'],
+    requestBody: 'buffered',
+    fetch: async (request: Request): Promise<Response> => {
+      const reply = (status: NextUpFeedbackResponse['status'], code = 200): Response =>
+        Response.json({ status }, { status: code })
+      let body: unknown
+      try { body = await request.json() } catch { return reply('invalid', 400) }
+      const payload = parseNextUpFeedbackPayload(body)
+      if (payload === undefined) return reply('invalid', 400)
+      try {
+        const opened = await domain()
+        const suggestion = readSuggestion(opened, payload.sessionId as SessionId)
+        if (suggestion === undefined || suggestion.turn !== payload.turn
+          || suggestion.baseSeq !== payload.baseSeq) return reply('stale', 409)
+        const candidate = displayedFeedbackCandidate(suggestion.suggestions, payload.candidateIndex)
+        const record = buildNextUpFeedbackRecord(payload, candidate)
+        if (record === undefined) return reply('invalid', 400)
+        await writeFeedback(opened, record)
+        return reply('recorded')
+      } catch {
+        return reply('error', 500)
+      }
+    },
+  }), 'nextup: feedback route')
 }
 
 /** Re-exported for callers that assemble the transcript state alongside the plugin. */

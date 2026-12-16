@@ -9,6 +9,7 @@
  */
 
 import type { NextUpCandidate } from './types.ts'
+import type { NextUpFeedbackSignal } from './rpc-contract.ts'
 
 /**
  * Whole-value durable record of the latest suggestion for one session:
@@ -27,6 +28,27 @@ export interface NextUpStorageRecord {
   readonly route?: { readonly provider: string; readonly model: string }
   /** Composer shortcut that accepts the selected candidate into the draft. */
   readonly acceptKey: string
+}
+
+/**
+ * One durable real-user feedback event. It references a displayed
+ * suggestion by session, turn, transcript base sequence and candidate index
+ * (0-based in the leverage-ranked display order). Candidate text is included
+ * for later aggregate review and stays only in the plugin's own storage
+ * domain, never in the session log.
+ */
+export interface NextUpFeedbackRecord {
+  readonly version: 1
+  readonly sessionId: string
+  readonly turn: number
+  readonly baseSeq: number
+  readonly signal: NextUpFeedbackSignal
+  readonly candidateIndex: number | null
+  readonly candidateText: string | null
+  readonly kind: 'followup' | 'proactive' | null
+  readonly category: NextUpCandidate['category'] | null
+  readonly leverage: number | null
+  readonly createdAt: number
 }
 
 declare module '@deepseek-ai/dsh-llm' {

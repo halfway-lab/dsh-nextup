@@ -5,7 +5,7 @@ import { SuggestionActions } from '../src/browser/SuggestionActions.tsx'
 import type { SuggestionActionsProps } from '../src/browser/SuggestionActions.tsx'
 import { GhostSuggestion } from '../src/browser/GhostSuggestion.tsx'
 import { actionEn, actionZh } from '../src/browser/action-locales.ts'
-import { NEXTUP_GENERATE_ROUTE_PATH } from '../src/rpc-contract.ts'
+import { NEXTUP_FEEDBACK_ROUTE_PATH, NEXTUP_GENERATE_ROUTE_PATH } from '../src/rpc-contract.ts'
 import { requestSuggestion } from '../src/browser/suggestion-source.ts'
 import type { NextUpSuggestion } from '../src/types.ts'
 
@@ -406,6 +406,31 @@ describe('Touch suggestion actions', () => {
     expect(view.queryByText('1/1')).toBeNull()
   })
 
+
+  it('reports the accepted displayed candidate index through the feedback route', async () => {
+    const scored: NextUpSuggestion = {
+      ...SUGGESTION,
+      turn: 45,
+      suggestions: [
+        { text: '低杠杆候选', truncated: false, kind: 'proactive', category: 'tests', leverage: 10 },
+        { text: '最高杠杆候选', truncated: false, kind: 'proactive', category: 'correctness', leverage: 90 },
+      ],
+    }
+    const k = kit(scored)
+    const view = render(<><GhostSuggestion {...k.props} /><SuggestionActions {...k.props} /></>)
+    await view.findByRole('button', { name: '采纳' })
+    fireEvent.click(view.getByRole('button', { name: '下一条建议' }))
+    await waitFor(() => { expect(document.querySelector('.dsh-nextup-ghost')?.textContent).toBe('低杠杆候选') })
+    fireEvent.click(view.getByRole('button', { name: '采纳' }))
+    await waitFor(() => {
+      expect(k.fetchMock.mock.calls.some(([url]) => String(url) === NEXTUP_FEEDBACK_ROUTE_PATH)).toBe(true)
+    })
+    const call = k.fetchMock.mock.calls.find(([url]) => String(url) === NEXTUP_FEEDBACK_ROUTE_PATH)
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+      sessionId: 's1', turn: 45, baseSeq: 5, candidateIndex: 1, signal: 'accepted',
+    })
+    expect(k.setDraft).toHaveBeenCalledWith('低杠杆候选')
+  })
   it('shows a streaming preview as generating and does not offer acceptance until complete', async () => {
     const k = kit(null, {
       turn: 2, baseSeq: 6, suggestions: [{ text: '流式建议', kind: 'followup' }], acceptKey: 'Tab',

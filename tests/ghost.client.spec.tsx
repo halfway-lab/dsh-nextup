@@ -19,7 +19,7 @@ import type { ConversationSnapshot, SessionId } from '@deepseek-ai/dsh-client-ru
 import { GhostSuggestion } from '../src/browser/GhostSuggestion.tsx'
 import type { GhostSuggestionProps } from '../src/browser/GhostSuggestion.tsx'
 import { POLL_INTERVAL_MS } from '../src/browser/suggestion-source.ts'
-import { NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH } from '../src/rpc-contract.ts'
+import { NEXTUP_FEEDBACK_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH } from '../src/rpc-contract.ts'
 import type { NextUpSuggestion } from '../src/types.ts'
 
 afterEach(cleanup)
@@ -289,6 +289,23 @@ describe('GhostSuggestion bridge', () => {
     })
     expect(event?.defaultPrevented).toBe(true)
     expect(setDraft).toHaveBeenCalledWith('继续修复登录页')
+    textarea.remove()
+  })
+
+  it('reports the accepted candidate index through the feedback route on Tab', async () => {
+    const { props, calls } = kit({ suggestion: SUGGESTION })
+    await renderGhost(props)
+    await waitFor(() => { expect(ghostText()).toBe('继续修复登录页') })
+    const textarea = focusedTextarea()
+    act(() => { press({ key: 'Tab', code: 'Tab' }) })
+    await waitFor(() => {
+      expect(calls.some(call => call.path === NEXTUP_FEEDBACK_ROUTE_PATH)).toBe(true)
+    })
+    const feedback = calls.find(call => call.path === NEXTUP_FEEDBACK_ROUTE_PATH)
+    expect(feedback?.method).toBe('POST')
+    expect(feedback?.payload).toEqual({
+      sessionId: SID, turn: 3, baseSeq: 40, candidateIndex: 0, signal: 'accepted',
+    })
     textarea.remove()
   })
 

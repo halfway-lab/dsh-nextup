@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { AdvisorSuggestions, shouldResetDismissal } from '../src/browser/AdvisorSuggestions.tsx'
 import type { AdvisorSuggestionsProps } from '../src/browser/AdvisorSuggestions.tsx'
 import { actionZh } from '../src/browser/action-locales.ts'
-import { NEXTUP_ROUTE_PATH } from '../src/rpc-contract.ts'
+import { NEXTUP_FEEDBACK_ROUTE_PATH, NEXTUP_ROUTE_PATH, type NextUpFeedbackPayload } from '../src/rpc-contract.ts'
 import type { NextUpSuggestion } from '../src/types.ts'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -28,7 +28,12 @@ function kit(
   let currentSuggestion = suggestion
   const setDraft = vi.fn((text: string) => { state.draft = text })
   const submit = vi.fn()
-  const fetchMock = vi.fn(async (url: RequestInfo | URL) => {
+  const feedbackCalls: NextUpFeedbackPayload[] = []
+  const fetchMock = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (String(url) === NEXTUP_FEEDBACK_ROUTE_PATH) {
+      feedbackCalls.push(JSON.parse(String(init?.body)) as NextUpFeedbackPayload)
+      return Response.json({ status: 'recorded' })
+    }
     if (String(url) !== NEXTUP_ROUTE_PATH) throw new Error('unexpected URL')
     return Response.json({
       suggestion: currentSuggestion,
@@ -50,6 +55,7 @@ function kit(
     setDraft,
     submit,
     fetchMock,
+    feedbackCalls,
     setSuggestion(next: NextUpSuggestion | null) { currentSuggestion = next },
   }
 }
@@ -100,6 +106,52 @@ describe('AdvisorSuggestions', () => {
     await waitFor(() => { expect(noScoreView.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
     expect(noScoreView.container.querySelector('[data-top-pick="true"]')).toBeNull()
     expect(noScoreView.container.querySelector('.dsh-nextup-top')).toBeNull()
+    expect(within(noScoreView.container).queryByRole('button', { name: '值得' })).toBeNull()
+    expect(within(noScoreView.container).queryByRole('button', { name: '不值得' })).toBeNull()
+  })
+
+  it('submits explicit worth-it feedback for the top pick and confirms it', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '值得' }))
+    await waitFor(() => { expect(k.feedbackCalls).toHaveLength(1) })
+    expect(k.feedbackCalls[0]).toEqual({
+      sessionId: 'advisor-session', turn: 3, baseSeq: 20, candidateIndex: 0, signal: 'worth_it',
+    })
+    await waitFor(() => { expect(view.getByRole('status').textContent).toBe('已记录反馈') })
+    expect(k.setDraft).not.toHaveBeenCalled()
+    expect(k.submit).not.toHaveBeenCalled()
+  })
+
+  it('submits not-worth-it feedback for the top pick', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '不值得' }))
+    await waitFor(() => { expect(k.feedbackCalls).toHaveLength(1) })
+    expect(k.feedbackCalls[0]).toMatchObject({ candidateIndex: 0, signal: 'not_worth_it' })
+  })
+
+  it('records accepted candidate clicks and dismissals as implicit feedback', async () => {
+    const accepted = kit()
+    const acceptedView = render(<AdvisorSuggestions {...accepted.props} />)
+    await waitFor(() => { expect(acceptedView.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(acceptedView.getByRole('button', { name: /为上传接口增加文件名白名单校验/ }))
+    await waitFor(() => { expect(accepted.feedbackCalls).toHaveLength(1) })
+    expect(accepted.feedbackCalls[0]).toEqual({
+      sessionId: 'advisor-session', turn: 3, baseSeq: 20, candidateIndex: 0, signal: 'accepted',
+    })
+
+    cleanup()
+    const dismissed = kit()
+    const dismissedView = render(<AdvisorSuggestions {...dismissed.props} />)
+    await waitFor(() => { expect(dismissedView.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(dismissedView.getByRole('button', { name: '隐藏建议' }))
+    await waitFor(() => { expect(dismissed.feedbackCalls).toHaveLength(1) })
+    expect(dismissed.feedbackCalls[0]).toEqual({
+      sessionId: 'advisor-session', turn: 3, baseSeq: 20, candidateIndex: null, signal: 'dismissed',
+    })
   })
 
   it('breaks equal top leverage scores by original array order', async () => {

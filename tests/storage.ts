@@ -18,12 +18,13 @@ import LlmRuntime from '@deepseek-ai/dsh-llm'
 import type { Session, SessionId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { NextUpStorageRecord } from '../src/domain.ts'
+import type { NextUpFeedbackRecord, NextUpStorageRecord } from '../src/domain.ts'
 
 /** One in-memory table of whole-value records keyed by string. */
 export interface FakeTable {
   get(key: string): unknown
   keys(): string[]
+  entries(): IterableIterator<[string, unknown]>
   put(key: string, value: unknown): Promise<void>
   delete(key: string): Promise<boolean>
 }
@@ -34,10 +35,14 @@ export interface FakeStorageDomain {
   table(name: string): FakeTable
   /** Every record written, for assertions. */
   readonly records: Map<string, NextUpStorageRecord>
+  /** The additive feedback table, keyed by hashed feedbackStorageKey. */
+  readonly feedbackRecords: Map<string, NextUpFeedbackRecord>
   /** Count of `put` calls, to assert a write did (or did not) happen. */
   puts: number
   /** Count of `delete` calls, to assert a stale record was retired. */
   deletes: number
+  /** Count of feedback-table put calls. */
+  feedbackPuts: number
   /** Count of successful `open` calls, to assert a reload reopened the domain. */
   readonly opens: number
   /** Count of `close` calls, to assert the plugin released its handle. */
@@ -58,10 +63,12 @@ export interface FakeStorageDomain {
  */
 export function createFakeDomain(): FakeStorageDomain {
   const records = new Map<string, NextUpStorageRecord>()
+  const feedbackRecords = new Map<string, NextUpFeedbackRecord>()
   const state = {
     records,
     puts: 0,
     deletes: 0,
+    feedbackPuts: 0,
     opens: 0,
     closes: 0,
     opened: false,
@@ -70,6 +77,7 @@ export function createFakeDomain(): FakeStorageDomain {
   const table: FakeTable = {
     get: (key: string) => records.get(key),
     keys: () => [...records.keys()],
+    entries: () => records.entries() as IterableIterator<[string, unknown]>,
     put: async (key: string, value: unknown) => {
       if (state.failWrites !== undefined) throw state.failWrites
       state.puts += 1
@@ -80,13 +88,28 @@ export function createFakeDomain(): FakeStorageDomain {
       return records.delete(key)
     },
   }
+  const feedbackTable: FakeTable = {
+    get: (key: string) => feedbackRecords.get(key),
+    keys: () => [...feedbackRecords.keys()],
+    entries: () => feedbackRecords.entries() as IterableIterator<[string, unknown]>,
+    put: async (key: string, value: unknown) => {
+      if (state.failWrites !== undefined) throw state.failWrites
+      state.feedbackPuts += 1
+      feedbackRecords.set(key, value as NextUpFeedbackRecord)
+    },
+    delete: async (key: string) => feedbackRecords.delete(key),
+  }
   return {
     table: (name: string) => {
-      if (name !== 'sessions') throw new Error(`unexpected table ${name}`)
-      return table
+      if (name === 'sessions') return table
+      if (name === 'feedback') return feedbackTable
+      throw new Error(`unexpected table ${name}`)
     },
     get records() {
       return records
+    },
+    get feedbackRecords() {
+      return feedbackRecords
     },
     get puts() {
       return state.puts
@@ -99,6 +122,9 @@ export function createFakeDomain(): FakeStorageDomain {
     },
     set deletes(value: number) {
       state.deletes = value
+    },
+    get feedbackPuts() {
+      return state.feedbackPuts
     },
     get opens() {
       return state.opens

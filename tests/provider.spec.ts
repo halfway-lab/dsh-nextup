@@ -27,7 +27,12 @@ import {
   systemPrompt,
 } from '../src/generate.ts'
 import { NEXTUP_DOMAIN_NAME } from '../src/records.ts'
-import { NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH } from '../src/rpc-contract.ts'
+import {
+  NEXTUP_FEEDBACK_ROUTE_PATH,
+  NEXTUP_GENERATE_ROUTE_PATH,
+  NEXTUP_ROUTE_METHOD,
+  NEXTUP_ROUTE_PATH,
+} from '../src/rpc-contract.ts'
 import type { NextUpStorageRecord } from '../src/domain.ts'
 import type { NextUpSuggestion, NextUpTranscriptState } from '../src/types.ts'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE } from '../src/transcript.ts'
@@ -1862,5 +1867,76 @@ describe('NextUp task context in the mixed prompt', () => {
     expect(adapter.requests).toHaveLength(2)
     expect(requestText(adapter.requests[1])).toContain('[Task Context]')
     expect(requestText(adapter.requests[1])).toContain('Current milestone: Wire context into generation')
+  })
+})
+async function nextUpFeedback(routes: FetchRouteStandin, body: unknown): Promise<Response> {
+  return routes.routes.get(NEXTUP_FEEDBACK_ROUTE_PATH)!.fetch(new Request('http://localhost' + NEXTUP_FEEDBACK_ROUTE_PATH, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  }))
+}
+describe('NextUp real-user feedback route', () => {
+  const RECORD: NextUpStorageRecord = {
+    version: 2, turn: 2, baseSeq: 5, acceptKey: 'Tab',
+    suggestions: [
+      { text: '低杠杆候选', truncated: false, kind: 'proactive', category: 'tests', leverage: 10 },
+      { text: '高杠杆候选', truncated: false, kind: 'proactive', category: 'correctness', leverage: 90 },
+      { text: '下一句 follow up', truncated: false, kind: 'followup' },
+    ],
+  }
+  const VALID = { sessionId: 'feedback-invalid', turn: 2, baseSeq: 5, candidateIndex: 0, signal: 'accepted' }
+  it('records against the displayed leverage-ranked candidate and ignores client text', async () => {
+    const { domain, routes } = await bench()
+    seedStored(domain, 'feedback-session', RECORD)
+    const response = await nextUpFeedback(routes, {
+      sessionId: 'feedback-session', turn: 2, baseSeq: 5, candidateIndex: 0, signal: 'worth_it',
+      candidateText: '伪造文本', leverage: 1,
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ status: 'recorded' })
+    expect(domain.feedbackRecords.size).toBe(1)
+    const entry = [...domain.feedbackRecords.values()][0]!
+    expect(entry).toMatchObject({
+      sessionId: 'feedback-session', turn: 2, baseSeq: 5, signal: 'worth_it',
+      candidateIndex: 0, candidateText: '高杠杆候选', kind: 'proactive',
+      category: 'correctness', leverage: 90,
+    })
+    expect(domain.records.get('feedback-session')?.suggestions).toHaveLength(3)
+    expect(domain.puts).toBe(0)
+  })
+  it('rejects malformed, out-of-range and stale feedback without writing rows', async () => {
+    const { domain, routes } = await bench()
+    seedStored(domain, 'feedback-invalid', RECORD)
+    expect((await nextUpFeedback(routes, '{')).status).toBe(400)
+    for (const body of [
+      { ...VALID, candidateIndex: 99 },
+      { ...VALID, candidateIndex: null },
+      { ...VALID, candidateIndex: 0, signal: 'dismissed' },
+      { ...VALID, signal: 'bogus' },
+    ]) expect((await nextUpFeedback(routes, body)).status).toBe(400)
+    expect((await nextUpFeedback(routes, { ...VALID, turn: 3 })).status).toBe(409)
+    expect((await nextUpFeedback(routes, { ...VALID, baseSeq: 6 })).status).toBe(409)
+    expect((await nextUpFeedback(routes, { ...VALID, sessionId: 'unknown' })).status).toBe(409)
+    expect(domain.feedbackRecords.size).toBe(0)
+  })
+  it('accepts dismissal, deduplicates repeated signals and uses one row per signal', async () => {
+    const { domain, routes } = await bench()
+    seedStored(domain, 'feedback-dedupe', RECORD)
+    const accepted = { sessionId: 'feedback-dedupe', turn: 2, baseSeq: 5, candidateIndex: 1, signal: 'accepted' }
+    expect((await nextUpFeedback(routes, accepted)).status).toBe(200)
+    expect((await nextUpFeedback(routes, accepted)).status).toBe(200)
+    expect(domain.feedbackRecords.size).toBe(1)
+    expect((await nextUpFeedback(routes, { ...accepted, signal: 'worth_it' })).status).toBe(200)
+    expect(domain.feedbackRecords.size).toBe(2)
+    const dismissed = await nextUpFeedback(routes, {
+      sessionId: 'feedback-dedupe', turn: 2, baseSeq: 5, candidateIndex: null, signal: 'dismissed',
+    })
+    expect(dismissed.status).toBe(200)
+    expect(domain.feedbackRecords.size).toBe(3)
+    const rows = [...domain.feedbackRecords.values()]
+    expect(rows.find(row => row.signal === 'dismissed'))
+      .toMatchObject({ candidateIndex: null, candidateText: null, leverage: null })
+    expect(rows.find(row => row.signal === 'accepted'))
+      .toMatchObject({ candidateIndex: 1, candidateText: '低杠杆候选', leverage: 10 })
   })
 })
