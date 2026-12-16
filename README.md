@@ -70,6 +70,7 @@ Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-nex
 
 - Added a reproducible blind comparison runner (scripts/eval-highest-leverage.mjs) with six fixed scenarios, a v0.5 highest-leverage treatment (task context + top pick by leverage) and a v0.1 follow-up baseline, judged twice with reversed order.
 - First local Ollama pilot: 6/6 valid, 6 wins, 0 losses, 0 ties; mean judge worth-it score 8.58 vs 3.75, with 2.08 s vs 0.40 s latency and 1,179.5 vs 472.2 mean prompt tokens. This is a small same-model-judge pilot, not proof: it needs an independent judge, length-controlled baseline and real feedback data. Details: [docs/v0.6-evaluation-pilot.md](docs/v0.6-evaluation-pilot.md).
+- Independent judge follow-up: the same six blind pairs were judged by DeepSeek-V4.1-Flash in two separate passes with opposite A/B label orders. NextUp won 6/6 and 6/6 (means 9.00 vs 4.17 and 8.83 vs 4.17; combined 12/12, order-consistent). This addresses same-model bias, not the n=6 or length-confounding limits.
 - Feedback capture is wired: accepted/dismissed implicit signals and explicit worth-it/not-worth-it buttons on the scored top pick POST to /api/nextup/feedback. The host re-reads the stored suggestion, validates turn/baseSeq/candidate index, and stores canonical feedback rows in an additive plugin-domain table (never the session log). Details: [docs/v0.6-feedback-capture.md](docs/v0.6-feedback-capture.md).
 - Feedback summary CLI: node scripts/summarize-nextup-feedback.mjs reads and validates the feedback rows and prints signal counts, worth-it rate, accepted candidate indexes and leverage buckets without claiming an acceptance rate (no exposure denominator yet).
 
@@ -183,6 +184,7 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 
 - 新增可复现盲评比对 runner（scripts/eval-highest-leverage.mjs）：6 个固定场景，v0.5 最高杠杆处理组（任务上下文 + 按杠杆分取首选）对比 v0.1 follow-up 基线，并交换展示顺序盲评两次。
 - 本地 Ollama 首次 pilot：6/6 有效，6 胜 0 负 0 平；平均“值得投入”评分 8.58 对 3.75，平均延迟 2.08 秒 对 0.40 秒，prompt token 1179.5 对 472.2。但这是小样本、同模型裁判的 pilot，不能算证明：还需独立裁判、等详细度基线和真实反馈数据。详见 [docs/v0.6-evaluation-pilot.md](docs/v0.6-evaluation-pilot.md)。
+- 独立裁判复评：同一批 6 个盲评对由 DeepSeek-V4.1-Flash 独立跑两次、两次 A/B 标签顺序完全相反。NextUp 均为 6/6 胜（均分 9.00 对 4.17、8.83 对 4.17；合并 12/12，且顺序一致）。这缓解了同模型裁判偏差，但 n=6 和“候选更长”的混杂仍未解决。
 - 反馈采集已接上：采纳/隐藏的隐式反馈，以及给最高分首选的“值得/不值得”按钮，都 POST 到 /api/nextup/feedback。宿主重新读取已存建议，校验 turn/baseSeq/candidate index，并把规范化的反馈写入插件域的新增表（不写会话日志）。详见 [docs/v0.6-feedback-capture.md](docs/v0.6-feedback-capture.md)。
 - 反馈汇总 CLI：node scripts/summarize-nextup-feedback.mjs 读取并校验反馈行，输出各信号计数、值得投入比例、被采纳候选的索引与杠杆分桶；由于还没有曝光分母，不宣称采纳率。
 

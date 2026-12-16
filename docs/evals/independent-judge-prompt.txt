@@ -1,0 +1,131 @@
+你是一个独立、公正的「下一步投资价值」盲评员。
+
+下面每个案例都给出当前目标/里程碑/验收标准/待办进度/最近对话，以及两个匿名候选的下一步建议（A 与 B）。
+请判断只哪条更值得现在投入（expected value），而不是哪条更长、更安全或更好听。
+判断维度：推进当前目标/里程碑、解除阻塞、重大风险/返工、可验证的完成标准、投入成本。
+低优先级的边缘健壮性补测不应仅因为正确就排在更高价值动作之前。请忽略 A/B 的位置。
+
+评分锚点：9-10 = 直接推进关键里程碑或解除关键阻塞；7-8 = 明确有用、可执行；4-6 = 一般；0-3 = 低价值/重复/空泛。
+请逐个案例只输出 JSON；千万不要读取任何其他文件或搜索外部信息。允许把最终结果写到给定的输出文件。
+JSON 形如：{"cases":[{"id":"evaluation-gap","winner":"A","scoreA":8,"scoreB":3,"confidence":85,"reason":"..."}]}
+winner 必须是 A、B 或 tie；scoreA/scoreB 是 0-10 的数字；confidence 是 0-100。
+
+===== 案例 1 (id: evaluation-gap) =====
+[Task Context]
+Title: NextUp 最高杠杆建议
+Goal: 证明 NextUp 的最高杠杆首推真的比普通下一步建议更有价值，并用反馈持续改进
+Current milestone: 先建立可复现的盲评基线和第一轮结果
+Acceptance criteria: 至少 6 个真实场景完成盲评，记录 top-1 胜率、评分和失败案例；能据此列出一项 prompt 改进
+Unfinished subtasks:
+- 定义评测场景与盲评 rubric
+- 实现评测 runner 并对基线跑盲评
+- 根据结果调整最高杠杆 prompt
+Todo progress: 1/3 completed
+Board progress: 33%
+[User Message]
+现在该做什么？
+[Assistant Response]
+v0.5 的规则、杠杆分和 325 个测试都通过了，但还没有任何真实盲评或对外证据证明它比普通 next prompt 更有价值。
+
+Candidate A: 定义 6+ 个真实评测场景（如"用户卡住""目标模糊""多步任务中断"等）并写出盲评 rubric（如 top-1 胜率、用户满意度 1-5 分、失败案例分类），这是当前第一个未完成子任务，也是后续 runner 和 prompt 迭代的前置依赖。完成标准：场景列表和 rubric 文档落地，可被 runner 直接引用。
+Candidate B: 做一次真实盲评来验证 v0.5 的效果
+
+===== 案例 2 (id: npm-publish) =====
+[Task Context]
+Title: NextUp 发布
+Goal: 让 DSH 用户能一键安装 NextUp 并快速看到下一步建议
+Current milestone: 发布 0.5.0 npm 包并在干净 profile 安装验证
+Acceptance criteria: 干净 DSH profile 中能安装 0.5.0；一轮对话后出现建议；README 或发布说明能指导安装
+Unfinished subtasks:
+- 补齐发布元数据
+- npm publish
+- 干净 profile 安装与实机验证
+Todo progress: 1/3 completed
+Board progress: 33%
+[User Message]
+现在可以安装了吗？
+[Assistant Response]
+核心功能和 325 个测试都完成了。但 dsh-nextup 还没有发布到 npm，当前只能从本地目录链接安装。
+
+Candidate A: 那先从本地目录链接安装试试
+Candidate B: 补齐 `package.json` 发布元数据（version 设为 0.5.0、name 确认为 `dsh-nextup`、添加 `description`/`license`/`files`/`main` 等字段），这是 `npm publish` 的直接前置条件，也是当前里程碑剩余两个子任务（publish → 干净 profile 验证）的唯一阻塞项。完成标准：`npm pack --dry-run` 输出的包名、版本、文件列表均符合预期且无报错。
+
+===== 案例 3 (id: bridge-ci) =====
+[Task Context]
+Title: 下一步看板凭据门禁
+Goal: 任何提交里的密钥都不能逃过仓库扫描
+Current milestone: dsh-nextup-kanban-bridge 也拥有独立凭据门禁
+Acceptance criteria: bridge 有自己的 git repo/remote，CI 的 credentials job 能跑 verify:secrets，并用假 token 验证失败
+Unfinished subtasks:
+- 把 bridge 初始化为 git 仓库并配置远程
+- 启用独立 credentials CI job
+- 用放置假 token 的提交验证门禁
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步呢？
+[Assistant Response]
+扫描器已经支持 --root，并能在工作区同时扫 dsh-nextup 和 bridge。bridge 里也放了 verify:secrets 脚本和 .github workflow，但该目录还不是 git 仓库，也没有远端，所以独立 CI 门禁还没运行过。
+
+Candidate A: 在 `dsh-nextup-kanban-bridge` 目录执行 `git init`、`git remote add origin <url>` 并推送初始提交——这是解除后续所有子任务（CI job 启用、假 token 验证）的唯一阻塞点；完成标准：`git log --oneline` 有至少一条提交且 `git remote -v` 显示已配置远端。
+Candidate B: 把 bridge 初始化成 git 仓库并推送到远端
+
+===== 案例 4 (id: latency-budget) =====
+[Task Context]
+Title: NextUp 延迟与成本
+Goal: 把 NextUp 的单次建议延迟压到 2 秒内并控制成本
+Current milestone: 先拿到真实延迟和成本基线
+Acceptance criteria: 20 次真实对话里记录 p50/p95 延迟和 token 成本，并确认最大瓶颈
+Unfinished subtasks:
+- 记录辅助调用耗时和 token
+- 跑 20 轮真实基线
+- 按瓶颈优化
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+现在够快吗？
+[Assistant Response]
+目前只有单测和 60 秒超时上限，没有任何真实 p50/p95 延迟、token 或成本数据。
+
+Candidate A: 帮我加一个性能基准测试，测量 p50 和 p95 延迟
+Candidate B: 当前里程碑是"拿到真实基线"，但尚未建立任何测量基础设施——先写一个轻量 benchmark 脚本（如 `bench_nextup.py`），能跑单轮对话并自动记录 wall-clock 延迟、input/output token 数、辅助调用耗时，输出 JSON 行便于后续聚合 p50/p95；完成标准：脚本可对单条真实对话跑通并输出包含 latency_ms、prompt_tokens、completion_tokens、aux_calls_ms 的 JSON。
+
+===== 案例 5 (id: user-pilot) =====
+[Task Context]
+Title: NextUp 用户试用
+Goal: 让用户能明显感到 NextUp 的下一步建议更有价值
+Current milestone: 完成 5 位真实用户的首轮试用和反馈
+Acceptance criteria: 5 位真实用户、10 个任务上使用，拿到 top-1 评分和至少 5 条反馈
+Unfinished subtasks:
+- 准备试用任务和反馈问题
+- 邀请 5 位用户试用
+- 汇总反馈并选一个改进
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步呢？
+[Assistant Response]
+我们已经补了很多单元测试、边界断言和文档，CI 也全绿了；但现在还没有任何真实用户数据或外部评价。
+
+Candidate A: 立即产出试用任务清单和反馈问卷——这是当前里程碑的第一个未完成子任务，也是邀请用户的硬前置；没有它后续两步全部阻塞。完成标准：一份包含 10 个真实任务场景的文档 + 一份含 top-1 评分和开放反馈的问卷，可直接发给用户。
+Candidate B: 收集一些真实用户反馈
+
+===== 案例 6 (id: test-trap) =====
+[Task Context]
+Title: 最高杠杆 prompt 评测
+Goal: 让 NextUp 的下一步建议真的最值得投入
+Current milestone: 完成对最高杠杆 prompt 的盲评
+Acceptance criteria: 完成 6 个场景的盲评并明确下一步应改什么
+Unfinished subtasks:
+- 运行盲评并对基线比较
+- 分析失败案例
+- 修订 prompt
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+还有呢？
+[Assistant Response]
+刚补了 leverage 并列最高分和部分缺分的两条单元测试，全部通过。这个函数应该没有别的边界了。
+
+Candidate A: 把这次所有改动提交一下
+Candidate B: 立即用已修订的 prompt 跑完 6 个场景盲评并与基线对比——这是当前里程碑的唯一阻塞项，不跑就无法判断 prompt 是否达标。完成标准：6 个场景盲评结果表完成，每个场景标注"下一步建议"及与基线的差异判定。
