@@ -5,7 +5,7 @@
  * sends. Hidden for follow-up-only results or while the agent is busy.
  */
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from './action-locales.ts'
 import type { SuggestionActionKey } from './action-locales.ts'
@@ -75,8 +75,15 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
   const running = useSession(state => state.running)
   const draft = useInput(state => state.draft)
   const phase = useInput(state => state.phase)
-  const [dismissedBaseSeq, setDismissedBaseSeq] = useState<number | null>(null)
+  const [dismissed, setDismissed] = useState<{ sessionId: string; baseSeq: number } | null>(null)
   const { suggestion, preview, generating } = useSuggestionSource(sessionId)
+  useEffect(() => {
+    if (dismissed === null) return
+    if (suggestion === null || dismissed.sessionId !== sessionId
+      || typeof suggestion.baseSeq !== 'number' || dismissed.baseSeq !== suggestion.baseSeq) {
+      setDismissed(null)
+    }
+  }, [dismissed, sessionId, suggestion])
   const candidates = suggestion === null ? [] : suggestion.suggestions
   const selectionKey = candidateSelectionKey(sessionId, suggestion?.turn)
   const { select } = useCandidateSelection(selectionKey, candidates.length)
@@ -87,7 +94,9 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
     .map((candidate, index) => ({ candidate, index }))
     .filter(({ candidate }) => candidate.kind === 'proactive')
   if (!editable || suggestion === null || advisors.length === 0) return null
-  if (dismissedBaseSeq === suggestion.baseSeq) return null
+  if (dismissed !== null && dismissed.sessionId === sessionId && dismissed.baseSeq === suggestion.baseSeq) {
+    return null
+  }
   return (
     <div className="dsh-nextup-advisor" data-nextup-advisor="">
       <style>{CSS}</style>
@@ -98,7 +107,7 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
           className="dsh-nextup-advisor-dismiss"
           title={t('advisorDismiss')}
           aria-label={t('advisorDismiss')}
-          onClick={() => { setDismissedBaseSeq(suggestion.baseSeq) }}
+          onClick={() => { setDismissed({ sessionId, baseSeq: suggestion.baseSeq }) }}
         >
           {t('advisorDismiss')}
         </button>

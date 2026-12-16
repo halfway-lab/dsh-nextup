@@ -121,6 +121,50 @@ describe('AdvisorSuggestions', () => {
       expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
     }, { timeout: 2500 })
     expect(view.getByText('为搜索接口补输入长度限制测试。')).toBeTruthy()
+
+    // Rolling back to the previously dismissed baseSeq must not resurrect the old dismissal.
+    const callsBeforeRollback = k.fetchMock.mock.calls.length
+    k.setSuggestion(SUGGESTION)
+    await waitFor(() => {
+      expect(k.fetchMock.mock.calls.length).toBeGreaterThan(callsBeforeRollback)
+    }, { timeout: 2500 })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+  })
+
+  it('forgets dismissal when the suggestion becomes null so an old baseSeq is shown again', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+
+    const beforeClear = k.fetchMock.mock.calls.length
+    k.setSuggestion(null)
+    await waitFor(() => {
+      expect(k.fetchMock.mock.calls.length).toBeGreaterThan(beforeClear)
+    }, { timeout: 2500 })
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    k.setSuggestion(SUGGESTION)
+    await waitFor(() => {
+      expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+    }, { timeout: 2500 })
+    expect(view.getByRole('button', { name: '隐藏建议' })).toBeTruthy()
+  })
+
+  it('does not carry dismissal across session changes', async () => {
+    const k = kit()
+    const view = render(<AdvisorSuggestions {...k.props} />)
+    await waitFor(() => { expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull() })
+    fireEvent.click(view.getByRole('button', { name: '隐藏建议' }))
+    expect(view.container.querySelector('[data-nextup-advisor]')).toBeNull()
+
+    view.rerender(<AdvisorSuggestions {...k.props} sessionId="advisor-session-2" />)
+    await waitFor(() => {
+      expect(view.container.querySelector('[data-nextup-advisor]')).not.toBeNull()
+    }, { timeout: 2500 })
+    expect(view.getByRole('button', { name: '隐藏建议' })).toBeTruthy()
   })
 
   it('renders no dismiss button when the suggestion is follow-up-only', async () => {
