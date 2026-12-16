@@ -1503,7 +1503,7 @@ class StreamingPreviewAdapter extends LlmAdapter {
 }
 
 /** Drive the browser read route and return its complete JSON body. */
-async function readRoute(routes: FetchRouteStandin, sessionId: string): Promise<{
+async function readRoute(routes: FetchRouteStandin, sessionId: string, extra?: Record<string, unknown>): Promise<{
   suggestion: NextUpSuggestion | null
   preview: { turn: number; suggestions: string[]; acceptKey: string } | null
   generating: boolean
@@ -1513,7 +1513,7 @@ async function readRoute(routes: FetchRouteStandin, sessionId: string): Promise<
   const response = await route.fetch(new Request(`http://localhost${NEXTUP_ROUTE_PATH}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ sessionId }),
+    body: JSON.stringify({ sessionId, ...(extra ?? {}) }),
   }))
   return await response.json() as never
 }
@@ -1796,5 +1796,71 @@ describe('NextUp v0.4 session context in the mixed prompt', () => {
     expect(followFramed).not.toContain('[Plan Mode]')
     expect(followFramed).not.toContain('[Todo List]')
     expect(followFramed).not.toContain('finish context tests')
+  })
+})
+
+describe('NextUp task context in the mixed prompt', () => {
+  const taskContext = {
+    title: 'Ship task context',
+    goal: 'Make next steps goal-driven',
+    milestone: 'Wire context into generation',
+    acceptanceCriteria: 'A goal-driven suggestion includes a completion criterion',
+    openSubtasks: ['Add parser', 'Add prompt test'],
+    todoDone: 1,
+    todoTotal: 3,
+    progress: 40,
+  }
+
+  function requestText(request: GenerateOptions | undefined): string {
+    return request?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ') ?? ''
+  }
+
+  it('persists board task context from a read request and uses it for automatic generation', async () => {
+    const { ctx, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
+    const adapter = new ImmediateAdapter('A[general]: Wire the parser; Done when: the task-context test passes.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('task-context-auto'))
+    await readRoute(routes, session.id, { taskContext })
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+
+    expect(adapter.requests).toHaveLength(1)
+    expect(adapter.requests[0]?.system).toContain('[Task Context]')
+    expect(adapter.requests[0]?.system).toContain('完成标准')
+    expect(adapter.requests[0]?.system).toContain('micro-fix')
+    const framed = requestText(adapter.requests[0])
+    expect(framed).toContain('[Task Context]')
+    expect(framed).toContain('Goal: Make next steps goal-driven')
+    expect(framed).toContain('Current milestone: Wire context into generation')
+    expect(framed).toContain('Acceptance criteria: A goal-driven suggestion includes a completion criterion')
+    expect(framed).toContain('Unfinished subtasks/todos:\n- Add parser\n- Add prompt test')
+    expect(framed).toContain('Todo progress: 1/3 completed')
+    expect(framed).toContain('Board progress: 40%')
+
+    await readRoute(routes, session.id, { taskContext: null })
+    appendTurn(session, 2, '下一步', '已完成')
+    await settle()
+    expect(requestText(adapter.requests[1])).not.toContain('[Task Context]')
+  })
+
+  it('uses task context from a manual generation request', async () => {
+    const { ctx, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2 })
+    const adapter = new ImmediateAdapter('A[general]: Advance the milestone; Done when: checks pass.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('task-context-manual'))
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    expect(adapter.requests).toHaveLength(1)
+    expect(requestText(adapter.requests[0])).not.toContain('[Task Context]')
+
+    const response = await manual(routes, { sessionId: session.id, taskContext })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ status: 'generated' })
+    expect(adapter.requests).toHaveLength(2)
+    expect(requestText(adapter.requests[1])).toContain('[Task Context]')
+    expect(requestText(adapter.requests[1])).toContain('Current milestone: Wire context into generation')
   })
 })

@@ -4,8 +4,9 @@
 
 - Fold `goal/change`, `plan/mode` and `todo/write` into bounded, redacted transcript context (goal/plan flag/todos); mixed-mode framing and prompt include `[Goal]`, `[Plan Mode]` and `[Todo List]`, while followup mode remains unchanged. Transcript state version 4.
 - Advisor strip adds a localized Dismiss button scoped to `sessionId` + `baseSeq`; dismissal clears on null suggestion, baseSeq rollback/change and session changes, and does not fill or send the draft.
+- Added optional goal-driven `taskContext` for NextUp generation: the next-step board can send title, goal, current milestone, acceptance criteria, unfinished subtasks/todos, todo counts and numeric progress. Mixed prompts get `[Task Context]` and must lead with a next action toward the current milestone plus a completion criterion; the context is normalized, redacted, bounded and reused by automatic generation.
 - Added `pnpm verify:secrets` credential scanner wired into `pnpm check` and CI; it scans working-tree files, the staged diff and recent commit diffs. `SECRETS_HISTORY_DEPTH` defaults to 5 and 0 scans all history (CI uses 0 with full fetch depth). Test fixtures assemble fake secrets at runtime; an exact allowlist covers fake fixtures already present in old commits.
-- Tests: 17 test files / 309 tests pass (synced by verify:test-counts). Design notes: `docs/v0.4-advisor-context.md`. Remaining v0.4 batches: grounding/dedupe, diff/project instructions, chips/feedback, live e2e/budgets.
+- Tests: 18 test files / 314 tests pass (synced by verify:test-counts). Design notes: `docs/v0.4-advisor-context.md`. Remaining v0.4 batches: grounding/dedupe, diff/project instructions, chips/feedback, live e2e/budgets.
 
 ## v0.3.0 (2026-12-15, advisor-led mixed mode)
 

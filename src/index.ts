@@ -42,9 +42,10 @@ import {
 import type { NextUpDomain } from './records.ts'
 import type { NextUpStorageRecord } from './domain.ts'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE } from './transcript.ts'
+import { taskContextFieldOf } from './task-context.ts'
 import { NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH } from './rpc-contract.ts'
 import type { NextUpGenerateStatus } from './rpc-contract.ts'
-import type { NextUpMode, NextUpPreview, NextUpSuggestion, NextUpTranscriptState } from './types.ts'
+import type { NextUpMode, NextUpPreview, NextUpSuggestion, NextUpTaskContext, NextUpTranscriptState } from './types.ts'
 
 // The pure payload outlet (./types.ts, ONE home of the `nextUp`
 // projection-key declaration) re-exported onto the package root keeps the
@@ -120,6 +121,11 @@ interface SessionState {
   } | undefined
   /** Order durable mutations so an older asynchronous put cannot win last. */
   mutation?: Promise<void>
+  /**
+   * Optional board-supplied task context for the next generation. The board
+   * refreshes it on every read; an explicit null clears it. Kept in memory only.
+   */
+  taskContext?: NextUpTaskContext
 }
 
 /** Required LLM and session policy; this plugin adds no defaults. */
@@ -365,6 +371,12 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
     if (sessionId === undefined) return { suggestion: null, preview: null, generating: false }
     const opened = await domain()
     const session = ctx.sessions.get(sessionId)
+    const taskContextField = taskContextFieldOf(body)
+    if (taskContextField.present && session !== undefined) {
+      const state = stateOf(session)
+      if (taskContextField.context === null) delete state.taskContext
+      else state.taskContext = taskContextField.context
+    }
     let preview: NextUpPreview | null = null
     let generating = false
     if (session !== undefined) {
@@ -520,6 +532,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
           if (state.pending?.controller !== controller) return
           state.pending.preview = { turn, ...draft, acceptKey: resolved.acceptKey ?? 'Tab' }
         },
+        state.taskContext,
       )
     }).then(
       (suggested) => persist(suggested),
@@ -587,6 +600,11 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
       const session = ctx.sessions.get(id)
       if (session === undefined) return reply('error', 404)
       const state = stateOf(session)
+      const taskContextField = taskContextFieldOf(body)
+      if (taskContextField.present) {
+        if (taskContextField.context === null) delete state.taskContext
+        else state.taskContext = taskContextField.context
+      }
       const lifecycle = lifecycleProjection.stateOf(session)
       if (disposed || state.pending !== undefined || lifecycle.running) return reply('busy', 409)
       const transcript = transcriptStateOf(session)
@@ -615,6 +633,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
             if (state.pending?.controller !== controller) return
             state.pending.preview = { turn, ...draft, acceptKey: resolved.acceptKey ?? 'Tab' }
           },
+          state.taskContext,
         )
         if (!ownsFlight()) return reply('busy', 409)
         if (result === undefined) {

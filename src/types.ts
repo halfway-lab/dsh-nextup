@@ -157,6 +157,30 @@ export interface NextUpSessionContext {
 }
 
 /**
+ * Optional task-level context supplied by the next-step board for one
+ * generation. This is request-scoped, untrusted input; the host normalizes,
+ * redacts and bounds every field before framing the prompt.
+ */
+export interface NextUpTaskContext {
+  /** Bounded task title. */
+  readonly title?: string
+  /** Task goal / success condition, bounded and redacted. */
+  readonly goal?: string
+  /** First unfinished milestone, bounded and redacted. */
+  readonly milestone?: string
+  /** Acceptance criteria, bounded and redacted. */
+  readonly acceptanceCriteria?: string
+  /** Up to a bounded number of unfinished subtasks / todo items. */
+  readonly openSubtasks?: readonly string[]
+  /** Completed todo count from the task's session checklist, when known. */
+  readonly todoDone?: number
+  /** Total todo count from the task's session checklist, when known. */
+  readonly todoTotal?: number
+  /** Board progress (0-100) only when the board reports a numeric value. */
+  readonly progress?: number
+}
+
+/**
  * Host-only fold state backing the suggestion transcript. DSH >= 0.2.0
  * deprecates synchronous session-history reads for new production callers, so
  * the plugin reconstructs what it needs from committed events instead of
