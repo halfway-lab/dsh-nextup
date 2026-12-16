@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -351,6 +351,15 @@ describe('verify-test-counts parsing', () => {
       })
       expect(readFileSync(docs.agentsPath, 'utf8')).toBe(VALID_AGENTS)
       expect(readFileSync(docs.changelogPath, 'utf8')).toBe(VALID_CHANGELOG)
+      const leftovers = readdirSync(docs.dir).filter(name => name.includes('-backup-'))
+      expect(leftovers).toHaveLength(1)
+      const leftoverPath = join(docs.dir, leftovers[0])
+      expect(readFileSync(leftoverPath, 'utf8')).toBe(VALID_AGENTS)
+      // The leftover backup remains usable for a later manual recovery.
+      writeFileSync(docs.agentsPath, 'corrupted content')
+      renameSync(leftoverPath, docs.agentsPath)
+      expect(readFileSync(docs.agentsPath, 'utf8')).toBe(VALID_AGENTS)
+      expect(readdirSync(docs.dir).some(name => name.includes('-backup-'))).toBe(false)
     } finally {
       docs.cleanup()
     }
