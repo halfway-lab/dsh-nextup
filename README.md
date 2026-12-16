@@ -85,7 +85,7 @@ Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-nex
 - Adapters: `scripts/nextup-cli.mjs` (prompt / parse / suggest) and `scripts/nextup-mcp.mjs` (stdio MCP `nextup_prompt` / `nextup_suggest`). A copied-src, zod-only isolation test proves the standalone path has no DSH runtime dependency.
 - Host feedback calibration: both automatic and manual mixed generation now read feedback rows, summarize them, and append a descriptive `[Feedback Calibration]` weak-prior block; no block when rows are empty and no calibration in followup mode. See [docs/v0.7-feedback-calibration.md](docs/v0.7-feedback-calibration.md).
 - Board progress ledger: the host persists normalized Task Context snapshot deltas per session in the nextup storage domain (bounded, deduped) and adds a `[Board Progress]` block to mixed prompts only; clearing Task Context hides the block. See [docs/v0.7-progress-ledger.md](docs/v0.7-progress-ledger.md).
-- Still pending: real feedback data and ranking calibration.
+- Overall v0.7 loop evidence and limits: [docs/v0.7-loop-evidence.md](docs/v0.7-loop-evidence.md). Still pending: statistical feedback calibration of ranking.
 
 ### Install
 

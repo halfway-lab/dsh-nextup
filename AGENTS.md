@@ -90,3 +90,5 @@ pnpm check           # typecheck + verify:secrets + verify:test-counts + build +
 
 - Feedback calibration block includes accepted candidate counts by leverage bucket and accepted displayed ranks (0=top), separate from explicit worth-it rates. First local feedback row: one accepted top candidate (leverage 85, stability). n=1, no ranking change.
 - Standalone progress parity: `NextUpStandaloneSnapshot.progressLedger` is validated with `nextUpProgressLedgerSchema`; `buildStandalonePrompt` emits the same mixed-only `[Board Progress]` block. MCP snapshot schema exposes the field. The isolation test now copies only zod (allowed dependency) plus src, no DSH packages.
+
+- v0.7 loop close-out evidence: `docs/v0.7-loop-evidence.md`. Local feedback has 2 accepted top-ranked stability rows (leverage 85/80), no explicit worth-it votes; no progress ledger files on disk yet. This is direction-level prototype evidence, not statistical proof, and no ranking adjustment exists.
