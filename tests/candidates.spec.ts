@@ -169,4 +169,17 @@ describe('systemPrompt contracts', () => {
     expect(zh).toContain('不要什么都不说')
     expect(zh).not.toContain('必须至少给出一条 A 行')
   })
+
+  it('prefers a complete verifiable outcome over a pure preparation step', () => {
+    const en = systemPrompt(120, 'English', 3, 'mixed')
+    expect(en).toContain('High leverage is not the same as the smallest preparatory step')
+    expect(en).toContain('smallest complete action that produces a verifiable result')
+    expect(en).toContain('pure inventory, list, or definition document')
+    expect(en).toContain('give the combined verifiable action')
+    const zh = systemPrompt(120, '简体中文', 3, 'mixed')
+    expect(zh).toContain('最高杠杆不等于最细小的准备步骤')
+    expect(zh).toContain('最小完整动作')
+    expect(zh).toContain('不要只输出盘点、列清单或定义文档')
+    expect(zh).toContain('给出合并后的可验证动作')
+  })
 })

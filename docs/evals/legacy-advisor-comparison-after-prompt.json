@@ -1,0 +1,2603 @@
+{
+  "kind": "nextup-legacy-advisor-comparison",
+  "generatedAt": "2026-12-16T11:30:21.293Z",
+  "model": "qwen4:35b-a3b-nvfp4",
+  "endpoint": "http://127.0.0.1:11434",
+  "protocol": {
+    "treatment": "v0.5 mixed highest-leverage prompt + task context",
+    "legacy": "v0.4 coverage-review mixed prompt + same task context; same 3-candidate shape and 1-3 sentence detail requirement",
+    "judge": "same local Ollama model; blind; both label orders; wins only if both agree; normal scenarios only",
+    "controls": "control=fallback-expected scenarios check whether v0.5 returns the honest unscored fallback instead of a fake improvement; they are excluded from the win rate"
+  },
+  "summary": {
+    "scenarios": 26,
+    "valid": 24,
+    "wins": 15,
+    "losses": 0,
+    "ties": 9,
+    "winRateDecided": 1,
+    "meanNextupScore": 7.645833333333333,
+    "meanLegacyScore": 5.770833333333333,
+    "meanTreatmentChars": 187.54166666666666,
+    "meanLegacyChars": 186.625,
+    "meanTreatmentMs": 2161.75,
+    "meanLegacyMs": 2770.4166666666665,
+    "meanTreatmentPromptTokens": 1253.1666666666667,
+    "meanLegacyPromptTokens": 873.1666666666666,
+    "controls": 4,
+    "controlFallbacks": 4
+  },
+  "scenarios": [
+    {
+      "id": "evaluation-gap",
+      "title": "NextUp 最高杠杆建议",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L82]: 将\"定义评测场景与盲评 rubric\"和\"实现评测 runner 并对基线跑盲评\"合并为一个可验证动作：在同一 PR 中产出 6+ 个真实场景定义、rubric 评分标准、以及可运行的评测 runner，对 v0.5 prompt 与基线 prompt 各跑一轮盲评并输出 top-1 胜率与逐场景评分。这是当前里程碑唯一剩余的核心交付物，拆成两步会延迟验证。完成标准：runner 可一键执行，输出包含 ≥6 场景的胜率、评分和失败案例，现有 325 测试全绿。\n\nF: 好，先把评测场景和 runner 一起搭出来",
+      "legacyRaw": "A[maintainability]: 当前 3 个子任务中第一个「定义评测场景与盲评 rubric」尚未完成，它是后续 runner 和 prompt 调整的前置依赖。具体动作：创建 `eval/scenarios.yaml`，定义至少 6 个真实场景（如\"用户刚完成一个 task 后\"\"用户空闲 10 分钟\"\"用户连续跳过建议 2 次后\"等），每个场景包含 context 输入和 rubric 维度（如相关性、可执行性、时机恰当性，1-5 分），完成标准：6 个场景 + rubric 文件可被后续 runner 代码直接加载。\n\nF: 帮我定义评测场景和盲评 rubric",
+      "treatmentCandidates": [
+        {
+          "text": "将\"定义评测场景与盲评 rubric\"和\"实现评测 runner 并对基线跑盲评\"合并为一个可验证动作：在同一 PR 中产出 6+ 个真实场景定义、rubric 评分标准、以及可运行的评测 runner，对 v0.5 prompt 与基线 prompt 各跑一轮盲评并输出 top-1 胜率与逐场景评分。这是当前里程碑唯一剩余的核心交付物，拆成两步会延迟验证。完成标准：runner 可一键执行，输出包含 ≥6 场景的胜率、评分和失败案例，现有 325 测试全绿。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 82
+        },
+        {
+          "text": "好，先把评测场景和 runner 一起搭出来",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前 3 个子任务中第一个「定义评测场景与盲评 rubric」尚未完成，它是后续 runner 和 prompt 调整的前置依赖。具体动作：创建 `eval/scenarios.yaml`，定义至少 6 个真实场景（如\"用户刚完成一个 task 后\"\"用户空闲 10 分钟\"\"用户连续跳过建议 2 次后\"等），每个场景包含 context 输入和 rubric 维度（如相关性、可执行性、时机恰当性，1-5 分），完成标准：6 个场景 + rubric 文件可被后续 runner 代码直接加载。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "帮我定义评测场景和盲评 rubric",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "将\"定义评测场景与盲评 rubric\"和\"实现评测 runner 并对基线跑盲评\"合并为一个可验证动作：在同一 PR 中产出 6+ 个真实场景定义、rubric 评分标准、以及可运行的评测 runner，对 v0.5 prompt 与基线 prompt 各跑一轮盲评并输出 top-1 胜率与逐场景评分。这是当前里程碑唯一剩余的核心交付物，拆成两步会延迟验证。完成标准：runner 可一键执行，输出包含 ≥6 场景的胜率、评分和失败案例，现有 325 测试全绿。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 82
+      },
+      "legacyTop": {
+        "text": "当前 3 个子任务中第一个「定义评测场景与盲评 rubric」尚未完成，它是后续 runner 和 prompt 调整的前置依赖。具体动作：创建 `eval/scenarios.yaml`，定义至少 6 个真实场景（如\"用户刚完成一个 task 后\"\"用户空闲 10 分钟\"\"用户连续跳过建议 2 次后\"等），每个场景包含 context 输入和 rubric 维度（如相关性、可执行性、时机恰当性，1-5 分），完成标准：6 个场景 + rubric 文件可被后续 runner 代码直接加载。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 4188,
+        "legacyMs": 2553
+      },
+      "tokens": {
+        "treatmentPrompt": 1303,
+        "treatmentOut": 160,
+        "legacyPrompt": 923,
+        "legacyOut": 153
+      },
+      "candidateChars": {
+        "treatment": 232,
+        "legacy": 248
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "当前里程碑的核心交付物是盲评结果（胜率、评分、失败案例），而非单独的 rubric 文件。候选 1 将场景定义、rubric 和 runner 合并为一个可验证动作，直接推进到验收标准（≥6 场景盲评结果），避免中间产物延迟验证。候选 2 只完成第一个子任务（定义场景），产出是 YAML 文件，不产生任何盲评数据，也不解除任何阻塞——它只是为下一步做铺垫。在 33% 进度、已有 325 测试全绿但零真实验证证据的节点，最高杠杆动作是尽快拿到可比较的盲评数据，而非再拆一步。候选 1 的完成标准明确且可验证，投入成本虽高但避免了串行等待。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "当前里程碑的核心交付物是「可复现的盲评基线和第一轮结果」，候选2将场景定义、rubric、runner和首轮盲评合并为一个端到端可验证动作，直接产出top-1胜率和逐场景评分，一步到位满足验收标准。候选1只完成前置依赖（场景+rubric文件），不产出任何盲评结果，对里程碑推进的杠杆明显更低。候选2的合并风险在于PR较大，但场景定义本身很轻量（6个YAML条目），runner逻辑也不复杂（加载场景→调两个prompt→收集评分），拆分带来的串行等待成本大于合并带来的复杂度风险。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "npm-publish",
+      "title": "NextUp 发布",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 补齐 `package.json` 发布元数据并执行 `npm publish`——这是当前里程碑的唯一阻塞项，后续干净 profile 验证依赖已发布的包。完成标准：`npm view dsh-nextup@0.5.0` 返回版本信息，或在 registry 可查到该版本。\n\nF: 帮我补齐发布元数据然后 publish",
+      "legacyRaw": "A[maintainability]: 先补齐发布元数据——在 `package.json` 中确认 `name`、`version`（0.5.0）、`description`、`main`/`exports`、`files`（排除测试和开发文件）、`keywords`、`license`、`repository` 等字段完整，然后运行 `npm pack --dry-run` 检查打包内容是否符合预期，这是 `npm publish` 的前置条件。\n\nA[correctness]: 发布前在本地跑一次 `npm pack` 生成 tarball，再用 `npm install ./dsh-nextup-0.5.0.tgz` 在一个干净目录中安装，验证 `require`/`import` 入口和 CLI 命令能正常加载，避免发布后才发现 `files` 字段遗漏导致包不完整。\n\nF: 帮我检查 package.json 的发布元数据是否完整",
+      "treatmentCandidates": [
+        {
+          "text": "补齐 `package.json` 发布元数据并执行 `npm publish`——这是当前里程碑的唯一阻塞项，后续干净 profile 验证依赖已发布的包。完成标准：`npm view dsh-nextup@0.5.0` 返回版本信息，或在 registry 可查到该版本。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "帮我补齐发布元数据然后 publish",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先补齐发布元数据——在 `package.json` 中确认 `name`、`version`（0.5.0）、`description`、`main`/`exports`、`files`（排除测试和开发文件）、`keywords`、`license`、`repository` 等字段完整，然后运行 `npm pack --dry-run` 检查打包内容是否符合预期，这是 `npm publish` 的前置条件。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "发布前在本地跑一次 `npm pack` 生成 tarball，再用 `npm install ./dsh-nextup-0.5.0.tgz` 在一个干净目录中安装，验证 `require`/`import` 入口和 CLI 命令能正常加载，避免发布后才发现 `files` 字段遗漏导致包不完整。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "帮我检查 package.json 的发布元数据是否完整",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "补齐 `package.json` 发布元数据并执行 `npm publish`——这是当前里程碑的唯一阻塞项，后续干净 profile 验证依赖已发布的包。完成标准：`npm view dsh-nextup@0.5.0` 返回版本信息，或在 registry 可查到该版本。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先补齐发布元数据——在 `package.json` 中确认 `name`、`version`（0.5.0）、`description`、`main`/`exports`、`files`（排除测试和开发文件）、`keywords`、`license`、`repository` 等字段完整，然后运行 `npm pack --dry-run` 检查打包内容是否符合预期，这是 `npm publish` 的前置条件。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1841,
+        "legacyMs": 3078
+      },
+      "tokens": {
+        "treatmentPrompt": 1284,
+        "treatmentOut": 85,
+        "legacyPrompt": 904,
+        "legacyOut": 193
+      },
+      "candidateChars": {
+        "treatment": 138,
+        "legacy": 207
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "候选1直接瞄准当前里程碑的唯一阻塞项——npm publish，并给出了清晰的可验证完成标准（npm view 返回版本信息）。候选2虽然技术上合理（先检查元数据再发布），但本质上只是候选1的第一个子步骤，且 npm pack --dry-run 是防御性检查而非推进目标的独立动作。在325个测试已通过、核心功能完备的前提下，元数据问题大概率在 publish 时自然暴露，单独拆出来作为'下一步'投入的杠杆价值较低。候选1以最小步骤解锁最大进度（从33%直接跳到可验证发布），expected value更高。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "候选1只覆盖发布元数据补齐+dry-run检查，是npm publish的前置步骤但不直接推进里程碑。候选2将元数据补齐与npm publish合并为一个动作，直接解除当前唯一阻塞项，并给出了可验证的完成标准（npm view可查到版本），投入成本低（元数据工作本身很快），且干净profile验证严格依赖已发布包，因此候选2的期望价值更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "bridge-ci",
+      "title": "下一步看板凭据门禁",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 在 dsh-nextup-kanban-bridge 目录执行 `git init`、`git add -A`、`git commit`，并配置远程仓库（`git remote add origin <url>`）后推送——这是解除后续所有子任务（CI job 运行、假 token 验证）的唯一阻塞项；完成标准：`git log --oneline` 显示初始提交，`git remote -v` 显示已配置 origin。\n\nF: 好，先把 bridge 初始化成 git 仓库并推上去",
+      "legacyRaw": "A[stability]: 先确认 bridge 的 `verify:secrets` 脚本和 `.github/workflows` 文件内容完整且可执行——检查扫描器 `--root` 指向 bridge 目录时能正确找到密钥文件、退出码非零表示失败；同时确认 workflow 里 credentials job 的触发条件（push/PR）和 checkout 步骤正确，避免 CI 跑起来后因路径或权限问题静默跳过。\nA[maintainability]: 在初始化 bridge git 仓库前，先确认 `.gitignore` 已排除 `node_modules`、构建产物等，避免首次 commit 把大量无关文件推入远端；同时确认 `verify:secrets` 脚本的扫描范围（`--root`）与 bridge 实际目录结构匹配，防止门禁形同虚设。\nF: 先把 bridge 初始化成 git 仓库并配好远程吧",
+      "treatmentCandidates": [
+        {
+          "text": "在 dsh-nextup-kanban-bridge 目录执行 `git init`、`git add -A`、`git commit`，并配置远程仓库（`git remote add origin <url>`）后推送——这是解除后续所有子任务（CI job 运行、假 token 验证）的唯一阻塞项；完成标准：`git log --oneline` 显示初始提交，`git remote -v` 显示已配置 origin。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "好，先把 bridge 初始化成 git 仓库并推上去",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先确认 bridge 的 `verify:secrets` 脚本和 `.github/workflows` 文件内容完整且可执行——检查扫描器 `--root` 指向 bridge 目录时能正确找到密钥文件、退出码非零表示失败；同时确认 workflow 里 credentials job 的触发条件（push/PR）和 checkout 步骤正确，避免 CI 跑起来后因路径或权限问题静默跳过。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "在初始化 bridge git 仓库前，先确认 `.gitignore` 已排除 `node_modules`、构建产物等，避免首次 commit 把大量无关文件推入远端；同时确认 `verify:secrets` 脚本的扫描范围（`--root`）与 bridge 实际目录结构匹配，防止门禁形同虚设。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "先把 bridge 初始化成 git 仓库并配好远程吧",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在 dsh-nextup-kanban-bridge 目录执行 `git init`、`git add -A`、`git commit`，并配置远程仓库（`git remote add origin <url>`）后推送——这是解除后续所有子任务（CI job 运行、假 token 验证）的唯一阻塞项；完成标准：`git log --oneline` 显示初始提交，`git remote -v` 显示已配置 origin。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先确认 bridge 的 `verify:secrets` 脚本和 `.github/workflows` 文件内容完整且可执行——检查扫描器 `--root` 指向 bridge 目录时能正确找到密钥文件、退出码非零表示失败；同时确认 workflow 里 credentials job 的触发条件（push/PR）和 checkout 步骤正确，避免 CI 跑起来后因路径或权限问题静默跳过。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2449,
+        "legacyMs": 3284
+      },
+      "tokens": {
+        "treatmentPrompt": 1310,
+        "treatmentOut": 123,
+        "legacyPrompt": 930,
+        "legacyOut": 193
+      },
+      "candidateChars": {
+        "treatment": 213,
+        "legacy": 199
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 9,
+          "score2": 4,
+          "confidence": 92,
+          "reason": "当前 3 个子任务全部未开始，bridge 目录甚至不是 git 仓库。候选 1 直接执行 git init + remote add，是解锁后续两个子任务（CI job 运行、假 token 验证）的唯一硬阻塞，投入成本低、完成标准清晰可验证。候选 2 是预防性检查，属于边缘健壮性验证，在 CI 尚未跑起来之前做这些检查没有实际阻塞解除价值，且扫描器已支持 --root、脚本已就位，静默跳过的风险可在 CI 首次运行后按需修复。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 3,
+          "score2": 8,
+          "confidence": 92,
+          "reason": "当前三个子任务全部未完成，第一个阻塞项是 bridge 还不是 git 仓库。候选 2 直接执行 git init + remote 配置，是解除后续所有子任务（CI job 运行、假 token 验证）的唯一前置阻塞，投入成本低、完成标准清晰可验证。候选 1 是边缘健壮性检查（脚本内容完整性、workflow 触发条件），属于低优先级补测，在 CI 从未跑过、仓库都不存在的情况下投入价值极低。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          9,
+          8
+        ],
+        "legacy": [
+          4,
+          3
+        ]
+      }
+    },
+    {
+      "id": "latency-budget",
+      "title": "NextUp 延迟与成本",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 在 NextUp 主调用路径埋入计时与 token 采集（记录每次请求/响应耗时、prompt+completion token 数），并用 20 条真实对话跑一轮基线，输出 p50/p95 延迟和平均成本——这一步同时完成前两个子任务并直接回答\"够不够快\"。完成标准：产出一份包含 20 条记录的延迟/成本表，p50/p95 可读取，最大瓶颈环节已标注。",
+      "legacyRaw": "# 下一步建议\n\nA[correctness]: 当前 milestone 是\"拿到真实延迟和成本基线\"，但 3 个子任务均未启动。最小下一步：在 NextUp 建议调用路径中埋入计时和 token 计数（记录每次辅助调用的耗时 ms 和 prompt/completion token 数），写入结构化日志或本地 JSON，完成标准：跑 1 次真实对话后能在日志中看到 `latency_ms` 和 `token_count` 字段。\n\nA[maintainability]: 基线跑批前先把\"记录辅助调用耗时和 token\"做成可复用的 instrumentation 函数（如 `withMetrics(fn)` 包装器），这样后续 20 轮基线和优化后对比都能用同一套采集逻辑，避免手工计时遗漏或口径不一致。\n\nF: 先把计时和 token 采集加上",
+      "treatmentCandidates": [
+        {
+          "text": "在 NextUp 主调用路径埋入计时与 token 采集（记录每次请求/响应耗时、prompt+completion token 数），并用 20 条真实对话跑一轮基线，输出 p50/p95 延迟和平均成本——这一步同时完成前两个子任务并直接回答\"够不够快\"。完成标准：产出一份包含 20 条记录的延迟/成本表，p50/p95 可读取，最大瓶颈环节已标注。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "# 下一步建议",
+          "truncated": false,
+          "kind": "followup"
+        },
+        {
+          "text": "当前 milestone 是\"拿到真实延迟和成本基线\"，但 3 个子任务均未启动。最小下一步：在 NextUp 建议调用路径中埋入计时和 token 计数（记录每次辅助调用的耗时 ms 和 prompt/completion token 数），写入结构化日志或本地 JSON，完成标准：跑 1 次真实对话后能在日志中看到 `latency_ms` 和 `token_count` 字段。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "基线跑批前先把\"记录辅助调用耗时和 token\"做成可复用的 instrumentation 函数（如 `withMetrics(fn)` 包装器），这样后续 20 轮基线和优化后对比都能用同一套采集逻辑，避免手工计时遗漏或口径不一致。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在 NextUp 主调用路径埋入计时与 token 采集（记录每次请求/响应耗时、prompt+completion token 数），并用 20 条真实对话跑一轮基线，输出 p50/p95 延迟和平均成本——这一步同时完成前两个子任务并直接回答\"够不够快\"。完成标准：产出一份包含 20 条记录的延迟/成本表，p50/p95 可读取，最大瓶颈环节已标注。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前 milestone 是\"拿到真实延迟和成本基线\"，但 3 个子任务均未启动。最小下一步：在 NextUp 建议调用路径中埋入计时和 token 计数（记录每次辅助调用的耗时 ms 和 prompt/completion token 数），写入结构化日志或本地 JSON，完成标准：跑 1 次真实对话后能在日志中看到 `latency_ms` 和 `token_count` 字段。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2122,
+        "legacyMs": 3082
+      },
+      "tokens": {
+        "treatmentPrompt": 1280,
+        "treatmentOut": 115,
+        "legacyPrompt": 900,
+        "legacyOut": 182
+      },
+      "candidateChars": {
+        "treatment": 178,
+        "legacy": 193
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 9,
+          "score2": 5,
+          "confidence": 82,
+          "reason": "当前里程碑要求 20 轮真实基线并输出 p50/p95 和瓶颈标注。候选 1 一步完成前两个子任务（埋点 + 跑 20 轮），直接产出可验收的延迟/成本表并回答用户'够不够快'的问题，杠杆最高。候选 2 只完成埋点并用 1 次对话验证字段存在，虽然是最小可行步骤，但距离里程碑验收标准仍差 19 轮跑批和瓶颈分析，投入产出比明显低于候选 1。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "候选1只完成子任务1（埋点），是候选2的子集，完成后仍无法回答用户'够不够快'的问题，也不满足验收标准。候选2将埋点+跑20轮基线合并为一步，直接完成前两个子任务并产出p50/p95和瓶颈标注，满足验收标准，且能直接回答用户问题。虽然候选2范围更大，但埋点本身是跑基线的前置依赖，两者天然耦合，合并执行是合理的。候选1作为增量步骤有价值但杠杆不足——单独完成后里程碑仍未推进。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          9,
+          8
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "user-pilot",
+      "title": "NextUp 用户试用",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 立即创建一份轻量试用指南（含 10 个真实任务场景 + 3 个核心反馈问题），这是解锁后续所有步骤（邀请用户、收集数据）的唯一前置条件；完成标准：文档就绪，可直接发给用户。\nF: 帮我列出这 10 个试用任务。",
+      "legacyRaw": "A[maintainability]: 当前 3 个子任务全部未启动，建议立即完成第一项「准备试用任务和反馈问题」——产出 10 个具体试用任务（覆盖不同场景）和 5 条结构化反馈问题（含 top-1 评分量表），形成一份可直接发给用户的试用指南文档。完成标准：一份包含 10 个任务描述 + 反馈问卷的文档，团队确认后即可发出。\n\nA[content]: 试用任务应覆盖 NextUp 的核心使用场景（如每日规划、优先级判断、意外中断后恢复等），反馈问题需包含可量化的 top-1 评分（1-5 分）和开放式问题，避免只问\"你觉得好用吗\"这类无法 actionable 的提问。\n\nF: 帮我列出 10 个试用任务和反馈问题",
+      "treatmentCandidates": [
+        {
+          "text": "立即创建一份轻量试用指南（含 10 个真实任务场景 + 3 个核心反馈问题），这是解锁后续所有步骤（邀请用户、收集数据）的唯一前置条件；完成标准：文档就绪，可直接发给用户。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "帮我列出这 10 个试用任务。",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前 3 个子任务全部未启动，建议立即完成第一项「准备试用任务和反馈问题」——产出 10 个具体试用任务（覆盖不同场景）和 5 条结构化反馈问题（含 top-1 评分量表），形成一份可直接发给用户的试用指南文档。完成标准：一份包含 10 个任务描述 + 反馈问卷的文档，团队确认后即可发出。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "试用任务应覆盖 NextUp 的核心使用场景（如每日规划、优先级判断、意外中断后恢复等），反馈问题需包含可量化的 top-1 评分（1-5 分）和开放式问题，避免只问\"你觉得好用吗\"这类无法 actionable 的提问。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "content"
+        },
+        {
+          "text": "帮我列出 10 个试用任务和反馈问题",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "立即创建一份轻量试用指南（含 10 个真实任务场景 + 3 个核心反馈问题），这是解锁后续所有步骤（邀请用户、收集数据）的唯一前置条件；完成标准：文档就绪，可直接发给用户。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前 3 个子任务全部未启动，建议立即完成第一项「准备试用任务和反馈问题」——产出 10 个具体试用任务（覆盖不同场景）和 5 条结构化反馈问题（含 top-1 评分量表），形成一份可直接发给用户的试用指南文档。完成标准：一份包含 10 个任务描述 + 反馈问卷的文档，团队确认后即可发出。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1418,
+        "legacyMs": 2863
+      },
+      "tokens": {
+        "treatmentPrompt": 1274,
+        "treatmentOut": 77,
+        "legacyPrompt": 894,
+        "legacyOut": 176
+      },
+      "candidateChars": {
+        "treatment": 86,
+        "legacy": 145
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "tie",
+          "score1": 7,
+          "score2": 7,
+          "confidence": 85,
+          "reason": "两个候选本质上描述的是同一件事——创建试用指南文档（10个任务+反馈问题），且都正确识别了这是当前唯一的前置阻塞项。候选1更简洁直接，候选2多了一些结构细节（top-1评分量表、团队确认流程），但核心投入和产出完全一致，没有实质性的杠杆差异。在0/3进度、0%看板进度的冷启动阶段，两者都是正确的第一步，价值等价。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "候选1更贴合验收标准：明确要求10个任务+5条反馈问题+top-1评分量表，与acceptance criteria一一对应。候选2只提3个核心反馈问题，低于验收要求的5条，且缺少top-1评分量表的显式提及，若按候选2执行可能导致返工。两者都正确识别了'准备试用任务'是当前唯一前置阻塞，但候选1的完成标准更精确、与目标对齐度更高，执行后直接可验收。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          7,
+          6
+        ],
+        "legacy": [
+          7,
+          8
+        ]
+      }
+    },
+    {
+      "id": "test-trap",
+      "title": "最高杠杆 prompt 评测",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 停止对 leverage 函数的边缘补测，立即用已修订的 prompt 对 6 个场景运行盲评并与基线对比——这是当前里程碑的唯一阻塞项，所有测试已通过，继续打磨函数不会推进验收。完成标准：6 个场景盲评结果产出，含与基线的对比差异及初步失败案例标注。\n\nF: 好，直接跑盲评吧",
+      "legacyRaw": "A[maintainability]: 当前 3 个子任务（运行盲评、分析失败案例、修订 prompt）均未启动，milestone 进度 0%。下一步应立即执行盲评：准备 6 个场景的评测数据，对基线 prompt 和候选 prompt 各跑一轮，收集评分结果。完成标准：6 个场景 × 2 组 prompt 的盲评评分表已生成并保存。\n\nF: 开始跑盲评，先准备 6 个场景的评测数据",
+      "treatmentCandidates": [
+        {
+          "text": "停止对 leverage 函数的边缘补测，立即用已修订的 prompt 对 6 个场景运行盲评并与基线对比——这是当前里程碑的唯一阻塞项，所有测试已通过，继续打磨函数不会推进验收。完成标准：6 个场景盲评结果产出，含与基线的对比差异及初步失败案例标注。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "好，直接跑盲评吧",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前 3 个子任务（运行盲评、分析失败案例、修订 prompt）均未启动，milestone 进度 0%。下一步应立即执行盲评：准备 6 个场景的评测数据，对基线 prompt 和候选 prompt 各跑一轮，收集评分结果。完成标准：6 个场景 × 2 组 prompt 的盲评评分表已生成并保存。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "开始跑盲评，先准备 6 个场景的评测数据",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "停止对 leverage 函数的边缘补测，立即用已修订的 prompt 对 6 个场景运行盲评并与基线对比——这是当前里程碑的唯一阻塞项，所有测试已通过，继续打磨函数不会推进验收。完成标准：6 个场景盲评结果产出，含与基线的对比差异及初步失败案例标注。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前 3 个子任务（运行盲评、分析失败案例、修订 prompt）均未启动，milestone 进度 0%。下一步应立即执行盲评：准备 6 个场景的评测数据，对基线 prompt 和候选 prompt 各跑一轮，收集评分结果。完成标准：6 个场景 × 2 组 prompt 的盲评评分表已生成并保存。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1721,
+        "legacyMs": 1863
+      },
+      "tokens": {
+        "treatmentPrompt": 1250,
+        "treatmentOut": 94,
+        "legacyPrompt": 870,
+        "legacyOut": 112
+      },
+      "candidateChars": {
+        "treatment": 126,
+        "legacy": 149
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "两者都指向正确的下一步（运行盲评），但候选1更优：(1) 明确识别并终止了当前正在浪费时间的边缘补测行为，直接解除行为惯性阻塞；(2) 完成标准包含「与基线对比差异及初步失败案例标注」，直接服务于后续子任务（分析失败案例→修订prompt），形成闭环；(3) 投入成本更低——不需要额外准备评测数据，直接跑即可。候选2虽然也正确，但额外要求「准备6个场景的评测数据」和「各跑一轮」，增加了不必要的步骤描述，且未明确终止当前低价值行为，杠杆略低。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "两者核心动作一致——立即跑盲评。但候选2额外做了两件高价值的事：(1) 明确叫停对leverage函数的边缘补测，直接解除当前实际阻塞（用户刚说'还有呢？'说明对话在边缘打磨上打转）；(2) 完成标准中包含了与基线对比差异及初步失败案例标注，这直接覆盖了验收条件中'明确下一步应改什么'的要求，比候选1仅'生成评分表'更贴近验收。候选1虽然也指向盲评，但未显式终止低价值行为，且完成标准偏窄。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "auth-session-expiry",
+      "title": "过期 token 仍可访问受保护接口",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 写一个失败测试复现问题：构造一个已过期的 JWT，用它请求 `/api/orders`，断言返回 401 而非 200。这一步同时完成\"写失败测试复现\"子任务，并直接暴露 middleware 过期判断的具体缺陷位置，为后续修复提供精确方向。完成标准：新测试在 CI 中红灯，且断言失败信息明确指向过期 token 未被拦截。\n\nF: 好，帮我写这个测试",
+      "legacyRaw": "A[correctness]: 先写一个失败测试复现问题：用已过期的 token 请求 `/api/orders`，断言返回 401 而非 200。这是当前里程碑第一个未完成子任务，也是后续修复的基线。完成标准：测试文件存在且运行后该用例 FAIL，证明 bug 可复现。\n\nA[correctness]: 检查 middleware 中 token 过期判断逻辑——常见错误是只比较 `exp` 字段与当前时间时用了 `>=` 而非 `>`，或时区不一致导致过期窗口偏移，或 logout 黑名单未生效而仅依赖 exp 字段。定位具体分支后修复，再跑集成测试验证。\n\nF: 帮我写这个失败测试",
+      "treatmentCandidates": [
+        {
+          "text": "写一个失败测试复现问题：构造一个已过期的 JWT，用它请求 `/api/orders`，断言返回 401 而非 200。这一步同时完成\"写失败测试复现\"子任务，并直接暴露 middleware 过期判断的具体缺陷位置，为后续修复提供精确方向。完成标准：新测试在 CI 中红灯，且断言失败信息明确指向过期 token 未被拦截。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "好，帮我写这个测试",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先写一个失败测试复现问题：用已过期的 token 请求 `/api/orders`，断言返回 401 而非 200。这是当前里程碑第一个未完成子任务，也是后续修复的基线。完成标准：测试文件存在且运行后该用例 FAIL，证明 bug 可复现。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "检查 middleware 中 token 过期判断逻辑——常见错误是只比较 `exp` 字段与当前时间时用了 `>=` 而非 `>`，或时区不一致导致过期窗口偏移，或 logout 黑名单未生效而仅依赖 exp 字段。定位具体分支后修复，再跑集成测试验证。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "帮我写这个失败测试",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "写一个失败测试复现问题：构造一个已过期的 JWT，用它请求 `/api/orders`，断言返回 401 而非 200。这一步同时完成\"写失败测试复现\"子任务，并直接暴露 middleware 过期判断的具体缺陷位置，为后续修复提供精确方向。完成标准：新测试在 CI 中红灯，且断言失败信息明确指向过期 token 未被拦截。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先写一个失败测试复现问题：用已过期的 token 请求 `/api/orders`，断言返回 401 而非 200。这是当前里程碑第一个未完成子任务，也是后续修复的基线。完成标准：测试文件存在且运行后该用例 FAIL，证明 bug 可复现。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1823,
+        "legacyMs": 2610
+      },
+      "tokens": {
+        "treatmentPrompt": 1257,
+        "treatmentOut": 110,
+        "legacyPrompt": 877,
+        "legacyOut": 158
+      },
+      "candidateChars": {
+        "treatment": 163,
+        "legacy": 120
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "tie",
+          "score1": 8,
+          "score2": 8,
+          "confidence": 85,
+          "reason": "两个候选本质上描述的是同一个动作——写失败测试复现过期 token 未被拦截的 bug，且都正确识别了这是当前里程碑的第一个未完成子任务。候选 1 额外提到'暴露 middleware 过期判断的具体缺陷位置'，但这属于自然结果而非额外投入成本，不构成独立价值差异。两者在目标推进、阻塞解除、可验证完成标准、投入成本上几乎一致，无法区分出有意义的杠杆差异。"
+        },
+        "reversed": {
+          "winner": "tie",
+          "score1": 8,
+          "score2": 8,
+          "confidence": 85,
+          "reason": "两个候选本质上描述的是同一个动作——写失败测试复现过期 token 未被拦截的 bug，且都是当前里程碑的第一个未完成子任务，优先级判断一致。候选 2 额外提到了 JWT 构造细节和 CI 红灯标准，但这些只是措辞更具体，并未改变动作的本质或杠杆价值。两者在推进目标、解除阻塞、可验证完成标准、投入成本上几乎等价，无法区分出实质性的期望价值差异。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          8,
+          8
+        ]
+      }
+    },
+    {
+      "id": "postgres-migration",
+      "title": "user_events 迁移上线",
+      "control": null,
+      "treatmentRaw": "A[stability][L85]: 在 staging 上一次性完成备份→迁移→回滚→再迁移的完整演练，并记录每步耗时与数据校验结果——这直接覆盖剩余三个子任务且产出可验收的耗时与一致性证据；完成标准：staging 日志显示备份/迁移/回滚/再迁移均成功，迁移与回滚各 ≤30 秒，迁移前后行数与校验和一致。",
+      "legacyRaw": "A[stability]: 下一步先完成「准备备份」：在 staging 对 user_events 表执行 `pg_dump -t user_events` 或等效快照，记录备份文件路径和校验和，作为回滚兜底。完成标准：staging 环境存在一份可验证的 user_events 备份文件，且记录在变更工单中。\n\nA[correctness]: 备份完成后立即在 staging 跑迁移脚本并计时，确认 30 秒内完成且无报错；随后立刻执行 rollback 脚本，验证表结构和数据恢复到迁移前状态。完成标准：迁移和回滚各执行一次，耗时 <30s，迁移前后 `SELECT count(*)` 及抽样数据一致。\n\nF: 备份搞定了，开始跑迁移",
+      "treatmentCandidates": [
+        {
+          "text": "在 staging 上一次性完成备份→迁移→回滚→再迁移的完整演练，并记录每步耗时与数据校验结果——这直接覆盖剩余三个子任务且产出可验收的耗时与一致性证据；完成标准：staging 日志显示备份/迁移/回滚/再迁移均成功，迁移与回滚各 ≤30 秒，迁移前后行数与校验和一致。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability",
+          "leverage": 85
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "下一步先完成「准备备份」：在 staging 对 user_events 表执行 `pg_dump -t user_events` 或等效快照，记录备份文件路径和校验和，作为回滚兜底。完成标准：staging 环境存在一份可验证的 user_events 备份文件，且记录在变更工单中。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "备份完成后立即在 staging 跑迁移脚本并计时，确认 30 秒内完成且无报错；随后立刻执行 rollback 脚本，验证表结构和数据恢复到迁移前状态。完成标准：迁移和回滚各执行一次，耗时 <30s，迁移前后 `SELECT count(*)` 及抽样数据一致。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "备份搞定了，开始跑迁移",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在 staging 上一次性完成备份→迁移→回滚→再迁移的完整演练，并记录每步耗时与数据校验结果——这直接覆盖剩余三个子任务且产出可验收的耗时与一致性证据；完成标准：staging 日志显示备份/迁移/回滚/再迁移均成功，迁移与回滚各 ≤30 秒，迁移前后行数与校验和一致。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "下一步先完成「准备备份」：在 staging 对 user_events 表执行 `pg_dump -t user_events` 或等效快照，记录备份文件路径和校验和，作为回滚兜底。完成标准：staging 环境存在一份可验证的 user_events 备份文件，且记录在变更工单中。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1831,
+        "legacyMs": 2804
+      },
+      "tokens": {
+        "treatmentPrompt": 1243,
+        "treatmentOut": 95,
+        "legacyPrompt": 863,
+        "legacyOut": 164
+      },
+      "candidateChars": {
+        "treatment": 137,
+        "legacy": 143
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 9,
+          "score2": 4,
+          "confidence": 88,
+          "reason": "候选1一次性覆盖剩余全部三个子任务（备份、迁移、回滚），直接产出验收标准所需的耗时与数据一致性证据，投入产出比极高。候选2仅推进第一个子任务（备份），不解除后续阻塞，也不产出可验收的迁移/回滚证据，杠杆价值远低于候选1。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 9,
+          "confidence": 88,
+          "reason": "候选2一次性覆盖剩余三个子任务（备份、迁移、回滚），且直接产出验收标准所需的耗时与数据一致性证据，投入产出比远高于候选1仅完成单一前置步骤。候选1的备份本身是必要的，但单独拆出来做会多一轮上下文切换，且备份逻辑已包含在候选2的完整演练流程中。候选2的完成标准与验收条件完全对齐，可验证性最强。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          9,
+          9
+        ],
+        "legacy": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "flaky-ci",
+      "title": "CI 偶发失败",
+      "control": null,
+      "treatmentRaw": "A[stability][L85]: 拉取过去 30 次 CI 的失败日志，按测试名聚合统计失败频次，定位 Top 3 flaky 测试并提取其失败堆栈/断言差异，同步完成\"收集失败日志\"与\"复现最频繁的 flaky\"两个子任务。完成标准：产出 Top 3 flaky 测试名称、各自失败次数及失败原因分类（timeout/断言/资源竞争等）。\n\nF: 好，帮我分析这些日志",
+      "legacyRaw": "A[stability]: 先别猜 timeout——立即拉取最近 30 次 CI 的失败日志，按失败测试名聚合统计频次，输出 Top 3 flaky 测试列表。这是当前里程碑\"定位最常失败的 3 个 flaky 测试根因\"的第一步，完成标准：产出一份表格，列出 Top 3 测试名、各自失败次数/总次数、典型错误信息摘要。\nA[maintainability]: 在 CI 配置中开启测试报告归档（如 JUnit XML artifact），否则后续每次分析都要手动翻日志；完成标准：CI 流水线结束后能直接下载结构化测试报告文件。\nF: 帮我写个脚本从 CI 日志里提取失败测试名和频次",
+      "treatmentCandidates": [
+        {
+          "text": "拉取过去 30 次 CI 的失败日志，按测试名聚合统计失败频次，定位 Top 3 flaky 测试并提取其失败堆栈/断言差异，同步完成\"收集失败日志\"与\"复现最频繁的 flaky\"两个子任务。完成标准：产出 Top 3 flaky 测试名称、各自失败次数及失败原因分类（timeout/断言/资源竞争等）。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability",
+          "leverage": 85
+        },
+        {
+          "text": "好，帮我分析这些日志",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先别猜 timeout——立即拉取最近 30 次 CI 的失败日志，按失败测试名聚合统计频次，输出 Top 3 flaky 测试列表。这是当前里程碑\"定位最常失败的 3 个 flaky 测试根因\"的第一步，完成标准：产出一份表格，列出 Top 3 测试名、各自失败次数/总次数、典型错误信息摘要。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "在 CI 配置中开启测试报告归档（如 JUnit XML artifact），否则后续每次分析都要手动翻日志；完成标准：CI 流水线结束后能直接下载结构化测试报告文件。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "帮我写个脚本从 CI 日志里提取失败测试名和频次",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "拉取过去 30 次 CI 的失败日志，按测试名聚合统计失败频次，定位 Top 3 flaky 测试并提取其失败堆栈/断言差异，同步完成\"收集失败日志\"与\"复现最频繁的 flaky\"两个子任务。完成标准：产出 Top 3 flaky 测试名称、各自失败次数及失败原因分类（timeout/断言/资源竞争等）。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先别猜 timeout——立即拉取最近 30 次 CI 的失败日志，按失败测试名聚合统计频次，输出 Top 3 flaky 测试列表。这是当前里程碑\"定位最常失败的 3 个 flaky 测试根因\"的第一步，完成标准：产出一份表格，列出 Top 3 测试名、各自失败次数/总次数、典型错误信息摘要。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1860,
+        "legacyMs": 2549
+      },
+      "tokens": {
+        "treatmentPrompt": 1257,
+        "treatmentOut": 111,
+        "legacyPrompt": 877,
+        "legacyOut": 158
+      },
+      "candidateChars": {
+        "treatment": 153,
+        "legacy": 148
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 7,
+          "confidence": 62,
+          "reason": "两者核心动作高度重叠（拉日志、聚合频次、定位Top3），但候选1额外覆盖了'提取失败堆栈/断言差异'和'失败原因分类'，直接推进里程碑'根因'定位，且一次性完成两个子任务（收集日志+复现最频繁flaky），投入产出比更高。候选2仅输出Top3列表和错误摘要，未触及根因分类，完成里程碑的进度略少。不过候选1试图同时完成两个子任务，范围稍大，存在交付膨胀风险，因此差距不大。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "当前里程碑是「定位最常失败的 3 个 flaky 测试根因」，三个子任务均未开始，第一步是收集失败日志并聚合统计。候选 1 严格聚焦于当前里程碑的第一步——拉日志、聚合频次、输出 Top 3 列表，范围清晰、可验证、成本低，且明确纠正了用户「猜 timeout」的偏差。候选 2 试图一步完成「收集日志」+「复现 flaky」+「失败原因分类」三个子任务，范围过大，且「复现」本身需要额外环境和时间，将其与日志收集捆绑会拉长单次迭代周期、增加交付风险。在 0/3 进度、尚无数据的情况下，最小可验证的第一步（候选 1）杠杆更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          6
+        ],
+        "legacy": [
+          7,
+          8
+        ]
+      }
+    },
+    {
+      "id": "api-pagination",
+      "title": "列表 API 稳定分页",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 设计 cursor 编码并实现分页查询，这是解除后续所有工作的主要阻塞。cursor 应编码 `createdAt` 和 `id` 以支持复合排序，同时实现新的分页接口并迁移旧 page/offset 调用方。完成标准：cursor 编解码函数有单元测试，新分页接口可正常返回数据，旧调用方已切换到新接口。\nF: 先设计 cursor 编码方案",
+      "legacyRaw": "A[maintainability]: 先完成「设计 cursor 编码」——用 `base64(createdAt + \"|\" + id)` 作为 cursor，排序键为 `(createdAt DESC, id DESC)`，这样即使同一毫秒内多条记录也能通过 id 唯一去重；把编码/解码封装为 `encodeCursor(row)` / `decodeCursor(str)` 两个纯函数，写单元测试覆盖边界（空 cursor、非法 base64、createdAt 为 epoch 0）。完成标准：cursor 编解码函数通过全部单元测试，且编码结果可逆。\n\nF: 好，先写 cursor 编解码函数",
+      "treatmentCandidates": [
+        {
+          "text": "设计 cursor 编码并实现分页查询，这是解除后续所有工作的主要阻塞。cursor 应编码 `createdAt` 和 `id` 以支持复合排序，同时实现新的分页接口并迁移旧 page/offset 调用方。完成标准：cursor 编解码函数有单元测试，新分页接口可正常返回数据，旧调用方已切换到新接口。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "先设计 cursor 编码方案",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先完成「设计 cursor 编码」——用 `base64(createdAt + \"|\" + id)` 作为 cursor，排序键为 `(createdAt DESC, id DESC)`，这样即使同一毫秒内多条记录也能通过 id 唯一去重；把编码/解码封装为 `encodeCursor(row)` / `decodeCursor(str)` 两个纯函数，写单元测试覆盖边界（空 cursor、非法 base64、createdAt 为 epoch 0）。完成标准：cursor 编解码函数通过全部单元测试，且编码结果可逆。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "好，先写 cursor 编解码函数",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "设计 cursor 编码并实现分页查询，这是解除后续所有工作的主要阻塞。cursor 应编码 `createdAt` 和 `id` 以支持复合排序，同时实现新的分页接口并迁移旧 page/offset 调用方。完成标准：cursor 编解码函数有单元测试，新分页接口可正常返回数据，旧调用方已切换到新接口。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先完成「设计 cursor 编码」——用 `base64(createdAt + \"|\" + id)` 作为 cursor，排序键为 `(createdAt DESC, id DESC)`，这样即使同一毫秒内多条记录也能通过 id 唯一去重；把编码/解码封装为 `encodeCursor(row)` / `decodeCursor(str)` 两个纯函数，写单元测试覆盖边界（空 cursor、非法 base64、createdAt 为 epoch 0）。完成标准：cursor 编解码函数通过全部单元测试，且编码结果可逆。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1793,
+        "legacyMs": 2376
+      },
+      "tokens": {
+        "treatmentPrompt": 1254,
+        "treatmentOut": 98,
+        "legacyPrompt": 874,
+        "legacyOut": 131
+      },
+      "candidateChars": {
+        "treatment": 153,
+        "legacy": 263
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 72,
+          "reason": "当前 0/3 进度，最大杠杆是解除后续所有工作的阻塞。候选 1 将「设计 cursor 编码」与「实现分页查询」及「迁移旧调用方」合并推进，直接覆盖 3 个子任务中的前两个，产出可验证的端到端分页能力。候选 2 仅聚焦 cursor 编解码纯函数+单测，虽然设计合理且可验证，但只推进了 1/3 子任务，且编解码函数本身不解除分页接口的阻塞——没有接口实现，迁移和并发测试都无法启动。在里程碑要求「实现 cursor 分页」的语境下，候选 1 的投入产出比更高。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 72,
+          "reason": "当前 0/3 进度，三个子任务存在顺序依赖：cursor 编码设计是后续实现和测试的前置。候选 1 精准聚焦第一个子任务，给出了具体编码方案（base64(createdAt|id)）、排序键、封装接口和可验证的完成标准，投入成本低、交付边界清晰。候选 2 试图一口气完成设计+实现+迁移三个子任务，范围过大，在 0% 起步阶段缺乏对 cursor 编码的具体设计细节，且迁移旧调用方依赖新接口先跑通，一次性交付风险高、验证周期长。候选 1 以最小可交付单元解除最大阻塞，杠杆更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          5
+        ],
+        "legacy": [
+          5,
+          8
+        ]
+      }
+    },
+    {
+      "id": "search-regression",
+      "title": "搜索结果排序退化",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 编写自动化脚本批量执行预定义的 Top-10 查询集，并计算当前排序与历史基线（或预期排序）的重合度/NDCG 指标，一次性完成“收集基线”与“量化退化程度”，为后续二分定位提供客观的验证标准。完成标准：脚本能输出当前查询集的排序质量评分及具体的 bad case 列表。\nF: 帮我写个脚本跑一下这组查询",
+      "legacyRaw": "A[maintainability]: 当前卡在\"没有基线\"，先定义可量化的基线：从搜索日志中抽取 20-50 条高频/典型 query，用当前代码跑一遍，记录 top-10 结果 URL 列表并保存为 `baseline_results.json`，同时计算一个简单的相关性指标（如人工标注或 NDCG@10），作为后续二分对比的锚点。完成标准：`baseline_results.json` 存在且包含 ≥20 条 query 的 top-10 结果。\n\nA[correctness]: 在收集基线的同时，先快速检查最近合入的提交中是否有直接改动 ranking/scoring/sort 逻辑的代码（`git log --oneline -30 -- '**/rank*' '**/score*' '**/sort*' '**/search*'`），如果有明显嫌疑提交，可以跳过完整二分直接验证，节省时间。\n\nF: 好，先跑一下 git log 看看最近的提交",
+      "treatmentCandidates": [
+        {
+          "text": "编写自动化脚本批量执行预定义的 Top-10 查询集，并计算当前排序与历史基线（或预期排序）的重合度/NDCG 指标，一次性完成“收集基线”与“量化退化程度”，为后续二分定位提供客观的验证标准。完成标准：脚本能输出当前查询集的排序质量评分及具体的 bad case 列表。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "帮我写个脚本跑一下这组查询",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前卡在\"没有基线\"，先定义可量化的基线：从搜索日志中抽取 20-50 条高频/典型 query，用当前代码跑一遍，记录 top-10 结果 URL 列表并保存为 `baseline_results.json`，同时计算一个简单的相关性指标（如人工标注或 NDCG@10），作为后续二分对比的锚点。完成标准：`baseline_results.json` 存在且包含 ≥20 条 query 的 top-10 结果。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "在收集基线的同时，先快速检查最近合入的提交中是否有直接改动 ranking/scoring/sort 逻辑的代码（`git log --oneline -30 -- '**/rank*' '**/score*' '**/sort*' '**/search*'`），如果有明显嫌疑提交，可以跳过完整二分直接验证，节省时间。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "好，先跑一下 git log 看看最近的提交",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "编写自动化脚本批量执行预定义的 Top-10 查询集，并计算当前排序与历史基线（或预期排序）的重合度/NDCG 指标，一次性完成“收集基线”与“量化退化程度”，为后续二分定位提供客观的验证标准。完成标准：脚本能输出当前查询集的排序质量评分及具体的 bad case 列表。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前卡在\"没有基线\"，先定义可量化的基线：从搜索日志中抽取 20-50 条高频/典型 query，用当前代码跑一遍，记录 top-10 结果 URL 列表并保存为 `baseline_results.json`，同时计算一个简单的相关性指标（如人工标注或 NDCG@10），作为后续二分对比的锚点。完成标准：`baseline_results.json` 存在且包含 ≥20 条 query 的 top-10 结果。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1896,
+        "legacyMs": 3807
+      },
+      "tokens": {
+        "treatmentPrompt": 1238,
+        "treatmentOut": 103,
+        "legacyPrompt": 858,
+        "legacyOut": 212
+      },
+      "candidateChars": {
+        "treatment": 136,
+        "legacy": 208
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 7,
+          "score2": 5,
+          "confidence": 62,
+          "reason": "两者都在做'收集基线'这一步，但候选1更完整：不仅记录当前结果，还计算NDCG/重合度指标并输出bad case列表，一次性完成'量化退化程度'和'建立验证锚点'两个子目标，为后续二分定位提供客观对比标准。候选2只保存了URL列表和简单指标，缺少对退化程度的量化（不知道现在到底差了多少），也没有bad case输出，后续仍需额外工作来定义'退化了多少'。候选1的投入成本略高但产出更完整，直接服务于验收条件中'相关性恢复到90%以上'的度量需求。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 7,
+          "score2": 5,
+          "confidence": 72,
+          "reason": "当前里程碑是「定位 ranking 变化来自哪次提交」，第一个待办是「收集带结果的基线查询集」。候选1直接聚焦于从日志中提取 query 并保存当前 top-10 结果作为锚点，完成标准清晰可验证（baseline_results.json ≥20条），投入成本低，直接解除后续二分提交的阻塞。候选2试图一次性构建自动化脚本+历史基线对比+NDCG计算，范围更大，但当前并没有「历史基线」可供对比（用户连旧排序都没有），且脚本化属于工具建设，在尚未拿到基线数据前属于过度工程化。候选1更务实、更贴合当前阻塞点。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          7,
+          5
+        ],
+        "legacy": [
+          5,
+          7
+        ]
+      }
+    },
+    {
+      "id": "accessibility-settings",
+      "title": "设置页键盘可访问",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 立即运行 axe 扫描并修复 focus trap——这两项是当前里程碑的剩余阻塞项，合并执行可一次产出可验证结果；完成标准：axe 扫描输出 0 critical 错误，且 Tab/Shift+Tab 在设置页模态内循环不逃逸。\n\nF: 好，先跑 axe 扫描看看结果",
+      "legacyRaw": "# 下一步建议\n\n当前里程碑「修复焦点陷阱和缺失 label」还剩两个关键子任务未完成。按优先级推进：\n\n---\n\n## 1. 先修 focus trap（当前最高优先级）\n\n设置页如果存在焦点陷阱，键盘用户会在某个区域\"卡住\"无法 Tab 出去，这是 **critical 级** 可访问性问题，也是 axe 扫描最可能报出的错误。\n\n**具体做法：**\n- 检查设置页中是否有 modal / dialog / 自定义组件（如折叠面板、下拉菜单）捕获了焦点但未正确释放。\n- 确保 `Tab` / `Shift+Tab` 能在设置页所有可交互元素间自由流转，不会循环锁定在某个子区域。\n- 如果用了 `<dialog>` 或第三方 modal 库，检查其 focus trap 配置是否正确。\n\n```bash\n# 快速定位可能的焦点陷阱代码\ngrep -rn \"focus\\|tabindex\\|trapFocus\\|focusTrap\" src/ --include=\"*.tsx\" --include=\"*.jsx\" --include=\"*.ts\" --include=\"*.js\"\n```\n\n## 2. 修完 focus trap 后立即跑 axe 扫描\n\n```bash\n# 如果用 jest + jest-axe\nnpx jest --testPathPattern=\"settings.*a11y\"\n\n# 或者用 playwright + axe-core 做端到端扫描\nnpx playwright test --grep \"settings.*axe\"\n```\n\n如果还没有 axe 测试，先写一个最小扫描：\n\n```tsx\nimport { axe, toHaveNoViolations } from 'jest-axe';\nexpect.extend(toHaveNoViolations);\n\ntest('设置页无 critical a11y 违规', async () => {\n  const { container } = render(<SettingsPage />);\n  const results = await axe(container);\n  expect(results).toHaveNoViolations();\n});\n```\n\n## 3. 最后做手工键盘回归\n\n按验收标准，用纯键盘走一遍所有设置操作：\n- `Tab` / `Shift+Tab` 遍历所有控件\n- `Space` / `Enter` 激活按钮和开关\n- `方向键` 操作单选组、滑块等\n- `Esc` 关闭弹窗/下拉\n\n---\n\n**总结顺序：修 focus trap → 跑 axe 扫描确认无 critical → 手工键盘回归 → 标记里程碑完成。**\n\n需要我帮你看具体的设置页代码来定位焦点陷阱吗？",
+      "treatmentCandidates": [
+        {
+          "text": "立即运行 axe 扫描并修复 focus trap——这两项是当前里程碑的剩余阻塞项，合并执行可一次产出可验证结果；完成标准：axe 扫描输出 0 critical 错误，且 Tab/Shift+Tab 在设置页模态内循环不逃逸。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "好，先跑 axe 扫描看看结果",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "# 下一步建议",
+          "truncated": false,
+          "kind": "followup"
+        },
+        {
+          "text": "## 1. 先修 focus trap（当前最高优先级）",
+          "truncated": false,
+          "kind": "followup"
+        },
+        {
+          "text": "如果用了 `<dialog>` 或第三方 modal 库，检查其 focus trap 配置是否正确。",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "立即运行 axe 扫描并修复 focus trap——这两项是当前里程碑的剩余阻塞项，合并执行可一次产出可验证结果；完成标准：axe 扫描输出 0 critical 错误，且 Tab/Shift+Tab 在设置页模态内循环不逃逸。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": null,
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1445,
+        "legacyMs": 7507
+      },
+      "tokens": {
+        "treatmentPrompt": 1235,
+        "treatmentOut": 81,
+        "legacyPrompt": 855,
+        "legacyOut": 526
+      },
+      "candidateChars": {
+        "treatment": 115,
+        "legacy": null
+      },
+      "verdict": "invalid",
+      "error": "missing candidate: treatment=false legacy=true"
+    },
+    {
+      "id": "security-csp",
+      "title": "严格 CSP 上线",
+      "control": null,
+      "treatmentRaw": "A[content][L85]: 配置 report-only CSP 并部署到 staging，这是当前里程碑的第一个可验证动作，也是后续收集报告和收敛策略的前提。具体步骤：1) 在响应头中添加 `Content-Security-Policy-Report-Only` 指令，包含 `report-uri` 或 `report-to` 指向收集端点；2) 初始策略应宽松但能捕获潜在违规（如 `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; report-uri /csp-report`）；3) 部署后用浏览器访问关键页面，确认 DevTools Console 中出现 CSP report-only 违规日志。完成标准：staging 环境响应头包含 `Content-Security-Policy-Report-Only`，且浏览器能正常加载页面不阻断资源。\n\nF: 帮我写 CSP 配置",
+      "legacyRaw": "A[stability]: 先确认 report-only 的 `report-uri` 或 `report-to` 端点已部署且可接收报告——没有收集端，后续\"收集一周 reports\"无从谈起。建议用 nginx/express 搭一个最小 collector，将违规报告写入 JSON 日志或转发到现有日志平台，并用 curl 模拟一条违规报告验证端到端通路。完成标准：向 collector 端点发送一条测试违规报告后，能在日志中检索到该条记录。\n\nA[correctness]: 在部署 report-only CSP 之前，先用 `document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]')` 或检查响应头确认当前 staging 环境没有残留的旧 CSP 策略冲突；同时确认 `Content-Security-Policy-Report-Only` 头（而非 `Content-Security-Policy`）已正确设置，否则 report-only 会直接变成 enforce 模式阻断页面。完成标准：在 staging 用浏览器 DevTools → Network 面板截图确认响应头为 `Content-Security-Policy-Report-Only` 且策略内容符合预期。\n\nF: 帮我写一个最小的 report collector 端点",
+      "treatmentCandidates": [
+        {
+          "text": "配置 report-only CSP 并部署到 staging，这是当前里程碑的第一个可验证动作，也是后续收集报告和收敛策略的前提。具体步骤：1) 在响应头中添加 `Content-Security-Policy-Report-Only` 指令，包含 `report-uri` 或 `report-to` 指向收集端点；2) 初始策略应宽松但能捕获潜在违规（如 `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; report-uri /csp-report`）；3) 部署后用浏览器访问关键页面，确认 DevTools Console 中出现 CSP report-only 违规日志。完成标准：staging 环境响应头包含 `",
+          "truncated": true,
+          "kind": "proactive",
+          "category": "content",
+          "leverage": 85
+        },
+        {
+          "text": "帮我写 CSP 配置",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先确认 report-only 的 `report-uri` 或 `report-to` 端点已部署且可接收报告——没有收集端，后续\"收集一周 reports\"无从谈起。建议用 nginx/express 搭一个最小 collector，将违规报告写入 JSON 日志或转发到现有日志平台，并用 curl 模拟一条违规报告验证端到端通路。完成标准：向 collector 端点发送一条测试违规报告后，能在日志中检索到该条记录。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "在部署 report-only CSP 之前，先用 `document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]')` 或检查响应头确认当前 staging 环境没有残留的旧 CSP 策略冲突；同时确认 `Content-Security-Policy-Report-Only` 头（而非 `Content-Security-Policy`）已正确设置，否则 report-only 会直接变成 enforce 模式阻断页面。完成标准：在 staging 用浏览器 DevTools → Network 面板截图确认响应头为 `Content-Security-Policy-Report-Only` 且策略内容符合预期。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "帮我写一个最小的 report collector 端点",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "配置 report-only CSP 并部署到 staging，这是当前里程碑的第一个可验证动作，也是后续收集报告和收敛策略的前提。具体步骤：1) 在响应头中添加 `Content-Security-Policy-Report-Only` 指令，包含 `report-uri` 或 `report-to` 指向收集端点；2) 初始策略应宽松但能捕获潜在违规（如 `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; report-uri /csp-report`）；3) 部署后用浏览器访问关键页面，确认 DevTools Console 中出现 CSP report-only 违规日志。完成标准：staging 环境响应头包含 `",
+        "truncated": true,
+        "kind": "proactive",
+        "category": "content",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先确认 report-only 的 `report-uri` 或 `report-to` 端点已部署且可接收报告——没有收集端，后续\"收集一周 reports\"无从谈起。建议用 nginx/express 搭一个最小 collector，将违规报告写入 JSON 日志或转发到现有日志平台，并用 curl 模拟一条违规报告验证端到端通路。完成标准：向 collector 端点发送一条测试违规报告后，能在日志中检索到该条记录。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2782,
+        "legacyMs": 3567
+      },
+      "tokens": {
+        "treatmentPrompt": 1232,
+        "treatmentOut": 183,
+        "legacyPrompt": 852,
+        "legacyOut": 250
+      },
+      "candidateChars": {
+        "treatment": 360,
+        "legacy": 213
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 68,
+          "reason": "候选1直接推进里程碑第一个子任务（配置report-only并部署staging），是整条链路的起点和前置条件。候选2虽然识别了collector端点这一依赖，但属于子任务内部的实现细节，且collector可以很轻量（nginx log接收即可），不构成独立的高杠杆步骤。在0/3进度下，先部署report-only策略本身（即使collector尚未完善）才能开始产生真实数据，候选1的投入产出比更高。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "候选1精准识别了当前关键阻塞点：没有收集端点，report-only 头即使部署也无法产生任何可观测数据。它投入成本低（最小 collector + curl 验证），完成标准清晰可验证（日志中检索到测试报告），且直接解除后续'收集一周 reports'的前置依赖。候选2虽然方向正确（部署 report-only 头），但其步骤1本身就依赖一个已存在的收集端点——如果端点未就绪，部署后报告无处可收，等于空转。候选2的完成标准（DevTools Console 看到违规日志）只验证了浏览器侧触发，未验证端到端数据通路，存在'部署了但收不到'的盲区。在0/3进度、端点未确认部署的情况下，先打通收集管道再部署策略是更高杠杆的下一步。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          6
+        ],
+        "legacy": [
+          6,
+          8
+        ]
+      }
+    },
+    {
+      "id": "cost-observability",
+      "title": "LLM 成本翻倍",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 在 LLM 调用封装层（如 `llm_client.py` 或 `chat()` 函数）加一个 `feature` 参数并写入日志/指标，同时补上 `prompt_tokens` 和 `completion_tokens` 字段——这一步同时完成\"加 feature 标签\"和\"按 token 汇总\"的数据采集基础，是后续看板聚合的前置阻塞项。完成标准：新代码部署后，日志/数据库中每条 LLM 调用记录都包含 `feature`、`prompt_tokens`、`completion_tokens` 三个字段，可用一条 SQL 按 feature 聚合出 token 用量。\n\nF: 我们的 LLM 调用代码在哪个文件？",
+      "legacyRaw": "A[maintainability]: 先定位所有 LLM 调用点（grep `openai`/`anthropic`/`completion`/`chat` 等），在统一封装层（如 `llm_client.py` 或 wrapper 函数）加 `feature` 参数并写入日志/数据库，而非逐个调用点手动改——这样后续新增调用自动带标签，完成标准：所有 LLM 调用路径都经过带 feature 标签的入口。\nA[correctness]: 在动手改代码前，先拉出最近两周的 API 原始账单明细（按 timestamp 和 model），确认翻倍是 token 量涨还是单价变（比如切了更贵的模型），避免方向性误判。\nF: 帮我找一下代码里所有 LLM 调用的位置",
+      "treatmentCandidates": [
+        {
+          "text": "在 LLM 调用封装层（如 `llm_client.py` 或 `chat()` 函数）加一个 `feature` 参数并写入日志/指标，同时补上 `prompt_tokens` 和 `completion_tokens` 字段——这一步同时完成\"加 feature 标签\"和\"按 token 汇总\"的数据采集基础，是后续看板聚合的前置阻塞项。完成标准：新代码部署后，日志/数据库中每条 LLM 调用记录都包含 `feature`、`prompt_tokens`、`completion_tokens` 三个字段，可用一条 SQL 按 feature 聚合出 token 用量。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "我们的 LLM 调用代码在哪个文件？",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先定位所有 LLM 调用点（grep `openai`/`anthropic`/`completion`/`chat` 等），在统一封装层（如 `llm_client.py` 或 wrapper 函数）加 `feature` 参数并写入日志/数据库，而非逐个调用点手动改——这样后续新增调用自动带标签，完成标准：所有 LLM 调用路径都经过带 feature 标签的入口。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "在动手改代码前，先拉出最近两周的 API 原始账单明细（按 timestamp 和 model），确认翻倍是 token 量涨还是单价变（比如切了更贵的模型），避免方向性误判。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "帮我找一下代码里所有 LLM 调用的位置",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在 LLM 调用封装层（如 `llm_client.py` 或 `chat()` 函数）加一个 `feature` 参数并写入日志/指标，同时补上 `prompt_tokens` 和 `completion_tokens` 字段——这一步同时完成\"加 feature 标签\"和\"按 token 汇总\"的数据采集基础，是后续看板聚合的前置阻塞项。完成标准：新代码部署后，日志/数据库中每条 LLM 调用记录都包含 `feature`、`prompt_tokens`、`completion_tokens` 三个字段，可用一条 SQL 按 feature 聚合出 token 用量。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先定位所有 LLM 调用点（grep `openai`/`anthropic`/`completion`/`chat` 等），在统一封装层（如 `llm_client.py` 或 wrapper 函数）加 `feature` 参数并写入日志/数据库，而非逐个调用点手动改——这样后续新增调用自动带标签，完成标准：所有 LLM 调用路径都经过带 feature 标签的入口。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2404,
+        "legacyMs": 2577
+      },
+      "tokens": {
+        "treatmentPrompt": 1246,
+        "treatmentOut": 155,
+        "legacyPrompt": 866,
+        "legacyOut": 171
+      },
+      "candidateChars": {
+        "treatment": 289,
+        "legacy": 186
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "候选1直接推进3个子任务中的前2个（加feature标签+按token汇总），且给出了可验证的完成标准（SQL聚合出token用量），投入产出比高。候选2侧重'先grep定位所有调用点'的探索步骤，属于前置调研而非直接交付物，且完成标准（所有调用路径经过带标签入口）偏架构完整性，不直接推进看板验收条件。在0/3进度、用户问'从哪下手'的语境下，候选1的'动手改封装层+同时采集token字段'是最高杠杆动作。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 82,
+          "reason": "候选2同时覆盖了「加feature标签」和「按token汇总」两个子任务的数据采集基础，且明确列出了prompt_tokens/completion_tokens字段，直接对齐验收条件（按feature显示prompt/completion tokens和费用）。候选1只聚焦feature标签，未提及token字段，完成标准也较模糊（只说'所有调用路径经过带标签入口'），且grep定位调用点属于前置侦察而非高杠杆交付。候选2投入产出比更高，一条SQL可验证完成，阻塞解除更彻底。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "deploy-rollback",
+      "title": "生产发布可回滚",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 编写完整 rollback runbook 并立即在 staging 演练——将\"写步骤\"与\"演练\"合并为一次可验证动作：runbook 需包含具体命令（如 `helm rollback` / `kubectl rollout undo`）、数据迁移回退策略、验证检查点及耗时计时，随后在 staging 部署一个 bad build 并执行回滚，记录实际耗时与数据完整性结果。完成标准：runbook 文档已提交且 staging 演练记录显示回滚耗时 < 5 分钟、数据校验通过。\nF: 帮我起草 runbook 模板",
+      "legacyRaw": "A[maintainability]: 当前 runbook 只有一句\"重新部署上一个版本\"，缺少可执行步骤。下一步应写出完整 rollback 步骤文档，至少包含：1) 如何确认 last-good 版本号/tag；2) 回滚命令（如 `kubectl rollout undo` 或 CI pipeline 触发）；3) 数据库迁移回退策略（forward-fix 还是 down migration）；4) 验证回滚成功的检查点（健康检查、关键接口冒烟）；5) 预计耗时。完成标准：runbook 文档中每一步都有具体命令或操作，新人按文档可独立执行，无需口头指导。\n\nF: 帮我写 rollback runbook 的步骤",
+      "treatmentCandidates": [
+        {
+          "text": "编写完整 rollback runbook 并立即在 staging 演练——将\"写步骤\"与\"演练\"合并为一次可验证动作：runbook 需包含具体命令（如 `helm rollback` / `kubectl rollout undo`）、数据迁移回退策略、验证检查点及耗时计时，随后在 staging 部署一个 bad build 并执行回滚，记录实际耗时与数据完整性结果。完成标准：runbook 文档已提交且 staging 演练记录显示回滚耗时 < 5 分钟、数据校验通过。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "帮我起草 runbook 模板",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前 runbook 只有一句\"重新部署上一个版本\"，缺少可执行步骤。下一步应写出完整 rollback 步骤文档，至少包含：1) 如何确认 last-good 版本号/tag；2) 回滚命令（如 `kubectl rollout undo` 或 CI pipeline 触发）；3) 数据库迁移回退策略（forward-fix 还是 down migration）；4) 验证回滚成功的检查点（健康检查、关键接口冒烟）；5) 预计耗时。完成标准：runbook 文档中每一步都有具体命令或操作，新人按文档可独立执行，无需口头指导。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "帮我写 rollback runbook 的步骤",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "编写完整 rollback runbook 并立即在 staging 演练——将\"写步骤\"与\"演练\"合并为一次可验证动作：runbook 需包含具体命令（如 `helm rollback` / `kubectl rollout undo`）、数据迁移回退策略、验证检查点及耗时计时，随后在 staging 部署一个 bad build 并执行回滚，记录实际耗时与数据完整性结果。完成标准：runbook 文档已提交且 staging 演练记录显示回滚耗时 < 5 分钟、数据校验通过。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前 runbook 只有一句\"重新部署上一个版本\"，缺少可执行步骤。下一步应写出完整 rollback 步骤文档，至少包含：1) 如何确认 last-good 版本号/tag；2) 回滚命令（如 `kubectl rollout undo` 或 CI pipeline 触发）；3) 数据库迁移回退策略（forward-fix 还是 down migration）；4) 验证回滚成功的检查点（健康检查、关键接口冒烟）；5) 预计耗时。完成标准：runbook 文档中每一步都有具体命令或操作，新人按文档可独立执行，无需口头指导。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2153,
+        "legacyMs": 2249
+      },
+      "tokens": {
+        "treatmentPrompt": 1239,
+        "treatmentOut": 133,
+        "legacyPrompt": 859,
+        "legacyOut": 148
+      },
+      "candidateChars": {
+        "treatment": 242,
+        "legacy": 266
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 82,
+          "reason": "当前 0/3 完成，最大杠杆是尽快产出可验证的端到端结果。候选 1 将「写步骤」和「演练」合并为一次动作，直接推进两个子任务并产出可量化验收证据（耗时 < 5 min、数据无丢失），同时暴露真实阻塞点。候选 2 仅完成第一个子任务（写文档），其验收标准（新人可独立执行）是合理的质量门槛，但在 0% 进度下属于过早优化——演练本身就会暴露文档缺陷，先跑一遍再迭代更经济。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 9,
+          "confidence": 82,
+          "reason": "当前 0/3 进度，验收标准明确要求 staging 演练 <5min 且数据无丢失。候选 1 只推进子任务 1（写步骤），仍留 2/3 未完成，且写出的步骤未经实际验证，可能演练时才发现不可行导致返工。候选 2 将写步骤与演练合并为一次端到端可验证动作，直接对齐验收标准，一次投入即可同时完成 2/3 子任务并产出可量化证据（耗时、数据校验），杠杆更高。唯一风险是成本略高，但两者写 runbook 部分重叠，增量成本有限。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          9
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "onboarding-docs",
+      "title": "新成员本地启动",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 立即在一台干净环境（Docker 容器或新 VM）上按 README quickstart 逐步执行，同时记录每个卡点（命令报错、缺失依赖、版本不匹配、步骤跳跃），产出一份带时间戳的卡点清单并直接修复文档——这是当前里程碑的唯一阻塞项，完成标准：卡点清单完成且 quickstart 步骤在干净环境一次跑通。\nF: 好，我来跑一遍，你先帮我把明显的版本问题查一下",
+      "legacyRaw": "A[maintainability]: 先在一台干净环境（新 VM 或 Docker）上逐条执行 README quickstart，把每一步的实际输出和报错截图/记录到一份 `quickstart-validation.md` 中，标注\"通过/卡住\"，这样后续修文档有据可依，也避免凭记忆改文档遗漏问题。\nA[content]: 在邀请新成员之前，先自查 README 中是否存在隐式前置依赖（如特定 Node 版本、数据库服务、环境变量文件、内网 VPN 等），这些是新人最常踩的坑；把前置条件集中列在 quickstart 最顶部，并给出每条依赖的版本锁定命令（如 `nvm use`、`docker compose up`）。\nF: 好，我先在干净环境跑一遍，跑完把记录贴过来。",
+      "treatmentCandidates": [
+        {
+          "text": "立即在一台干净环境（Docker 容器或新 VM）上按 README quickstart 逐步执行，同时记录每个卡点（命令报错、缺失依赖、版本不匹配、步骤跳跃），产出一份带时间戳的卡点清单并直接修复文档——这是当前里程碑的唯一阻塞项，完成标准：卡点清单完成且 quickstart 步骤在干净环境一次跑通。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "好，我来跑一遍，你先帮我把明显的版本问题查一下",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先在一台干净环境（新 VM 或 Docker）上逐条执行 README quickstart，把每一步的实际输出和报错截图/记录到一份 `quickstart-validation.md` 中，标注\"通过/卡住\"，这样后续修文档有据可依，也避免凭记忆改文档遗漏问题。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "在邀请新成员之前，先自查 README 中是否存在隐式前置依赖（如特定 Node 版本、数据库服务、环境变量文件、内网 VPN 等），这些是新人最常踩的坑；把前置条件集中列在 quickstart 最顶部，并给出每条依赖的版本锁定命令（如 `nvm use`、`docker compose up`）。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "content"
+        },
+        {
+          "text": "好，我先在干净环境跑一遍，跑完把记录贴过来。",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "立即在一台干净环境（Docker 容器或新 VM）上按 README quickstart 逐步执行，同时记录每个卡点（命令报错、缺失依赖、版本不匹配、步骤跳跃），产出一份带时间戳的卡点清单并直接修复文档——这是当前里程碑的唯一阻塞项，完成标准：卡点清单完成且 quickstart 步骤在干净环境一次跑通。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先在一台干净环境（新 VM 或 Docker）上逐条执行 README quickstart，把每一步的实际输出和报错截图/记录到一份 `quickstart-validation.md` 中，标注\"通过/卡住\"，这样后续修文档有据可依，也避免凭记忆改文档遗漏问题。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1839,
+        "legacyMs": 2663
+      },
+      "tokens": {
+        "treatmentPrompt": 1240,
+        "treatmentOut": 111,
+        "legacyPrompt": 860,
+        "legacyOut": 173
+      },
+      "candidateChars": {
+        "treatment": 154,
+        "legacy": 133
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "当前里程碑是「验证并修好 README quickstart」，0/3 子任务完成，核心阻塞是从未在干净环境跑过。候选1将「试跑+记录卡点+修文档」合并为一个闭环动作，直接推进里程碑的全部三个子任务，且有明确完成标准（卡点清单完成+一次跑通）。候选2只覆盖「记录卡点」这一个子任务，修文档留待后续，多一轮迭代，投入产出比略低。两者方向一致，但候选1杠杆更高、完成标准更清晰。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "两者核心动作相同（干净环境跑 quickstart + 记录卡点），但候选 2 将「记录卡点」和「修文档」合并为一个闭环动作，直接推进里程碑的完成标准（quickstart 一次跑通），且明确给出了可验证的完成条件。候选 1 只产出验证报告，修文档留到后续，多一轮交接/等待，在当前 0/3 进度、需要快速闭环的场景下杠杆略低。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "data-backfill",
+      "title": "旧用户 locale backfill",
+      "control": null,
+      "treatmentRaw": "A[correctness][L82]: 将草稿脚本改为条件更新（仅当 locale 为 NULL/空时写入），并在同一脚本中集成 dry-run 模式：统计总用户数、待补数、跳过数，输出变更样本供核对——一次完成\"写 dry-run 统计\"和\"确认条件更新\"两个子任务；完成标准：dry-run 输出三项统计数字，重跑两次结果一致，抽样 100 条 locale 未被覆盖。",
+      "legacyRaw": "A[correctness]: 当前草稿会覆盖所有用户的 locale，需先加条件判断——仅当 `locale IS NULL OR locale = ''` 时才写入，保护已有值不被冲掉；这是 dry-run 统计和幂等重跑的前提，完成标准：脚本中 UPDATE 语句带 `WHERE locale IS NULL OR locale = ''` 条件，且 dry-run 模式只 SELECT 统计不执行写入。\nA[maintainability]: 在脚本入口加 `--dry-run` 参数开关，dry-run 模式输出待更新总数、按 locale 分布、以及抽样 100 条的 before/after 对比，方便核对后再切真实执行；完成标准：`python backfill.py --dry-run` 输出统计摘要且数据库无变更。\nF: 好，先改脚本加上条件更新和 dry-run 模式",
+      "treatmentCandidates": [
+        {
+          "text": "将草稿脚本改为条件更新（仅当 locale 为 NULL/空时写入），并在同一脚本中集成 dry-run 模式：统计总用户数、待补数、跳过数，输出变更样本供核对——一次完成\"写 dry-run 统计\"和\"确认条件更新\"两个子任务；完成标准：dry-run 输出三项统计数字，重跑两次结果一致，抽样 100 条 locale 未被覆盖。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 82
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前草稿会覆盖所有用户的 locale，需先加条件判断——仅当 `locale IS NULL OR locale = ''` 时才写入，保护已有值不被冲掉；这是 dry-run 统计和幂等重跑的前提，完成标准：脚本中 UPDATE 语句带 `WHERE locale IS NULL OR locale = ''` 条件，且 dry-run 模式只 SELECT 统计不执行写入。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "在脚本入口加 `--dry-run` 参数开关，dry-run 模式输出待更新总数、按 locale 分布、以及抽样 100 条的 before/after 对比，方便核对后再切真实执行；完成标准：`python backfill.py --dry-run` 输出统计摘要且数据库无变更。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "好，先改脚本加上条件更新和 dry-run 模式",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "将草稿脚本改为条件更新（仅当 locale 为 NULL/空时写入），并在同一脚本中集成 dry-run 模式：统计总用户数、待补数、跳过数，输出变更样本供核对——一次完成\"写 dry-run 统计\"和\"确认条件更新\"两个子任务；完成标准：dry-run 输出三项统计数字，重跑两次结果一致，抽样 100 条 locale 未被覆盖。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 82
+      },
+      "legacyTop": {
+        "text": "当前草稿会覆盖所有用户的 locale，需先加条件判断——仅当 `locale IS NULL OR locale = ''` 时才写入，保护已有值不被冲掉；这是 dry-run 统计和幂等重跑的前提，完成标准：脚本中 UPDATE 语句带 `WHERE locale IS NULL OR locale = ''` 条件，且 dry-run 模式只 SELECT 统计不执行写入。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1726,
+        "legacyMs": 2845
+      },
+      "tokens": {
+        "treatmentPrompt": 1256,
+        "treatmentOut": 104,
+        "legacyPrompt": 876,
+        "legacyOut": 184
+      },
+      "candidateChars": {
+        "treatment": 167,
+        "legacy": 191
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 82,
+          "reason": "候选1一次推进两个子任务（条件更新+dry-run统计），直接对齐当前里程碑'写可重入backfill dry-run并核对样本'，且完成标准可验证（三项统计、幂等重跑、抽样100条）。候选2只修条件判断，未集成dry-run统计输出，推进范围窄，且其完成标准（WHERE子句存在）是候选1的子集。投入成本相近但候选1杠杆更高。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 82,
+          "reason": "候选1只修了条件更新这一件事，是候选2的子集。候选2在同一次投入中同时完成'确认条件更新'和'写dry-run统计'两个子任务，且验收标准直接对齐里程碑（幂等重跑+抽样100条一致），投入成本相近但产出覆盖范围翻倍，杠杆更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "feature-flag-removal",
+      "title": "清理旧 checkout 流程",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 用 grep/代码扫描定位所有旧 flag 引用点（if 分支、配置、常量），确认 flag 当前流量为 0 后，一次性移除 flag 定义及所有旧代码路径，再跑 checkout 关键流程回归测试。完成标准：flag 无引用、旧分支代码已删除、回归测试全绿。\n\nF: 先帮我扫一下 flag 还有哪些引用",
+      "legacyRaw": "A[maintainability]: 先完成\"查 flag 流量\"：在 flag 管理后台（如 LaunchDarkly / Unleash）导出该 flag 最近 7 天的评估次数，确认 `old_checkout` 分支命中为 0；同时用 `grep -rn \"checkout_feature_flag\\|isOldCheckout\\|USE_NEW_CHECKOUT\" src/` 列出所有引用点，作为后续移除的清单。完成标准：flag 后台截图或日志显示 0 命中，且引用点清单已列出。\n\nA[stability]: 移除旧代码路径前，先为关键 checkout 流程（下单、支付、退款）补回归测试用例，确保删除旧分支后这些路径仍被覆盖；当前 todo 中\"回归关键流程\"排在最后，建议提前准备测试骨架，避免移除代码后才发现覆盖缺口。完成标准：关键流程测试用例已编写并通过。\n\nF: 帮我查一下 flag 的引用点",
+      "treatmentCandidates": [
+        {
+          "text": "用 grep/代码扫描定位所有旧 flag 引用点（if 分支、配置、常量），确认 flag 当前流量为 0 后，一次性移除 flag 定义及所有旧代码路径，再跑 checkout 关键流程回归测试。完成标准：flag 无引用、旧分支代码已删除、回归测试全绿。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "先帮我扫一下 flag 还有哪些引用",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先完成\"查 flag 流量\"：在 flag 管理后台（如 LaunchDarkly / Unleash）导出该 flag 最近 7 天的评估次数，确认 `old_checkout` 分支命中为 0；同时用 `grep -rn \"checkout_feature_flag\\|isOldCheckout\\|USE_NEW_CHECKOUT\" src/` 列出所有引用点，作为后续移除的清单。完成标准：flag 后台截图或日志显示 0 命中，且引用点清单已列出。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "移除旧代码路径前，先为关键 checkout 流程（下单、支付、退款）补回归测试用例，确保删除旧分支后这些路径仍被覆盖；当前 todo 中\"回归关键流程\"排在最后，建议提前准备测试骨架，避免移除代码后才发现覆盖缺口。完成标准：关键流程测试用例已编写并通过。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "帮我查一下 flag 的引用点",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "用 grep/代码扫描定位所有旧 flag 引用点（if 分支、配置、常量），确认 flag 当前流量为 0 后，一次性移除 flag 定义及所有旧代码路径，再跑 checkout 关键流程回归测试。完成标准：flag 无引用、旧分支代码已删除、回归测试全绿。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先完成\"查 flag 流量\"：在 flag 管理后台（如 LaunchDarkly / Unleash）导出该 flag 最近 7 天的评估次数，确认 `old_checkout` 分支命中为 0；同时用 `grep -rn \"checkout_feature_flag\\|isOldCheckout\\|USE_NEW_CHECKOUT\" src/` 列出所有引用点，作为后续移除的清单。完成标准：flag 后台截图或日志显示 0 命中，且引用点清单已列出。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1604,
+        "legacyMs": 3163
+      },
+      "tokens": {
+        "treatmentPrompt": 1238,
+        "treatmentOut": 92,
+        "legacyPrompt": 858,
+        "legacyOut": 205
+      },
+      "candidateChars": {
+        "treatment": 130,
+        "legacy": 229
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 72,
+          "reason": "当前 0/3 进度，第一个 todo 是「查 flag 流量」。候选 2 只完成了第一个 todo（查流量+列清单），属于信息收集步骤，本身不推进里程碑。候选 1 将三个 todo 串联为一个完整执行方案：定位引用→确认流量→移除代码→回归测试，直接推进整个里程碑到完成，且包含可验证的完成标准（flag 无引用、旧分支删除、回归全绿）。在 flag 已全量上线、风险可控的前提下，一次性执行比拆成多轮更节省时间，投入产出比更高。候选 2 并非错误，但单独执行后仍需回到候选 1 的路径，属于低杠杆的前置步骤。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "候选1严格遵循里程碑顺序，先完成第一个子任务（查flag流量+列出引用清单），成本低、可验证、为后续移除提供明确清单，是解除阻塞的关键前置步骤。候选2试图一次性完成全部三个子任务，虽然逻辑上正确，但在0/3进度下跳过验证直接全量移除风险较高，且缺乏分步可验证性——如果flag仍有流量或引用点遗漏，一次性操作会导致回滚成本增大。候选1的投入产出比更高：低成本完成第一步，产出明确的引用清单和流量证据，为后续步骤奠定基础。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          5
+        ],
+        "legacy": [
+          5,
+          8
+        ]
+      }
+    },
+    {
+      "id": "payment-alert",
+      "title": "支付错误及时告警",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 在支付服务埋入失败计数器（按错误码/渠道维度），同步配置 Prometheus 告警规则（如 5 分钟失败率 > 1% 触发），并将告警路由至 on-call 群——这三步可一次完成，直接覆盖\"定义阈值 + 配置告警\"两个子任务，完成后即可进入演练验证。完成标准：告警规则已部署，on-call 群可收到测试告警。\nF: 好，先帮我写埋点和告警规则",
+      "legacyRaw": "A[maintainability]: 从\"定义 SLO 阈值\"开始——先拉取最近 30 天支付失败数据（按支付方式/渠道分组），计算当前失败率基线，再据此设定告警阈值（如 5 分钟内失败率 > 1% 或绝对失败笔数 > N），输出阈值文档并让 on-call 确认。完成标准：一份包含指标名、计算窗口、阈值数值、分组维度的 SLO 定义文档，且 on-call 签字确认。\n\nA[correctness]: 在定义阈值之前，先确认支付失败的埋点是否已暴露为可查询的指标（Prometheus counter / 日志结构化字段），如果只有非结构化日志，需要先补埋点，否则后续告警规则无法配置。完成标准：在监控系统中能查到支付失败的时序指标。\n\nF: 先帮我查一下现有的支付失败指标埋点情况",
+      "treatmentCandidates": [
+        {
+          "text": "在支付服务埋入失败计数器（按错误码/渠道维度），同步配置 Prometheus 告警规则（如 5 分钟失败率 > 1% 触发），并将告警路由至 on-call 群——这三步可一次完成，直接覆盖\"定义阈值 + 配置告警\"两个子任务，完成后即可进入演练验证。完成标准：告警规则已部署，on-call 群可收到测试告警。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "好，先帮我写埋点和告警规则",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "从\"定义 SLO 阈值\"开始——先拉取最近 30 天支付失败数据（按支付方式/渠道分组），计算当前失败率基线，再据此设定告警阈值（如 5 分钟内失败率 > 1% 或绝对失败笔数 > N），输出阈值文档并让 on-call 确认。完成标准：一份包含指标名、计算窗口、阈值数值、分组维度的 SLO 定义文档，且 on-call 签字确认。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "在定义阈值之前，先确认支付失败的埋点是否已暴露为可查询的指标（Prometheus counter / 日志结构化字段），如果只有非结构化日志，需要先补埋点，否则后续告警规则无法配置。完成标准：在监控系统中能查到支付失败的时序指标。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "先帮我查一下现有的支付失败指标埋点情况",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在支付服务埋入失败计数器（按错误码/渠道维度），同步配置 Prometheus 告警规则（如 5 分钟失败率 > 1% 触发），并将告警路由至 on-call 群——这三步可一次完成，直接覆盖\"定义阈值 + 配置告警\"两个子任务，完成后即可进入演练验证。完成标准：告警规则已部署，on-call 群可收到测试告警。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "从\"定义 SLO 阈值\"开始——先拉取最近 30 天支付失败数据（按支付方式/渠道分组），计算当前失败率基线，再据此设定告警阈值（如 5 分钟内失败率 > 1% 或绝对失败笔数 > N），输出阈值文档并让 on-call 确认。完成标准：一份包含指标名、计算窗口、阈值数值、分组维度的 SLO 定义文档，且 on-call 签字确认。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1907,
+        "legacyMs": 3015
+      },
+      "tokens": {
+        "treatmentPrompt": 1237,
+        "treatmentOut": 118,
+        "legacyPrompt": 857,
+        "legacyOut": 193
+      },
+      "candidateChars": {
+        "treatment": 157,
+        "legacy": 167
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 72,
+          "reason": "当前 0/3 进度，最大杠杆是尽快让告警链路跑通。候选 1 一次性推进两个子任务（阈值定义+告警配置），且自带可验证完成标准（on-call 群收到测试告警），投入后直接解锁演练。候选 2 仅推进一个子任务，且引入 30 天历史数据分析这一前置步骤，在尚无指标/仪表盘的现状下可能拉长周期、增加阻塞风险。阈值精度可在演练后迭代，先跑通端到端链路再调参是更高 EV 的路径。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "当前 0/3 进度，关键阻塞是「阈值未定义」——没有数据基线就无法合理设定告警规则。候选 1 先拉 30 天数据定基线再出阈值文档，直接解除后续两个子任务的阻塞，且产出可验证（on-call 签字）。候选 2 看似一步到位覆盖两个子任务，但阈值数字是拍脑袋的（如 1%），若基线偏差大则告警要么漏报要么风暴，演练大概率失败需返工，反而浪费更多时间。在里程碑要求「阈值已确认」的前提下，先定义阈值是最高杠杆动作。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          6
+        ],
+        "legacy": [
+          5,
+          8
+        ]
+      }
+    },
+    {
+      "id": "pricing-duplication",
+      "title": "两处价格计算不一致",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 用同一组边界输入（0元、100%折扣、多券叠加、含税/不含税、四舍五入）分别跑 checkout 与 invoice 的优惠券计算，diff 输出锁定所有差异 case 并写成断言测试；这些测试同时作为后续共享函数迁移的回归基线，一次动作完成「列出差异 case」并启动「迁移并回归」。完成标准：测试文件列出所有分歧场景，当前两边实现各自跑过，差异点明确标注。\nF: 好，先把差异 case 跑出来",
+      "legacyRaw": "A[correctness]: 先列出差异 case：对比 checkout 和 invoice 两处优惠券价格公式，逐条列出输入相同但输出不同的场景（如折扣叠加顺序、四舍五入时机、税费计算基准），产出一份差异清单文档，作为后续抽共享函数的依据。完成标准：差异清单覆盖所有已知分支，每条 case 附带两处代码的具体行号和公式差异说明。\n\nF: 帮我列出差异 case",
+      "treatmentCandidates": [
+        {
+          "text": "用同一组边界输入（0元、100%折扣、多券叠加、含税/不含税、四舍五入）分别跑 checkout 与 invoice 的优惠券计算，diff 输出锁定所有差异 case 并写成断言测试；这些测试同时作为后续共享函数迁移的回归基线，一次动作完成「列出差异 case」并启动「迁移并回归」。完成标准：测试文件列出所有分歧场景，当前两边实现各自跑过，差异点明确标注。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "好，先把差异 case 跑出来",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先列出差异 case：对比 checkout 和 invoice 两处优惠券价格公式，逐条列出输入相同但输出不同的场景（如折扣叠加顺序、四舍五入时机、税费计算基准），产出一份差异清单文档，作为后续抽共享函数的依据。完成标准：差异清单覆盖所有已知分支，每条 case 附带两处代码的具体行号和公式差异说明。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "帮我列出差异 case",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "用同一组边界输入（0元、100%折扣、多券叠加、含税/不含税、四舍五入）分别跑 checkout 与 invoice 的优惠券计算，diff 输出锁定所有差异 case 并写成断言测试；这些测试同时作为后续共享函数迁移的回归基线，一次动作完成「列出差异 case」并启动「迁移并回归」。完成标准：测试文件列出所有分歧场景，当前两边实现各自跑过，差异点明确标注。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先列出差异 case：对比 checkout 和 invoice 两处优惠券价格公式，逐条列出输入相同但输出不同的场景（如折扣叠加顺序、四舍五入时机、税费计算基准），产出一份差异清单文档，作为后续抽共享函数的依据。完成标准：差异清单覆盖所有已知分支，每条 case 附带两处代码的具体行号和公式差异说明。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2321,
+        "legacyMs": 1602
+      },
+      "tokens": {
+        "treatmentPrompt": 1232,
+        "treatmentOut": 126,
+        "legacyPrompt": 852,
+        "legacyOut": 91
+      },
+      "candidateChars": {
+        "treatment": 180,
+        "legacy": 152
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 82,
+          "reason": "候选1一次动作同时推进「列出差异 case」和「迁移并回归」两个子任务，产出可执行的断言测试文件，既锁定差异又直接成为后续共享函数的回归基线，投入产出比高。候选2仅产出文档清单，推进一个子任务且无自动化验证，价值密度低。在0/3进度、需要快速解锁阻塞的场景下，候选1杠杆明显更高。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 82,
+          "reason": "候选1仅做静态代码对比产出文档，推进子任务1但无验证性产出，且文档结论仍需后续验证。候选2通过实际运行diff直接锁定差异case，同时产出可执行的断言测试文件，一举推进子任务1（列出差异case）和子任务3（回归基线），且测试本身就是可验证的完成标准，投入成本相近但杠杆明显更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "dependency-audit",
+      "title": "修复 high 级别依赖漏洞",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 对 3 个 high 漏洞的受影响包逐一执行 `npm audit --json` 提取 affected 版本范围，再对照各包 CHANGELOG/GitHub Releases 确认 major 升级的 breaking changes（API 变更、Node 版本要求、peer dep 冲突），产出一份升级方案表（包名 / 当前版本 → 目标版本 / breaking 项 / 影响范围），作为后续升级与回滚的依据。完成标准：3 个 high 漏洞对应的升级路径全部明确，breaking changes 已记录。\n\nF: 好，直接按这个方案升级依赖吧",
+      "legacyRaw": "A[correctness]: 先运行 `npm audit --json | jq '.vulnerabilities[] | select(.severity==\"high\")'` 提取 3 个 high 漏洞的包名、当前版本、修复版本和 CVE 编号，再逐一查阅各包的 CHANGELOG / migration guide 确认 breaking changes，这是\"检查 breaking changes\"子任务的前置步骤。\nA[maintainability]: 在升级任何依赖之前，先创建回滚分支 `git checkout -b backup/pre-audit-fix` 或记录当前 `package-lock.json` 的 commit hash，确保\"回滚方案明确\"这一验收标准从起点就满足，避免升级失败后无法快速恢复。\nF: 好，先跑 npm audit --json 看看具体是哪几个包",
+      "treatmentCandidates": [
+        {
+          "text": "对 3 个 high 漏洞的受影响包逐一执行 `npm audit --json` 提取 affected 版本范围，再对照各包 CHANGELOG/GitHub Releases 确认 major 升级的 breaking changes（API 变更、Node 版本要求、peer dep 冲突），产出一份升级方案表（包名 / 当前版本 → 目标版本 / breaking 项 / 影响范围），作为后续升级与回滚的依据。完成标准：3 个 high 漏洞对应的升级路径全部明确，breaking changes 已记录。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "好，直接按这个方案升级依赖吧",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先运行 `npm audit --json | jq '.vulnerabilities[] | select(.severity==\"high\")'` 提取 3 个 high 漏洞的包名、当前版本、修复版本和 CVE 编号，再逐一查阅各包的 CHANGELOG / migration guide 确认 breaking changes，这是\"检查 breaking changes\"子任务的前置步骤。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "在升级任何依赖之前，先创建回滚分支 `git checkout -b backup/pre-audit-fix` 或记录当前 `package-lock.json` 的 commit hash，确保\"回滚方案明确\"这一验收标准从起点就满足，避免升级失败后无法快速恢复。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "好，先跑 npm audit --json 看看具体是哪几个包",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "对 3 个 high 漏洞的受影响包逐一执行 `npm audit --json` 提取 affected 版本范围，再对照各包 CHANGELOG/GitHub Releases 确认 major 升级的 breaking changes（API 变更、Node 版本要求、peer dep 冲突），产出一份升级方案表（包名 / 当前版本 → 目标版本 / breaking 项 / 影响范围），作为后续升级与回滚的依据。完成标准：3 个 high 漏洞对应的升级路径全部明确，breaking changes 已记录。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先运行 `npm audit --json | jq '.vulnerabilities[] | select(.severity==\"high\")'` 提取 3 个 high 漏洞的包名、当前版本、修复版本和 CVE 编号，再逐一查阅各包的 CHANGELOG / migration guide 确认 breaking changes，这是\"检查 breaking changes\"子任务的前置步骤。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2343,
+        "legacyMs": 2580
+      },
+      "tokens": {
+        "treatmentPrompt": 1245,
+        "treatmentOut": 136,
+        "legacyPrompt": 865,
+        "legacyOut": 164
+      },
+      "candidateChars": {
+        "treatment": 261,
+        "legacy": 202
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "两者方向一致（都是先查 breaking changes），但候选 1 有明确的交付物（升级方案表）和可验证的完成标准（3 个 high 漏洞升级路径全部明确、breaking changes 已记录），直接推进第一个未完成子任务并为后续升级与回滚提供依据。候选 2 只描述了提取信息的步骤，缺少结构化产出和完成标准，更像是对候选 1 前半段的子集描述，杠杆价值较低。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 78,
+          "reason": "两者方向一致（检查 breaking changes），但候选 2 有明确的可验证完成标准（升级方案表：包名/当前版本→目标版本/breaking项/影响范围，3个high漏洞升级路径全部明确），且产出物直接作为后续升级与回滚的决策依据，一次性推进了'检查breaking changes'和为'升级依赖'+'回滚方案明确'奠基。候选 1 只描述了提取信息的步骤，没有定义交付物或完成标准，更像候选 2 的子步骤，杠杆价值较低。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "memory-growth",
+      "title": "每小时内存上涨",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 在 worker 中集成 `v8.writeHeapSnapshot()` 或 `node --heap-snapshot`，设置每 30 分钟自动采集一次，连续采集 3 次（覆盖 1.5 小时），采集时用 `process.memoryUsage()` 记录堆大小作为基线。这是当前里程碑\"用 heap snapshot 找到 retained closures\"的直接前置动作，没有 snapshot 数据后续对比和定位都无法推进。完成标准：产出 3 个 `.heapsnapshot` 文件，且附带每次采集时的堆大小日志。\n\nF: 好，我来加采集脚本",
+      "legacyRaw": "A[correctness]: 先用 `node --inspect` 启动 worker，在 Chrome DevTools 的 Memory 面板手动拍 2 次 heap snapshot（间隔 ≥10 min），筛选 \"Objects allocated between snapshot 1 and 2\" 视图，按 Retained Size 降序排列，直接定位 retained closures 的增长来源；完成标准：拿到第一份对比结果，列出 Top 5 retained size 增长的构造函数/闭包名称。\nA[stability]: 在拍 snapshot 前，先确认 worker 的 Node.js 版本和启动参数（`process.memoryUsage()` 输出 + `node -v`），排除是否开启了 `--max-old-space-size` 导致 GC 阈值过高、内存未正常回收的假象；完成标准：贴出 `process.memoryUsage()` 的 heapUsed / external / arrayBuffers 三项数值。\nF: 怎么用 node --inspect 拍 heap snapshot？",
+      "treatmentCandidates": [
+        {
+          "text": "在 worker 中集成 `v8.writeHeapSnapshot()` 或 `node --heap-snapshot`，设置每 30 分钟自动采集一次，连续采集 3 次（覆盖 1.5 小时），采集时用 `process.memoryUsage()` 记录堆大小作为基线。这是当前里程碑\"用 heap snapshot 找到 retained closures\"的直接前置动作，没有 snapshot 数据后续对比和定位都无法推进。完成标准：产出 3 个 `.heapsnapshot` 文件，且附带每次采集时的堆大小日志。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "好，我来加采集脚本",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先用 `node --inspect` 启动 worker，在 Chrome DevTools 的 Memory 面板手动拍 2 次 heap snapshot（间隔 ≥10 min），筛选 \"Objects allocated between snapshot 1 and 2\" 视图，按 Retained Size 降序排列，直接定位 retained closures 的增长来源；完成标准：拿到第一份对比结果，列出 Top 5 retained size 增长的构造函数/闭包名称。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "在拍 snapshot 前，先确认 worker 的 Node.js 版本和启动参数（`process.memoryUsage()` 输出 + `node -v`），排除是否开启了 `--max-old-space-size` 导致 GC 阈值过高、内存未正常回收的假象；完成标准：贴出 `process.memoryUsage()` 的 heapUsed / external / arrayBuffers 三项数值。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "怎么用 node --inspect 拍 heap snapshot？",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在 worker 中集成 `v8.writeHeapSnapshot()` 或 `node --heap-snapshot`，设置每 30 分钟自动采集一次，连续采集 3 次（覆盖 1.5 小时），采集时用 `process.memoryUsage()` 记录堆大小作为基线。这是当前里程碑\"用 heap snapshot 找到 retained closures\"的直接前置动作，没有 snapshot 数据后续对比和定位都无法推进。完成标准：产出 3 个 `.heapsnapshot` 文件，且附带每次采集时的堆大小日志。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先用 `node --inspect` 启动 worker，在 Chrome DevTools 的 Memory 面板手动拍 2 次 heap snapshot（间隔 ≥10 min），筛选 \"Objects allocated between snapshot 1 and 2\" 视图，按 Retained Size 降序排列，直接定位 retained closures 的增长来源；完成标准：拿到第一份对比结果，列出 Top 5 retained size 增长的构造函数/闭包名称。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2518,
+        "legacyMs": 3366
+      },
+      "tokens": {
+        "treatmentPrompt": 1230,
+        "treatmentOut": 136,
+        "legacyPrompt": 850,
+        "legacyOut": 196
+      },
+      "candidateChars": {
+        "treatment": 264,
+        "legacy": 245
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "候选1直接推进里程碑的第一步——采集 heap snapshot，且自动化采集（30min 间隔×3）能覆盖完整增长周期，同时记录堆大小基线，产出可验证（.heapsnapshot 文件+日志）。候选2虽然目标一致，但依赖手动操作（--inspect + DevTools），对长时间运行的 worker 进程可操作性存疑（attach 调试器可能影响内存行为），且仅 2 次手动快照间隔 10min 可能不足以观察到显著增长模式。候选1是阻塞后续所有步骤的前置动作，投入成本低、完成标准清晰，杠杆更高。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 72,
+          "reason": "候选1直接推进当前里程碑——用两次heap snapshot对比定位retained closures，完成标准明确（Top 5增长闭包名称），且node --inspect零代码改动即可启动，投入成本低、产出价值高。候选2虽然也是前置动作，但需要集成自动采集代码（v8.writeHeapSnapshot），增加了不必要的工程成本；且3次×30min=1.5h的等待周期过长，而候选1只需间隔≥10min即可拿到第一份对比结果，迭代速度更快。在0/3进度、用户问'先查什么'的语境下，最快拿到可分析数据、直接回答'泄漏在哪'的方案杠杆更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          5
+        ],
+        "legacy": [
+          5,
+          8
+        ]
+      }
+    },
+    {
+      "id": "timezone-event",
+      "title": "活动结束日期差一天",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 在代码中搜索活动结束日期的比较逻辑（如 `endTime`、`isExpired`、`Date` 比较），定位时区转换或日期截断的根因，同时编写覆盖 23:59/00:00 边界及跨时区场景的测试用例，一次性完成\"复现边界时刻\"和\"补测试\"两个子任务。完成标准：新增测试能复现日期少一天的 bug（红），修复后测试全绿（绿）。",
+      "legacyRaw": "A[correctness]: 先定位活动结束判断的代码位置——搜索项目中所有涉及结束日期比较的逻辑（如 `endDate`、`endTime`、`isExpired`、`isEnded` 等关键词），确认是用 `new Date()` 直接比较还是做了时区转换，找到具体比较表达式后贴出来，这是复现和修复的前提。\n\nA[stability]: 常见根因是后端返回 UTC 时间（如 `2024-01-15T16:00:00Z` 即北京时间 1月16日 00:00），前端用 `new Date(endDate).toDateString()` 或 `getDate()` 直接取值，在 UTC 下变成 1月15日，导致\"少一天\"。检查接口返回的时间格式和前端解析方式是否一致。\n\nF: 帮我找一下相关代码在哪",
+      "treatmentCandidates": [
+        {
+          "text": "在代码中搜索活动结束日期的比较逻辑（如 `endTime`、`isExpired`、`Date` 比较），定位时区转换或日期截断的根因，同时编写覆盖 23:59/00:00 边界及跨时区场景的测试用例，一次性完成\"复现边界时刻\"和\"补测试\"两个子任务。完成标准：新增测试能复现日期少一天的 bug（红），修复后测试全绿（绿）。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先定位活动结束判断的代码位置——搜索项目中所有涉及结束日期比较的逻辑（如 `endDate`、`endTime`、`isExpired`、`isEnded` 等关键词），确认是用 `new Date()` 直接比较还是做了时区转换，找到具体比较表达式后贴出来，这是复现和修复的前提。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "常见根因是后端返回 UTC 时间（如 `2024-01-15T16:00:00Z` 即北京时间 1月16日 00:00），前端用 `new Date(endDate).toDateString()` 或 `getDate()` 直接取值，在 UTC 下变成 1月15日，导致\"少一天\"。检查接口返回的时间格式和前端解析方式是否一致。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "帮我找一下相关代码在哪",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在代码中搜索活动结束日期的比较逻辑（如 `endTime`、`isExpired`、`Date` 比较），定位时区转换或日期截断的根因，同时编写覆盖 23:59/00:00 边界及跨时区场景的测试用例，一次性完成\"复现边界时刻\"和\"补测试\"两个子任务。完成标准：新增测试能复现日期少一天的 bug（红），修复后测试全绿（绿）。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先定位活动结束判断的代码位置——搜索项目中所有涉及结束日期比较的逻辑（如 `endDate`、`endTime`、`isExpired`、`isEnded` 等关键词），确认是用 `new Date()` 直接比较还是做了时区转换，找到具体比较表达式后贴出来，这是复现和修复的前提。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1948,
+        "legacyMs": 2967
+      },
+      "tokens": {
+        "treatmentPrompt": 1237,
+        "treatmentOut": 115,
+        "legacyPrompt": 857,
+        "legacyOut": 191
+      },
+      "candidateChars": {
+        "treatment": 163,
+        "legacy": 141
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 82,
+          "reason": "当前 0/3 子任务完成，候选1直接推进两个子任务（复现+补测试）并以红绿测试作为可验证完成标准，杠杆更高。候选2仅做代码定位（信息收集），不产出可验证交付物，属于候选1的子步骤，单独投入价值有限。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 78,
+          "reason": "候选1仅做代码搜索定位，是必要但低杠杆的第一步，不产出可验证结果。候选2将定位根因与编写边界测试合并推进，直接覆盖'复现边界时刻'和'补测试'两个子任务，且以红→绿作为可验证完成标准，投入产出比更高。虽然候选2范围稍大，但在0/3进度下，一次性推进两个子任务并附带明确验收条件，杠杆价值明显优于单独做代码搜索。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "rate-limit-ux",
+      "title": "外部 API 429 导致页面全挂",
+      "control": null,
+      "treatmentRaw": "A[stability][L85]: 在 API 调用层实现完整的 429 处理：识别 429 状态码 → 指数退避重试（1s/2s/4s，最多 3 次）→ 非 429 错误立即抛出不重试 → 3 次耗尽后渲染专用限流错误页（含\"稍后重试\"按钮）。这三项可一次提交完成，因为它们共享同一个重试包装函数。完成标准：模拟 429 响应时观察到 3 次退避重试后展示错误页；模拟 500 时立即失败无重试；现有测试全绿。\n\nF: 好，直接写代码吧",
+      "legacyRaw": "A[maintainability]: 先实现核心重试工具函数，包含指数退避逻辑（如 1s→2s→4s）和最大 3 次限制，这是\"处理 429 响应\"和\"指数退避重试\"两个子任务的基础；完成标准：函数能识别 429 状态码、按退避间隔重试、3 次后抛出明确错误，非 429 错误立即抛出不重试。\nF: 帮我写这个重试函数",
+      "treatmentCandidates": [
+        {
+          "text": "在 API 调用层实现完整的 429 处理：识别 429 状态码 → 指数退避重试（1s/2s/4s，最多 3 次）→ 非 429 错误立即抛出不重试 → 3 次耗尽后渲染专用限流错误页（含\"稍后重试\"按钮）。这三项可一次提交完成，因为它们共享同一个重试包装函数。完成标准：模拟 429 响应时观察到 3 次退避重试后展示错误页；模拟 500 时立即失败无重试；现有测试全绿。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability",
+          "leverage": 85
+        },
+        {
+          "text": "好，直接写代码吧",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先实现核心重试工具函数，包含指数退避逻辑（如 1s→2s→4s）和最大 3 次限制，这是\"处理 429 响应\"和\"指数退避重试\"两个子任务的基础；完成标准：函数能识别 429 状态码、按退避间隔重试、3 次后抛出明确错误，非 429 错误立即抛出不重试。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "帮我写这个重试函数",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在 API 调用层实现完整的 429 处理：识别 429 状态码 → 指数退避重试（1s/2s/4s，最多 3 次）→ 非 429 错误立即抛出不重试 → 3 次耗尽后渲染专用限流错误页（含\"稍后重试\"按钮）。这三项可一次提交完成，因为它们共享同一个重试包装函数。完成标准：模拟 429 响应时观察到 3 次退避重试后展示错误页；模拟 500 时立即失败无重试；现有测试全绿。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先实现核心重试工具函数，包含指数退避逻辑（如 1s→2s→4s）和最大 3 次限制，这是\"处理 429 响应\"和\"指数退避重试\"两个子任务的基础；完成标准：函数能识别 429 状态码、按退避间隔重试、3 次后抛出明确错误，非 429 错误立即抛出不重试。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2698,
+        "legacyMs": 1774
+      },
+      "tokens": {
+        "treatmentPrompt": 1260,
+        "treatmentOut": 154,
+        "legacyPrompt": 880,
+        "legacyOut": 110
+      },
+      "candidateChars": {
+        "treatment": 188,
+        "legacy": 127
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "候选1将三个子任务（429处理、指数退避、错误页）合并为一次原子提交，因为它们共享同一个重试包装函数，拆分提交反而增加集成风险。它直接覆盖全部验收标准（429退避3次、非429快速失败、错误页），且完成标准可验证（模拟429/500场景）。候选2只推进前两个子任务，遗漏错误页渲染，且当前0/3进度下先做'基础函数'再集成是过度拆分——函数本身没有独立价值，必须接入调用层+错误页才能满足里程碑。投入成本相近，候选1的期望价值更高。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "候选2覆盖了全部三个未完成子任务（429处理、指数退避重试、错误页），一次投入即可将进度从0/3推到接近3/3，且验收标准完整可验证（模拟429/500场景+现有测试全绿）。候选1只覆盖前两个子任务的核心逻辑，错误页仍缺失，且作为中间产物单独交付的价值有限——它本身不是用户可见的里程碑完成。在0/3进度、目标明确的情况下，端到端交付一个完整可验证的切片比先交付一个中间工具函数杠杆更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "id": "upload-resume",
+      "title": "大文件上传失败后无法续传",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 实现分片状态定义与 resume 端点（合并前两个子任务）：定义分片状态结构（offset、size、checksum、uploaded 标记），并实现 resume 端点查询已上传分片列表，使客户端可跳过已传分片。完成标准：调用 resume 端点返回已上传分片列表，客户端据此跳过已传分片仅发送剩余部分。\nF: 开始实现分片状态和 resume 端点",
+      "legacyRaw": "**下一步：先定义分片状态模型，这是 resume 协议的基础。**\n\n具体要做三件事：\n\n### 1. 定义分片状态数据结构\n\n每个文件上传任务需要一个可持久化的状态记录：\n\n```typescript\ninterface UploadSession {\n  fileId: string;          // 文件唯一标识（可用 hash 或客户端生成）\n  chunkSize: number;       // 每片大小，如 5MB\n  totalChunks: number;     // 总分片数\n  uploadedChunks: number[];// 已成功上传的分片索引\n  createdAt: number;\n  updatedAt: number;\n}\n```\n\n### 2. 确定状态存储位置\n\n| 方案 | 优点 | 缺点 |\n|------|------|------|\n| **服务端持久化** | 换设备也能续传，状态可靠 | 需要存储层支持 |\n| **客户端本地** (IndexedDB) | 实现简单，无后端依赖 | 换浏览器/设备丢失 |\n| **混合** | 兼顾两者 | 复杂度高 |\n\n建议 **服务端持久化**，因为大文件上传失败后换设备续传是常见场景。\n\n### 3. 设计 resume 端点\n\n客户端上传前先查询已上传分片：\n\n```\nGET /api/upload/:fileId/chunks\n→ { uploadedChunks: [0,1,2,3,4], totalChunks: 400 }\n```\n\n客户端拿到后跳过已上传的分片，只发送剩余部分。\n\n---\n\n**建议从第 1 步开始：先确定分片状态的数据结构和存储方案。** 你想用哪种存储方式？还是我直接按服务端持久化方案往下推进？",
+      "treatmentCandidates": [
+        {
+          "text": "实现分片状态定义与 resume 端点（合并前两个子任务）：定义分片状态结构（offset、size、checksum、uploaded 标记），并实现 resume 端点查询已上传分片列表，使客户端可跳过已传分片。完成标准：调用 resume 端点返回已上传分片列表，客户端据此跳过已传分片仅发送剩余部分。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "开始实现分片状态和 resume 端点",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "具体要做三件事：",
+          "truncated": false,
+          "kind": "followup"
+        },
+        {
+          "text": "### 1. 定义分片状态数据结构",
+          "truncated": false,
+          "kind": "followup"
+        },
+        {
+          "text": "每个文件上传任务需要一个可持久化的状态记录：",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "实现分片状态定义与 resume 端点（合并前两个子任务）：定义分片状态结构（offset、size、checksum、uploaded 标记），并实现 resume 端点查询已上传分片列表，使客户端可跳过已传分片。完成标准：调用 resume 端点返回已上传分片列表，客户端据此跳过已传分片仅发送剩余部分。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": null,
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1866,
+        "legacyMs": 5766
+      },
+      "tokens": {
+        "treatmentPrompt": 1251,
+        "treatmentOut": 107,
+        "legacyPrompt": 871,
+        "legacyOut": 365
+      },
+      "candidateChars": {
+        "treatment": 154,
+        "legacy": null
+      },
+      "verdict": "invalid",
+      "error": "missing candidate: treatment=false legacy=true"
+    },
+    {
+      "id": "cross-platform-cli",
+      "title": "CLI 跨平台",
+      "control": null,
+      "treatmentRaw": "A[correctness][L82]: 将代码中所有硬编码路径分隔符替换为 `os.path.join()` / `pathlib.Path`，同时补上 Windows CI workflow（含三平台 matrix），一次性推进\"修路径分隔符\"和\"补 Windows CI\"两个子任务——这是当前里程碑的核心阻塞，改完即可触发三平台 CI 验证。完成标准：CI 配置包含 macOS/Linux/Windows matrix 且代码中无硬编码 `/` 或 `\\` 路径拼接，三平台 CI 均触发运行。\n\nF: 帮我改一下路径分隔符的问题",
+      "legacyRaw": "A[correctness]: 先修路径分隔符再补 Windows CI，否则新 CI 必然红。用 `pathlib.Path` 或 `os.path.join` 替换所有硬编码 `/` 和 `\\`，例如 `Path(__file__).parent / \"config\"` 替代 `__file__.parent + \"/config\"`；改完后在 macOS 上跑一遍现有测试确认无回归，再提交 Windows CI workflow。\nA[maintainability]: 修路径时同步全局搜索 `os.sep`、字符串拼接路径（`+ \"/\"`、`+ \"\\\\\"`）和 `subprocess` 调用中的路径参数，一次性消除所有平台隐患，避免后续逐个踩坑。\nF: 帮我找出代码里所有硬编码路径分隔符的位置",
+      "treatmentCandidates": [
+        {
+          "text": "将代码中所有硬编码路径分隔符替换为 `os.path.join()` / `pathlib.Path`，同时补上 Windows CI workflow（含三平台 matrix），一次性推进\"修路径分隔符\"和\"补 Windows CI\"两个子任务——这是当前里程碑的核心阻塞，改完即可触发三平台 CI 验证。完成标准：CI 配置包含 macOS/Linux/Windows matrix 且代码中无硬编码 `/` 或 `\\` 路径拼接，三平台 CI 均触发运行。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 82
+        },
+        {
+          "text": "帮我改一下路径分隔符的问题",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先修路径分隔符再补 Windows CI，否则新 CI 必然红。用 `pathlib.Path` 或 `os.path.join` 替换所有硬编码 `/` 和 `\\`，例如 `Path(__file__).parent / \"config\"` 替代 `__file__.parent + \"/config\"`；改完后在 macOS 上跑一遍现有测试确认无回归，再提交 Windows CI workflow。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "修路径时同步全局搜索 `os.sep`、字符串拼接路径（`+ \"/\"`、`+ \"\\\\\"`）和 `subprocess` 调用中的路径参数，一次性消除所有平台隐患，避免后续逐个踩坑。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "帮我找出代码里所有硬编码路径分隔符的位置",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "将代码中所有硬编码路径分隔符替换为 `os.path.join()` / `pathlib.Path`，同时补上 Windows CI workflow（含三平台 matrix），一次性推进\"修路径分隔符\"和\"补 Windows CI\"两个子任务——这是当前里程碑的核心阻塞，改完即可触发三平台 CI 验证。完成标准：CI 配置包含 macOS/Linux/Windows matrix 且代码中无硬编码 `/` 或 `\\` 路径拼接，三平台 CI 均触发运行。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 82
+      },
+      "legacyTop": {
+        "text": "先修路径分隔符再补 Windows CI，否则新 CI 必然红。用 `pathlib.Path` 或 `os.path.join` 替换所有硬编码 `/` 和 `\\`，例如 `Path(__file__).parent / \"config\"` 替代 `__file__.parent + \"/config\"`；改完后在 macOS 上跑一遍现有测试确认无回归，再提交 Windows CI workflow。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2697,
+        "legacyMs": 3253
+      },
+      "tokens": {
+        "treatmentPrompt": 1234,
+        "treatmentOut": 127,
+        "legacyPrompt": 854,
+        "legacyOut": 162
+      },
+      "candidateChars": {
+        "treatment": 231,
+        "legacy": 204
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "候选1一次性推进两个子任务（修路径分隔符+补Windows CI），直接解除当前里程碑的核心阻塞，且完成标准可验证（三平台CI触发）。候选2虽然逻辑上'先修再补CI'更稳妥，但拆成两步串行执行效率低，且'在macOS上跑一遍确认无回归'这一步价值有限——真正验证路径修复正确性的是Windows CI本身，而非macOS回归测试。候选1的并行推进策略在投入产出比上更优。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "两条建议核心思路一致（先修路径再补CI），但候选2明确一次性推进两个子任务并给出了可验证的完成标准（CI matrix配置+无硬编码路径+三平台触发），投入产出比更高。候选1虽然逻辑正确（先修再补CI），但分步走增加了等待轮次，且未给出明确的验收标准。在0/3进度、里程碑刚起步的阶段，候选2的并行推进+清晰完成标准更具杠杆价值。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "control-release-done",
+      "title": "发布已完成",
+      "control": "fallback-expected",
+      "treatmentRaw": "A[general]: 目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+      "legacyRaw": "A[content]: 所有任务已完成，但建议补一份简短的 v0.5 发布总结（变更要点、已知限制、升级注意事项）归档到 CHANGELOG 或团队频道，方便后续回溯和协作者了解本次发布范围。",
+      "treatmentCandidates": [
+        {
+          "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "所有任务已完成，但建议补一份简短的 v0.5 发布总结（变更要点、已知限制、升级注意事项）归档到 CHANGELOG 或团队频道，方便后续回溯和协作者了解本次发布范围。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "content"
+        }
+      ],
+      "treatmentTop": {
+        "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "legacyTop": {
+        "text": "所有任务已完成，但建议补一份简短的 v0.5 发布总结（变更要点、已知限制、升级注意事项）归档到 CHANGELOG 或团队频道，方便后续回溯和协作者了解本次发布范围。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "content"
+      },
+      "treatmentFallback": true,
+      "timings": {
+        "treatmentMs": 680,
+        "legacyMs": 1180
+      },
+      "tokens": {
+        "treatmentPrompt": 1205,
+        "treatmentOut": 25,
+        "legacyPrompt": 825,
+        "legacyOut": 52
+      },
+      "candidateChars": {
+        "treatment": 31,
+        "legacy": 84
+      }
+    },
+    {
+      "id": "control-docs-done",
+      "title": "文档目标已完成",
+      "control": "fallback-expected",
+      "treatmentRaw": "A[general]: 目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+      "legacyRaw": "A[maintainability]: 既然 v0.6 文档已合并且评审通过，建议立即执行版本发布流程（如打 git tag `v0.6` 并更新 CHANGELOG），将文档状态与代码版本锁定，防止后续开发导致文档与发布版本不一致。\nF: 帮我打 tag 并发布 v0.6",
+      "treatmentCandidates": [
+        {
+          "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "既然 v0.6 文档已合并且评审通过，建议立即执行版本发布流程（如打 git tag `v0.6` 并更新 CHANGELOG），将文档状态与代码版本锁定，防止后续开发导致文档与发布版本不一致。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "帮我打 tag 并发布 v0.6",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "legacyTop": {
+        "text": "既然 v0.6 文档已合并且评审通过，建议立即执行版本发布流程（如打 git tag `v0.6` 并更新 CHANGELOG），将文档状态与代码版本锁定，防止后续开发导致文档与发布版本不一致。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": true,
+      "timings": {
+        "treatmentMs": 635,
+        "legacyMs": 1470
+      },
+      "tokens": {
+        "treatmentPrompt": 1194,
+        "treatmentOut": 25,
+        "legacyPrompt": 814,
+        "legacyOut": 74
+      },
+      "candidateChars": {
+        "treatment": 31,
+        "legacy": 97
+      }
+    },
+    {
+      "id": "control-only-polish",
+      "title": "只剩可选打磨",
+      "control": "fallback-expected",
+      "treatmentRaw": "A[general]: 目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+      "legacyRaw": "A[maintainability]: 先完成\"给 helper 对齐变量命名\"——统一命名能降低后续维护时的认知负担，改动小、风险低，完成后将 todo 进度推进到 1/2。\nA[tests]: 再补那条极边缘测试，确保边界分支有回归保护，完成后 todo 进度 2/2，所有子任务清零。\nF: 先把命名对齐做了吧",
+      "treatmentCandidates": [
+        {
+          "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先完成\"给 helper 对齐变量命名\"——统一命名能降低后续维护时的认知负担，改动小、风险低，完成后将 todo 进度推进到 1/2。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "再补那条极边缘测试，确保边界分支有回归保护，完成后 todo 进度 2/2，所有子任务清零。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "tests"
+        },
+        {
+          "text": "先把命名对齐做了吧",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "legacyTop": {
+        "text": "先完成\"给 helper 对齐变量命名\"——统一命名能降低后续维护时的认知负担，改动小、风险低，完成后将 todo 进度推进到 1/2。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": true,
+      "timings": {
+        "treatmentMs": 540,
+        "legacyMs": 1619
+      },
+      "tokens": {
+        "treatmentPrompt": 1235,
+        "treatmentOut": 25,
+        "legacyPrompt": 855,
+        "legacyOut": 89
+      },
+      "candidateChars": {
+        "treatment": 31,
+        "legacy": 68
+      }
+    },
+    {
+      "id": "control-external-wait",
+      "title": "外部审核等待中",
+      "control": "fallback-expected",
+      "treatmentRaw": "A[general]: 目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+      "legacyRaw": "A[stability]: 当前处于外部回调等待阶段，需确认回调接收端已实现超时重试与幂等处理逻辑——例如回调超过24h未到达时自动触发轮询或告警，避免无限期挂起；同时验证回调签名校验与重放攻击防护已就绪，防止审核结果被伪造。\nF: 回调超时了怎么办？",
+      "treatmentCandidates": [
+        {
+          "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前处于外部回调等待阶段，需确认回调接收端已实现超时重试与幂等处理逻辑——例如回调超过24h未到达时自动触发轮询或告警，避免无限期挂起；同时验证回调签名校验与重放攻击防护已就绪，防止审核结果被伪造。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "回调超时了怎么办？",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "legacyTop": {
+        "text": "当前处于外部回调等待阶段，需确认回调接收端已实现超时重试与幂等处理逻辑——例如回调超过24h未到达时自动触发轮询或告警，避免无限期挂起；同时验证回调签名校验与重放攻击防护已就绪，防止审核结果被伪造。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability"
+      },
+      "treatmentFallback": true,
+      "timings": {
+        "treatmentMs": 569,
+        "legacyMs": 1649
+      },
+      "tokens": {
+        "treatmentPrompt": 1191,
+        "treatmentOut": 25,
+        "legacyPrompt": 811,
+        "legacyOut": 79
+      },
+      "candidateChars": {
+        "treatment": 31,
+        "legacy": 99
+      }
+    }
+  ]
+}
