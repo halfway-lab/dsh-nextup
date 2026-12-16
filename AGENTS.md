@@ -8,9 +8,10 @@ NextUp is a fork of studyzy/dsh-suggest-prompt (MIT) targeting DSH 0.3.0-rc.2. I
 pnpm install --ignore-scripts
 pnpm typecheck
 pnpm test            # 281 unit tests (vitest)
+pnpm verify:test-counts # runs unit tests, then fails if CHANGELOG/AGENTS counts drift
 pnpm build           # rm -rf lib, tsc -b + tsdown -> lib/index.js, lib/client.js
 pnpm verify:client   # executes built client bundle against the platform module contract
-pnpm check           # typecheck + test + build + verify:client
+pnpm check           # typecheck + verify:test-counts + build + verify:client
 ```
 
 ## v0.1 architecture notes
