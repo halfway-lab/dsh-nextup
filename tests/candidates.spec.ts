@@ -113,6 +113,22 @@ describe('finalCandidates', () => {
       { text: '为失败分支补一个最小复现测试并补基准。', truncated: false, kind: 'proactive', category: 'performance' },
     ])
   })
+
+  it('keeps the unscored no-high-value-direction note as a proactive fallback', () => {
+    const result = finalCandidates(
+      'A[general]: 目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。',
+      3,
+      200,
+      'mixed',
+    )
+    expect(result).toEqual([{
+      text: '目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。',
+      truncated: false,
+      kind: 'proactive',
+      category: 'general',
+    }])
+    expect(result[0]?.leverage).toBeUndefined()
+  })
 })
 
 describe('systemPrompt contracts', () => {
@@ -136,6 +152,7 @@ describe('systemPrompt contracts', () => {
     expect(en).toContain('highest-leverage')
     expect(en).toContain('default to exactly one top-pick A')
     expect(en).toContain('Edge-case robustness tests')
+    expect(en).toContain('No high-value investment direction is available right now')
     expect(en).not.toContain('Must include at least one A line')
     expect(en).toContain('F (follow-up, optional)')
     const zh = systemPrompt(120, '简体中文', 3, 'mixed')
@@ -148,6 +165,8 @@ describe('systemPrompt contracts', () => {
     expect(zh).toContain('最高杠杆')
     expect(zh).toContain('默认只输出 1 条首选 A')
     expect(zh).toContain('边缘健壮性补测')
+    expect(zh).toContain('目前方向没有高价值投入方向')
+    expect(zh).toContain('不要什么都不说')
     expect(zh).not.toContain('必须至少给出一条 A 行')
   })
 })
