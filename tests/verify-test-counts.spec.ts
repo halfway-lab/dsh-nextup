@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   collectDocumentedCountMismatches,
   extractLatestReleaseSection,
+  rewriteDocumentedCounts,
+  rewriteTestCountMentions,
   summarizeVitestReport,
   verifyDocumentedCounts,
   vitestReportIssues,
@@ -105,5 +107,48 @@ describe('verify-test-counts parsing', () => {
       numPendingTests: 0,
       numTodoTests: 0,
     })).toThrow('missing testResults')
+  })
+
+  it('rewrites every documented count in place while preserving wording', () => {
+    const text = [
+      'pnpm test # 281 unit tests (vitest)',
+      '- Tests: 15 files / 281 tests.',
+      '- 15 test files / 281 tests pass',
+    ].join('\n')
+    expect(rewriteTestCountMentions(text, 16, 286)).toBe([
+      'pnpm test # 286 unit tests (vitest)',
+      '- Tests: 16 files / 286 tests.',
+      '- 16 test files / 286 tests pass',
+    ].join('\n'))
+  })
+
+  it('rewrites only the latest CHANGELOG release entry', () => {
+    const changelog = [
+      '# Changelog',
+      '',
+      '## v0.9.0',
+      '',
+      '- 16 test files / 300 tests pass',
+      '',
+      '## v0.8.0',
+      '',
+      '- 15 test files / 281 tests pass',
+    ].join('\n')
+    const rewritten = rewriteDocumentedCounts({
+      agents: VALID_AGENTS,
+      changelog,
+      fileCount: 16,
+      testCount: 310,
+    })
+    expect(rewritten.agents).toContain('# 310 unit tests (vitest)')
+    expect(rewritten.agents).toContain('16 files / 310 tests')
+    expect(rewritten.changelog).toContain('## v0.9.0\n\n- 16 test files / 310 tests pass')
+    expect(rewritten.changelog).toContain('## v0.8.0\n\n- 15 test files / 281 tests pass')
+    expect(verifyDocumentedCounts({
+      agents: rewritten.agents,
+      changelog: rewritten.changelog,
+      fileCount: 16,
+      testCount: 310,
+    })).toEqual([])
   })
 })

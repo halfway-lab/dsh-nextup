@@ -12,7 +12,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -72,6 +72,29 @@ export function extractLatestReleaseSection(changelog) {
   return {
     text: changelog.slice(heading.index, next === -1 ? changelog.length : next),
     lineOffset: lineOf(changelog, heading.index) - 1,
+    start: heading.index,
+    end: next === -1 ? changelog.length : next,
+  }
+}
+
+/** Rewrite every documented count mention in place, preserving surrounding wording. */
+export function rewriteTestCountMentions(text, fileCount, testCount) {
+  return text
+    .replace(/(\d+)(\s+(?:test\s+)?files\s*\/\s*)(\d+)(\s+tests\b)/gi, (_match, _files, middle, _tests, tail) => (
+      String(fileCount) + middle + String(testCount) + tail
+    ))
+    .replace(/(\d+)(\s+unit tests\b)/gi, (_match, _count, suffix) => String(testCount) + suffix)
+}
+
+/** Rewrite AGENTS.md and only the latest CHANGELOG release entry. */
+export function rewriteDocumentedCounts({ agents, changelog, fileCount, testCount }) {
+  const nextAgents = rewriteTestCountMentions(agents, fileCount, testCount)
+  const latest = extractLatestReleaseSection(changelog)
+  if (latest === null) return { agents: nextAgents, changelog }
+  const rewritten = rewriteTestCountMentions(latest.text, fileCount, testCount)
+  return {
+    agents: nextAgents,
+    changelog: changelog.slice(0, latest.start) + rewritten + changelog.slice(latest.end),
   }
 }
 
@@ -153,6 +176,14 @@ export function vitestReportIssues(summary) {
 }
 
 function main() {
+  const args = process.argv.slice(2)
+  const unknownArgs = args.filter(arg => arg !== '--write')
+  if (unknownArgs.length > 0) {
+    console.error('verify-test-counts: unknown arguments: ' + unknownArgs.join(' '))
+    process.exitCode = 1
+    return
+  }
+  const writeMode = args.includes('--write')
   const reportDir = mkdtempSync(join(tmpdir(), 'nextup-test-counts-'))
   const reportPath = join(reportDir, 'vitest-report.json')
   let exitCode = 0
@@ -182,9 +213,55 @@ function main() {
       return
     }
 
+    const agentsPath = join(packageRoot, 'AGENTS.md')
+    const changelogPath = join(packageRoot, 'CHANGELOG.md')
+    const agents = readFileSync(agentsPath, 'utf8')
+    const changelog = readFileSync(changelogPath, 'utf8')
+    if (writeMode) {
+      const rewritten = rewriteDocumentedCounts({
+        agents,
+        changelog,
+        fileCount: summary.fileCount,
+        testCount: summary.testCount,
+      })
+      const remainingFailures = verifyDocumentedCounts({
+        agents: rewritten.agents,
+        changelog: rewritten.changelog,
+        fileCount: summary.fileCount,
+        testCount: summary.testCount,
+      })
+      if (remainingFailures.length > 0) {
+        for (const failure of remainingFailures) console.error('  - ' + failure)
+        console.error('verify-test-counts: could not rewrite documented counts; no files written')
+        exitCode = 1
+        return
+      }
+      const changed = []
+      if (rewritten.agents !== agents) {
+        writeFileSync(agentsPath, rewritten.agents)
+        changed.push('AGENTS.md')
+      }
+      if (rewritten.changelog !== changelog) {
+        writeFileSync(changelogPath, rewritten.changelog)
+        changed.push('CHANGELOG.md')
+      }
+      if (changed.length > 0) {
+        console.log(
+          'verify-test-counts: updated ' + changed.join(', ') + ' to ' + summary.fileCount +
+          ' test files / ' + summary.testCount + ' tests',
+        )
+      } else {
+        console.log(
+          'verify-test-counts: docs already match ' + summary.fileCount + ' test files / ' +
+          summary.testCount + ' tests',
+        )
+      }
+      return
+    }
+
     const failures = verifyDocumentedCounts({
-      agents: readFileSync(join(packageRoot, 'AGENTS.md'), 'utf8'),
-      changelog: readFileSync(join(packageRoot, 'CHANGELOG.md'), 'utf8'),
+      agents,
+      changelog,
       fileCount: summary.fileCount,
       testCount: summary.testCount,
     })

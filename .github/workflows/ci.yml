@@ -36,8 +36,10 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Test
-        run: pnpm test
+      - name: Test and verify documented test counts
+        # Validation mode only: never pass --write in CI. Fails on count drift
+        # or on skipped/todo/failed tests, and leaves the checkout untouched.
+        run: pnpm verify:test-counts
 
       # `tsdown clean: false` + tsc into lib/types means a deleted source can
       # leave a stale artifact in the package; the build script wipes `lib`
