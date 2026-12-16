@@ -88,6 +88,11 @@ const CSS = `
   border-radius: 999px; font-size: 11px; line-height: 1; white-space: nowrap;
   color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-module-platform);
 }
+.dsh-nextup-top {
+  flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
+  border-radius: 999px; font-size: 11px; line-height: 1; white-space: nowrap;
+  color: var(--dsw-alias-state-business-primary); border: 1px solid currentColor;
+}
 .dsh-nextup-advisor-text { min-width: 0; overflow-wrap: anywhere; }
 `
 
@@ -118,6 +123,7 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
   if (dismissed !== null && dismissed.sessionId === sessionId && dismissed.baseSeq === suggestion.baseSeq) {
     return null
   }
+  const topPickIndex = advisors[0]?.index
   return (
     <div className="dsh-nextup-advisor" data-nextup-advisor="">
       <style>{CSS}</style>
@@ -141,15 +147,17 @@ export function AdvisorSuggestions({ sessionId, useSession, useInput, inputActio
               key={`${String(index)}:${candidate.text}`}
               type="button"
               className="dsh-nextup-advisor-item"
-              title={candidate.text}
-              data-category={category}
+                title={candidate.text}
+                data-category={category}
+                data-top-pick={index === topPickIndex ? 'true' : undefined}
               onMouseDown={event => { event.preventDefault() }}
               onClick={() => {
                 select(index)
                 inputActions.setDraft(candidate.text)
               }}
-            >
-              <span className="dsh-nextup-cat">{t(CATEGORY_KEYS[category])}</span>
+              >
+                {index === topPickIndex ? <span className="dsh-nextup-top">{t('advisorTopPick')}</span> : null}
+                <span className="dsh-nextup-cat">{t(CATEGORY_KEYS[category])}</span>
               <span className="dsh-nextup-advisor-text">{candidate.text}</span>
             </button>
           )

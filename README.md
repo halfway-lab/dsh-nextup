@@ -54,6 +54,15 @@ Design notes and limits: [docs/v0.3-advisor-mode.md](docs/v0.3-advisor-mode.md).
 
 Design notes: [docs/v0.4-advisor-context.md](docs/v0.4-advisor-context.md).
 
+### v0.5 highest-leverage next step
+
+- **Investment-first ranking**: mixed mode now asks the model to silently compare at least three candidate actions and keep only the highest-leverage tier, judged by expected value (goal/milestone progress, unblocking, major risk/rework, user-visible outcome, effort) instead of review-dimension coverage.
+- **One top pick, no quota**: the former "must include at least one A line" requirement is gone. The first A line is explicitly the top-1 highest-leverage next step, must say why it is the most worthwhile investment now, and must include a verifiable completion criterion. The advisor defaults to one top pick and adds another A only for a genuinely comparable high-leverage alternative.
+- **Low-leverage work is not filler**: edge-case robustness tests, naming/formatting and small refactors are omitted by default unless they directly block the current milestone or are a required acceptance step.
+- The composer strip marks the first proactive candidate with a localized "Highest-leverage" / "最值得投入" badge.
+
+Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-next-step.md).
+
 ### Install
 
 Local checkout (linked bundle; verified in the Desktop profile through the DSH plugin manager):
@@ -147,6 +156,15 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 - grounding/去重、diff/项目指令上下文和建议 chips 仍留在后续批次。
 
 设计说明：[docs/v0.4-advisor-context.md](docs/v0.4-advisor-context.md)。
+
+### v0.5 最高杠杆下一步
+
+- **投资优先级排序**：mixed 模式要求模型先在内部比较至少 3 个候选动作，按预期价值（目标/里程碑推进、解除阻塞、重大风险/返工、用户可见结果、投入成本）只保留最高杠杆档位，不再按评审维度逐项覆盖。
+- **一个首选，不凑数**：取消“必须至少给出一条 A 行”的配额。第一条 A 明确是本轮 top-1 最高杠杆下一步，必须说明为什么现在最值得投入并写出可验证的完成标准；默认只输出 1 条首选，只有同档高价值备选才追加。
+- **低杠杆事项不占位置**：边缘健壮性补测、命名/格式、小型重构默认不输出，除非它直接阻塞当前里程碑或就是必需的验收步骤。
+- 建议条给第一条主动候选加「最值得投入」/「Highest-leverage」徽标。
+
+设计说明：[docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-next-step.md)。
 
 ### 安装
 
