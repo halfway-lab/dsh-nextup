@@ -50,7 +50,9 @@ function mappingFor(index, id) {
   const flip = (index + offset) % 2 === 1
   return { id, first: flip ? 'baseline' : 'nextup', second: flip ? 'nextup' : 'baseline' }
 }
-const mapping = pilot.scenarios.map((scenario, index) => mappingFor(index, scenario.id))
+const judgedScenarios = pilot.scenarios.filter(scenario => scenario.control == null)
+const baselineTopOf = scenario => scenario.baselineTop ?? scenario.legacyTop
+const mapping = judgedScenarios.map((scenario, index) => mappingFor(index, scenario.id))
 
 if (mode === 'prepare') {
   const header = [
@@ -67,10 +69,10 @@ if (mode === 'prepare') {
     'winner 必须是 A、B 或 tie；scoreA/scoreB 是 0-10 的数字；confidence 是 0-100。',
     '',
   ].join('\n')
-  const blocks = pilot.scenarios.map((scenario, index) => {
+  const blocks = judgedScenarios.map((scenario, index) => {
     const s = byId.get(scenario.id)
-    const a = mapping[index].first === 'nextup' ? scenario.treatmentTop.text : scenario.baselineTop.text
-    const b = mapping[index].second === 'nextup' ? scenario.treatmentTop.text : scenario.baselineTop.text
+    const a = mapping[index].first === 'nextup' ? scenario.treatmentTop.text : baselineTopOf(scenario).text
+    const b = mapping[index].second === 'nextup' ? scenario.treatmentTop.text : baselineTopOf(scenario).text
     return [
       '===== 案例 ' + String(index + 1) + ' (id: ' + scenario.id + ') =====',
       contextOf(s),
@@ -91,7 +93,7 @@ if (mode === 'prepare') {
   const cases = Array.isArray(verdict) ? verdict : verdict.cases
   if (!Array.isArray(cases)) throw new Error('verdict JSON must have a cases array')
   const caseById = new Map(cases.map(item => [item.id, item]))
-  const results = pilot.scenarios.map((scenario, index) => {
+  const results = judgedScenarios.map((scenario, index) => {
     const answer = caseById.get(scenario.id)
     const map = mapping[index]
     const winner = String(answer?.winner ?? '').toUpperCase()

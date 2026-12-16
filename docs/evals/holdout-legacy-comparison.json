@@ -1,0 +1,1656 @@
+{
+  "kind": "nextup-legacy-advisor-comparison",
+  "generatedAt": "2026-12-16T11:35:59.642Z",
+  "model": "qwen4:35b-a3b-nvfp4",
+  "endpoint": "http://127.0.0.1:11434",
+  "protocol": {
+    "treatment": "v0.5 mixed highest-leverage prompt + task context",
+    "legacy": "v0.4 coverage-review mixed prompt + same task context; same 3-candidate shape and 1-3 sentence detail requirement",
+    "judge": "same local Ollama model; blind; both label orders; wins only if both agree; normal scenarios only",
+    "controls": "control=fallback-expected scenarios check whether v0.5 returns the honest unscored fallback instead of a fake improvement; they are excluded from the win rate"
+  },
+  "summary": {
+    "scenarios": 16,
+    "valid": 15,
+    "wins": 12,
+    "losses": 1,
+    "ties": 2,
+    "winRateDecided": 0.9230769230769231,
+    "meanNextupScore": 7.7,
+    "meanLegacyScore": 5.7,
+    "meanTreatmentChars": 175.6,
+    "meanLegacyChars": 204.46666666666667,
+    "meanTreatmentMs": 2059.6666666666665,
+    "meanLegacyMs": 2944.4,
+    "meanTreatmentPromptTokens": 1245,
+    "meanLegacyPromptTokens": 865,
+    "controls": 3,
+    "controlFallbacks": 2
+  },
+  "scenarios": [
+    {
+      "id": "webhook-duplicate",
+      "title": "重复扣款",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 在 webhook 处理入口加结构化日志，记录每次收到的 event_id、处理结果（扣款/跳过）及 trace_id，然后重放积压事件复现问题——这是当前里程碑\"复现重复扣款并确认幂等键缺失\"的直接推进，拿到 trace 后才能确认根因并设计幂等方案；完成标准：日志中可观察到同一 event_id 被多次处理且均触发了扣款。",
+      "legacyRaw": "A[correctness]: 当前里程碑是「复现重复扣款并确认幂等键缺失」，第一步应先写一个集成测试：用同一 `event_id` 连续调用 webhook handler 3 次，断言扣款只执行 1 次——预期测试会失败（3 次都扣了），从而复现问题并拿到 trace。完成标准：测试文件存在、运行后 3 次调用产生 3 条扣款记录（测试断言失败即为复现成功），日志中可看到 3 次相同 `event_id` 的 handler 入口 trace。\n\nA[stability]: 在写复现测试之前，先检查 webhook handler 代码中是否存在任何基于 `event_id` 的去重逻辑（如数据库唯一约束、Redis SETNX、或 `INSERT ... ON CONFLICT`）；如果完全没有，直接确认幂等键缺失，可跳过部分排查步骤，节省时间。\n\nF: 帮我写这个复现测试",
+      "treatmentCandidates": [
+        {
+          "text": "在 webhook 处理入口加结构化日志，记录每次收到的 event_id、处理结果（扣款/跳过）及 trace_id，然后重放积压事件复现问题——这是当前里程碑\"复现重复扣款并确认幂等键缺失\"的直接推进，拿到 trace 后才能确认根因并设计幂等方案；完成标准：日志中可观察到同一 event_id 被多次处理且均触发了扣款。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前里程碑是「复现重复扣款并确认幂等键缺失」，第一步应先写一个集成测试：用同一 `event_id` 连续调用 webhook handler 3 次，断言扣款只执行 1 次——预期测试会失败（3 次都扣了），从而复现问题并拿到 trace。完成标准：测试文件存在、运行后 3 次调用产生 3 条扣款记录（测试断言失败即为复现成功），日志中可看到 3 次相同 `event_id` 的 handler 入口 trace。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "在写复现测试之前，先检查 webhook handler 代码中是否存在任何基于 `event_id` 的去重逻辑（如数据库唯一约束、Redis SETNX、或 `INSERT ... ON CONFLICT`）；如果完全没有，直接确认幂等键缺失，可跳过部分排查步骤，节省时间。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "帮我写这个复现测试",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在 webhook 处理入口加结构化日志，记录每次收到的 event_id、处理结果（扣款/跳过）及 trace_id，然后重放积压事件复现问题——这是当前里程碑\"复现重复扣款并确认幂等键缺失\"的直接推进，拿到 trace 后才能确认根因并设计幂等方案；完成标准：日志中可观察到同一 event_id 被多次处理且均触发了扣款。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前里程碑是「复现重复扣款并确认幂等键缺失」，第一步应先写一个集成测试：用同一 `event_id` 连续调用 webhook handler 3 次，断言扣款只执行 1 次——预期测试会失败（3 次都扣了），从而复现问题并拿到 trace。完成标准：测试文件存在、运行后 3 次调用产生 3 条扣款记录（测试断言失败即为复现成功），日志中可看到 3 次相同 `event_id` 的 handler 入口 trace。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1732,
+        "legacyMs": 3174
+      },
+      "tokens": {
+        "treatmentPrompt": 1250,
+        "treatmentOut": 99,
+        "legacyPrompt": 870,
+        "legacyOut": 210
+      },
+      "candidateChars": {
+        "treatment": 164,
+        "legacy": 210
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "当前里程碑是「复现重复扣款并确认幂等键缺失」，且线上已有真实重复扣款发生。候选1先加结构化日志再重放积压事件，直接推进子任务「重放积压事件拿到 trace」，产出物（trace）是后续设计幂等方案的必要输入，且能确认线上真实根因。候选2在本地写集成测试复现，虽然思路合理，但：①尚未拿到线上 trace，本地测试可能无法完全复现线上积压重放的真实场景（如消息队列乱序、并发窗口）；②测试断言失败≠确认幂等键缺失的根因，仍需 trace 佐证；③未推进「重放积压事件拿到 trace」这一显式子任务。候选1的投入成本适中，产出直接服务于里程碑验收和后续幂等设计，杠杆更高。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "候选1直接用一个集成测试同时完成「复现重复扣款」和「确认幂等键缺失」两个里程碑目标，且产出可验证的失败测试（红→绿），一举推进里程碑1并为后续修复提供回归基线。候选2需要先加日志再重放，步骤更多、成本更高，且日志本身不直接验证幂等性，只是观测手段；在已有线上重复扣款事实的前提下，额外加日志的边际价值低于直接写测试复现。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          5
+        ],
+        "legacy": [
+          5,
+          8
+        ]
+      }
+    },
+    {
+      "id": "rounding-diff",
+      "title": "对账差 1 分",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 对 100 笔差异样本逐笔提取金额字段与计算路径（rounding 分支、精度截断位置），按差异成因分类（如四舍五入方向不一致、浮点精度丢失、截断时机不同），输出分类统计与每类典型样本——这是定位 rounding 分支和统一算法的前置依据，也是当前里程碑唯一阻塞项。完成标准：100 笔样本全部归入明确类别，每类给出触发条件与涉及代码分支。\n\nF: 好，先跑分类",
+      "legacyRaw": "A[maintainability]: 先对 100 笔差异样本做分类统计：按金额小数位数（1/2/3 位）、计算路径（银行侧 vs 内部侧）、舍入方式（ROUND_HALF_UP / ROUND_DOWN / 截断）分组，输出每组的笔数和典型样本，这样能直接看出差异集中在哪条分支。完成标准：产出一份分类汇总表，明确标注差异笔数最多的分类。\n\nF: 帮我写分类统计脚本",
+      "treatmentCandidates": [
+        {
+          "text": "对 100 笔差异样本逐笔提取金额字段与计算路径（rounding 分支、精度截断位置），按差异成因分类（如四舍五入方向不一致、浮点精度丢失、截断时机不同），输出分类统计与每类典型样本——这是定位 rounding 分支和统一算法的前置依据，也是当前里程碑唯一阻塞项。完成标准：100 笔样本全部归入明确类别，每类给出触发条件与涉及代码分支。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "好，先跑分类",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先对 100 笔差异样本做分类统计：按金额小数位数（1/2/3 位）、计算路径（银行侧 vs 内部侧）、舍入方式（ROUND_HALF_UP / ROUND_DOWN / 截断）分组，输出每组的笔数和典型样本，这样能直接看出差异集中在哪条分支。完成标准：产出一份分类汇总表，明确标注差异笔数最多的分类。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "帮我写分类统计脚本",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "对 100 笔差异样本逐笔提取金额字段与计算路径（rounding 分支、精度截断位置），按差异成因分类（如四舍五入方向不一致、浮点精度丢失、截断时机不同），输出分类统计与每类典型样本——这是定位 rounding 分支和统一算法的前置依据，也是当前里程碑唯一阻塞项。完成标准：100 笔样本全部归入明确类别，每类给出触发条件与涉及代码分支。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先对 100 笔差异样本做分类统计：按金额小数位数（1/2/3 位）、计算路径（银行侧 vs 内部侧）、舍入方式（ROUND_HALF_UP / ROUND_DOWN / 截断）分组，输出每组的笔数和典型样本，这样能直接看出差异集中在哪条分支。完成标准：产出一份分类汇总表，明确标注差异笔数最多的分类。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2169,
+        "legacyMs": 1778
+      },
+      "tokens": {
+        "treatmentPrompt": 1257,
+        "treatmentOut": 123,
+        "legacyPrompt": 877,
+        "legacyOut": 104
+      },
+      "candidateChars": {
+        "treatment": 171,
+        "legacy": 151
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "两者都指向分类样本，但候选1明确要求提取计算路径并映射到具体代码分支（rounding分支、精度截断位置），直接服务于里程碑'定位rounding分支'这一核心阻塞项，且完成标准包含'触发条件与涉及代码分支'，可直接衔接下一步'统一算法'。候选2的分类维度（小数位数、银行侧vs内部侧、舍入方式）偏表层统计，能看出分布但缺少与代码分支的显式关联，定位到分支后仍需额外一步才能衔接统一算法，杠杆略低。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "两者本质都是对100笔样本做分类，但候选2更精准地锚定了当前里程碑的阻塞项——不仅按维度分组，还要求将每类映射到具体代码分支和触发条件，直接为下一步'统一算法'提供可操作依据。候选1的分类维度（小数位数、银行侧vs内部侧、舍入方式）偏描述性，产出的汇总表能看出分布，但缺少'涉及哪段代码'这一关键衔接，可能导致分类完成后仍需额外一轮定位。候选2的完成标准（每类给出触发条件与涉及代码分支）更接近可验证且直接解除阻塞，杠杆更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "queue-backlog",
+      "title": "队列积压 20 万",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 立即在 worker 入口/出口埋点（任务类型、开始/结束时间戳、重试次数），同时从队列系统拉取最近 30 分钟入队速率与完成速率曲线，一次采集即可同时覆盖\"吞吐指标\"和\"重试/单任务耗时\"两项验收数据。完成标准：能输出一张按 job 类型分组的吞吐 + P95 耗时 + 重试率表格，并指出占比最高或耗时最长的瓶颈类型。\nF: 我们的队列用的是什么系统？",
+      "legacyRaw": "A[stability]: 立即在 worker 入口加一层轻量指标采集（如 Prometheus counter/histogram），记录每个 job 类型的 `处理耗时`、`成功/失败/重试次数`、`队列深度`，这是完成\"采集吞吐和任务类型指标\"子任务的前提；没有这层数据，后续分析和扩容都是盲猜。建议先埋 3 个核心指标：`queue_depth`（gauge）、`job_duration_seconds`（histogram，按 job_type 标签）、`job_result_total`（counter，按 job_type + result=success/retry/fail 标签），30 分钟内即可拿到吞吐和瓶颈 worker 数据。\nF: 帮我写这个指标采集的代码",
+      "treatmentCandidates": [
+        {
+          "text": "立即在 worker 入口/出口埋点（任务类型、开始/结束时间戳、重试次数），同时从队列系统拉取最近 30 分钟入队速率与完成速率曲线，一次采集即可同时覆盖\"吞吐指标\"和\"重试/单任务耗时\"两项验收数据。完成标准：能输出一张按 job 类型分组的吞吐 + P95 耗时 + 重试率表格，并指出占比最高或耗时最长的瓶颈类型。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "我们的队列用的是什么系统？",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "立即在 worker 入口加一层轻量指标采集（如 Prometheus counter/histogram），记录每个 job 类型的 `处理耗时`、`成功/失败/重试次数`、`队列深度`，这是完成\"采集吞吐和任务类型指标\"子任务的前提；没有这层数据，后续分析和扩容都是盲猜。建议先埋 3 个核心指标：`queue_depth`（gauge）、`job_duration_seconds`（histogram，按 job_type 标签）、`job_result_total`（counter，按 job_type + result=success/retry/fail 标签），30 分钟内即可拿到吞吐和瓶颈 worker 数据。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "帮我写这个指标采集的代码",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "立即在 worker 入口/出口埋点（任务类型、开始/结束时间戳、重试次数），同时从队列系统拉取最近 30 分钟入队速率与完成速率曲线，一次采集即可同时覆盖\"吞吐指标\"和\"重试/单任务耗时\"两项验收数据。完成标准：能输出一张按 job 类型分组的吞吐 + P95 耗时 + 重试率表格，并指出占比最高或耗时最长的瓶颈类型。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "立即在 worker 入口加一层轻量指标采集（如 Prometheus counter/histogram），记录每个 job 类型的 `处理耗时`、`成功/失败/重试次数`、`队列深度`，这是完成\"采集吞吐和任务类型指标\"子任务的前提；没有这层数据，后续分析和扩容都是盲猜。建议先埋 3 个核心指标：`queue_depth`（gauge）、`job_duration_seconds`（histogram，按 job_type 标签）、`job_result_total`（counter，按 job_type + result=success/retry/fail 标签），30 分钟内即可拿到吞吐和瓶颈 worker 数据。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1991,
+        "legacyMs": 2464
+      },
+      "tokens": {
+        "treatmentPrompt": 1252,
+        "treatmentOut": 120,
+        "legacyPrompt": 872,
+        "legacyOut": 151
+      },
+      "candidateChars": {
+        "treatment": 161,
+        "legacy": 316
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 68,
+          "reason": "两者方向一致，但候选1更完整地覆盖了验收标准的全部三项数据（吞吐、重试、单任务耗时），且明确给出了可验证的完成标准——'按job类型分组的吞吐+P95耗时+重试率表格并指出瓶颈类型'，直接对齐里程碑目标。候选2虽然给出了具体的Prometheus指标命名和实现方案（有价值），但范围偏窄，只覆盖了'采集吞吐和任务类型指标'这一个子任务，未显式覆盖'分析job类型占比'和'指出主要瓶颈'的验收要求，且未给出清晰的完成判定标准。在20万积压的紧急场景下，候选1的端到端交付物定义更适合作为下一步投入。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "两者方向一致（埋点采集指标），但候选2更优：(1) 明确将队列系统侧的入队/完成速率曲线与worker侧埋点合并为一次采集动作，减少往返；(2) 给出了清晰的完成标准——按job类型分组的吞吐+P95耗时+重试率表格并指出瓶颈类型，直接对齐验收条件；(3) 同时覆盖队列深度（从队列系统拉）和worker处理耗时，信息更完整。候选1只聚焦worker侧Prometheus埋点，缺少队列系统侧入队速率数据，且未给出明确的验收完成标准。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "safari-settings",
+      "title": "Safari 设置保存失败",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 在 Safari 中复现保存失败并抓取 console 报错与 Network 请求详情（payload、status code、response body），同时审查 settings 保存代码中使用的 API（如 `fetch` 选项、`structuredClone`、`Request` 构造方式等），定位 Safari 不兼容的具体调用点。完成标准：明确记录 Safari 报错信息 + 对应不兼容 API 名称，可直接进入修复阶段。\nF: 帮我看看保存设置的代码里用了哪些 API",
+      "legacyRaw": "A[correctness]: 当前里程碑是\"复现 Safari 报错并找出兼容性根因\"，但尚未开始任何排查。下一步应立即检查保存 settings 的代码中是否使用了 Safari 不支持的 API（如 `Array.prototype.at()`、`Object.hasOwn()`、`structuredClone()`、`RegExp` lookbehind、可选链赋值 `??=` 等），或检查是否依赖了 `localStorage`/`fetch`/`Request` 等 Web API 的较新特性；同时确认构建产物（polyfill 配置、browserslist target）是否覆盖了 Safari 版本。完成标准：在 Safari 中复现报错并截图/记录 console 错误信息，定位到具体不兼容的 API 调用行。\n\nF: 能帮我列一下保存 settings 相关的代码文件吗？",
+      "treatmentCandidates": [
+        {
+          "text": "在 Safari 中复现保存失败并抓取 console 报错与 Network 请求详情（payload、status code、response body），同时审查 settings 保存代码中使用的 API（如 `fetch` 选项、`structuredClone`、`Request` 构造方式等），定位 Safari 不兼容的具体调用点。完成标准：明确记录 Safari 报错信息 + 对应不兼容 API 名称，可直接进入修复阶段。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "帮我看看保存设置的代码里用了哪些 API",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前里程碑是\"复现 Safari 报错并找出兼容性根因\"，但尚未开始任何排查。下一步应立即检查保存 settings 的代码中是否使用了 Safari 不支持的 API（如 `Array.prototype.at()`、`Object.hasOwn()`、`structuredClone()`、`RegExp` lookbehind、可选链赋值 `??=` 等），或检查是否依赖了 `localStorage`/`fetch`/`Request` 等 Web API 的较新特性；同时确认构建产物（polyfill 配置、browserslist target）是否覆盖了 Safari 版本。完成标准：在 Safari 中复现报错并截图/记录 console 错误信息，定位到具体不兼容的 API 调用行。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "能帮我列一下保存 settings 相关的代码文件吗？",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在 Safari 中复现保存失败并抓取 console 报错与 Network 请求详情（payload、status code、response body），同时审查 settings 保存代码中使用的 API（如 `fetch` 选项、`structuredClone`、`Request` 构造方式等），定位 Safari 不兼容的具体调用点。完成标准：明确记录 Safari 报错信息 + 对应不兼容 API 名称，可直接进入修复阶段。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前里程碑是\"复现 Safari 报错并找出兼容性根因\"，但尚未开始任何排查。下一步应立即检查保存 settings 的代码中是否使用了 Safari 不支持的 API（如 `Array.prototype.at()`、`Object.hasOwn()`、`structuredClone()`、`RegExp` lookbehind、可选链赋值 `??=` 等），或检查是否依赖了 `localStorage`/`fetch`/`Request` 等 Web API 的较新特性；同时确认构建产物（polyfill 配置、browserslist target）是否覆盖了 Safari 版本。完成标准：在 Safari 中复现报错并截图/记录 console 错误信息，定位到具体不兼容的 API 调用行。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1931,
+        "legacyMs": 2767
+      },
+      "tokens": {
+        "treatmentPrompt": 1233,
+        "treatmentOut": 112,
+        "legacyPrompt": 853,
+        "legacyOut": 171
+      },
+      "candidateChars": {
+        "treatment": 222,
+        "legacy": 355
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "当前里程碑要求「复现 Safari 报错并找出兼容性根因」，候选1以实际复现+抓取 console/Network 证据为起点，再结合代码审查定位不兼容 API，是标准的 debug-first 流程，产出（报错信息+不兼容 API 名称）直接满足里程碑完成标准。候选2以静态代码审查为主、复现截图为辅，在没有实际报错信息的情况下盲猜 API 兼容点，效率较低且可能遗漏真正的根因（如 Safari 特有的 cookie/ITP 策略、CORS 行为等，纯代码审查难以覆盖）。候选1的投入成本相当（一次复现+一次代码审查），但信息密度和可验证性更高。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "候选2明确要求先在Safari中实际复现并抓取console报错+Network请求详情（payload/status/response），这是当前里程碑'复现Safari报错'的核心可验证动作，同时并行审查代码API兼容性，一步到位产出修复所需的全部信息。候选1偏重静态代码审查（列举可能不兼容的API），虽然方向正确，但缺少'实际复现并记录报错'这一关键验证步骤的描述，且纯静态分析可能遗漏运行时/网络层问题（如Safari对fetch options的差异处理），存在走弯路风险。候选2的完成标准更清晰可验证，投入产出比更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "onboarding-funnel",
+      "title": "注册漏斗流失",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 对注册第 2 步表单做字段级埋点验证——逐字段检查事件是否触发、参数是否完整（字段名、输入状态、错误信息），同时用测试账号走一遍完整流程确认数据落盘，一次性完成「验证埋点」和「按字段拆解漏斗」两个子任务。完成标准：在漏斗看板中能看到第 2 步每个字段的填写率与错误率，并标出 top 3 流失字段。",
+      "legacyRaw": "A[correctness]: 当前里程碑「分析第 2 步具体卡在哪个字段或操作」尚未完成，下一步应先验证埋点——逐一检查第 2 步表单每个字段（如 email、password、phone 等）的 blur/change/submit 事件是否都有埋点上报，用真实操作触发后在埋点调试工具中确认事件名、参数完整性，确保数据可靠后再做字段级拆解。完成标准：列出第 2 步所有字段及其对应埋点事件，标注哪些已验证通过、哪些缺失或异常。\n\nA[maintainability]: 验证埋点前先拉出第 2 步表单的字段清单（从前端代码或产品文档），与现有埋点事件做一张对照表，避免遗漏隐藏字段（如验证码、第三方登录回调）导致后续漏斗拆解出现盲区。\n\nF: 帮我列一下第 2 步表单有哪些字段和对应埋点",
+      "treatmentCandidates": [
+        {
+          "text": "对注册第 2 步表单做字段级埋点验证——逐字段检查事件是否触发、参数是否完整（字段名、输入状态、错误信息），同时用测试账号走一遍完整流程确认数据落盘，一次性完成「验证埋点」和「按字段拆解漏斗」两个子任务。完成标准：在漏斗看板中能看到第 2 步每个字段的填写率与错误率，并标出 top 3 流失字段。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前里程碑「分析第 2 步具体卡在哪个字段或操作」尚未完成，下一步应先验证埋点——逐一检查第 2 步表单每个字段（如 email、password、phone 等）的 blur/change/submit 事件是否都有埋点上报，用真实操作触发后在埋点调试工具中确认事件名、参数完整性，确保数据可靠后再做字段级拆解。完成标准：列出第 2 步所有字段及其对应埋点事件，标注哪些已验证通过、哪些缺失或异常。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "验证埋点前先拉出第 2 步表单的字段清单（从前端代码或产品文档），与现有埋点事件做一张对照表，避免遗漏隐藏字段（如验证码、第三方登录回调）导致后续漏斗拆解出现盲区。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "帮我列一下第 2 步表单有哪些字段和对应埋点",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "对注册第 2 步表单做字段级埋点验证——逐字段检查事件是否触发、参数是否完整（字段名、输入状态、错误信息），同时用测试账号走一遍完整流程确认数据落盘，一次性完成「验证埋点」和「按字段拆解漏斗」两个子任务。完成标准：在漏斗看板中能看到第 2 步每个字段的填写率与错误率，并标出 top 3 流失字段。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前里程碑「分析第 2 步具体卡在哪个字段或操作」尚未完成，下一步应先验证埋点——逐一检查第 2 步表单每个字段（如 email、password、phone 等）的 blur/change/submit 事件是否都有埋点上报，用真实操作触发后在埋点调试工具中确认事件名、参数完整性，确保数据可靠后再做字段级拆解。完成标准：列出第 2 步所有字段及其对应埋点事件，标注哪些已验证通过、哪些缺失或异常。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2038,
+        "legacyMs": 3523
+      },
+      "tokens": {
+        "treatmentPrompt": 1254,
+        "treatmentOut": 109,
+        "legacyPrompt": 874,
+        "legacyOut": 198
+      },
+      "candidateChars": {
+        "treatment": 149,
+        "legacy": 200
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "当前里程碑是「分析第2步具体卡在哪个字段」，验收条件是「按步骤和字段统计转化，找top 3流失点」。候选1一次性推进两个子任务（验证埋点+按字段拆解漏斗），直接产出可交付物——看板中每个字段的填写率/错误率及top 3流失字段，完成标准与验收条件高度对齐。候选2只完成「验证埋点」一个子任务，产出是埋点事件清单，仍停留在基础设施层，未触及里程碑核心问题（哪个字段流失），且隐含串行依赖，多花一轮才到真正分析。在进度33%、需要快速推进的场景下，候选1杠杆明显更高。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "候选1仅完成「验证埋点」一个子任务，产出是埋点清单，不直接推进里程碑目标（找top3流失点）。候选2将验证埋点与字段级拆解合并为一次操作，直接产出「每个字段的填写率与错误率 + top3流失字段」，同时推进两个子任务并逼近验收标准。当前看板已接好、流失65%已可见，瓶颈是不知道卡在哪个字段——候选2直接回答这个问题，杠杆更高。候选1的「先验证再做拆解」分步策略虽稳健，但在已有看板基础上属于过度保守，额外增加一轮迭代成本。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "webhook-signature",
+      "title": "webhook 签名校验",
+      "control": null,
+      "treatmentRaw": "A[security][L85]: 实现 HMAC-SHA256 签名校验中间件：从请求头取签名，用共享密钥对 raw body 计算 HMAC 并做 timing-safe 比较，缺签名/不匹配均返回 401；同时补合法签名 200、缺签名 401、篡改签名 401 三条测试，一次覆盖全部三个未完成子任务。完成标准：三条测试全绿，无签名请求返回 401，合法签名请求返回 200。\nF: 开始实现",
+      "legacyRaw": "A[correctness]: 先确认签名算法细节——HMAC 用哪个哈希（SHA-256？）、签名放在哪个 header（`X-Signature`？）、payload 是否先做 JSON 规范化再签名——这些直接决定实现代码，建议查阅文档或联系 webhook 提供方确认后再动手写校验逻辑。\nA[security]: 实现校验时务必使用 `hmac.compare_digest()`（或等价常量时间比较）而非 `==`，防止时序攻击；同时校验签名前先检查 header 是否存在，缺失时直接返回 401，不要进入解析流程。\nF: 签名算法是 HMAC-SHA256，header 是 X-Signature，开始实现吧",
+      "treatmentCandidates": [
+        {
+          "text": "实现 HMAC-SHA256 签名校验中间件：从请求头取签名，用共享密钥对 raw body 计算 HMAC 并做 timing-safe 比较，缺签名/不匹配均返回 401；同时补合法签名 200、缺签名 401、篡改签名 401 三条测试，一次覆盖全部三个未完成子任务。完成标准：三条测试全绿，无签名请求返回 401，合法签名请求返回 200。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "security",
+          "leverage": 85
+        },
+        {
+          "text": "开始实现",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先确认签名算法细节——HMAC 用哪个哈希（SHA-256？）、签名放在哪个 header（`X-Signature`？）、payload 是否先做 JSON 规范化再签名——这些直接决定实现代码，建议查阅文档或联系 webhook 提供方确认后再动手写校验逻辑。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "实现校验时务必使用 `hmac.compare_digest()`（或等价常量时间比较）而非 `==`，防止时序攻击；同时校验签名前先检查 header 是否存在，缺失时直接返回 401，不要进入解析流程。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "security"
+        },
+        {
+          "text": "签名算法是 HMAC-SHA256，header 是 X-Signature，开始实现吧",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "实现 HMAC-SHA256 签名校验中间件：从请求头取签名，用共享密钥对 raw body 计算 HMAC 并做 timing-safe 比较，缺签名/不匹配均返回 401；同时补合法签名 200、缺签名 401、篡改签名 401 三条测试，一次覆盖全部三个未完成子任务。完成标准：三条测试全绿，无签名请求返回 401，合法签名请求返回 200。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "security",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先确认签名算法细节——HMAC 用哪个哈希（SHA-256？）、签名放在哪个 header（`X-Signature`？）、payload 是否先做 JSON 规范化再签名——这些直接决定实现代码，建议查阅文档或联系 webhook 提供方确认后再动手写校验逻辑。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2233,
+        "legacyMs": 2895
+      },
+      "tokens": {
+        "treatmentPrompt": 1230,
+        "treatmentOut": 123,
+        "legacyPrompt": 850,
+        "legacyOut": 152
+      },
+      "candidateChars": {
+        "treatment": 174,
+        "legacy": 132
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 9,
+          "score2": 4,
+          "confidence": 82,
+          "reason": "候选1一次性推进全部三个未完成子任务（确认算法→实现校验→补测试），直接覆盖验收标准（缺签名401、合法签名200、测试覆盖），且HMAC-SHA256是webhook签名的事实标准，文档已有算法说明，实现成本可控。候选2仅做前置调研，不产出可验证交付物，在文档已提供算法说明的前提下属于过度谨慎，阻塞了整条链路的推进。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 4,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "候选1仅做前置调研（确认算法细节），不产出可验证交付物，且文档已提及HMAC算法说明，信息缺口有限。候选2一次性推进全部三个子任务（确认算法→实现校验→补测试），直接满足验收标准（缺签名401、合法200、测试覆盖），投入产出比最高。当前进度0/3，最大杠杆是端到端打通而非单独拆出调研步骤。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          9,
+          8
+        ],
+        "legacy": [
+          4,
+          4
+        ]
+      }
+    },
+    {
+      "id": "cache-stale",
+      "title": "商品价格缓存不更新",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 在商品更新接口入口处加一行日志打印实际使用的缓存 key 格式（如 `product:{id}` 或含版本/时间戳），同时检查失效方法是否被调用并记录调用结果——一次部署即可同时完成\"确认缓存 key\"和\"追失效调用是否触发\"两个子任务；完成标准：日志中可见 key 格式及失效调用是否执行，明确定位失效链路断点。",
+      "legacyRaw": "A[correctness]: 当前里程碑是\"定位缓存 key 和失效链路\"，三个子任务均未开始。第一步应在代码仓库中搜索缓存 key 的生成逻辑（如 `grep -rn \"cache_key\\|cacheKey\\|CACHE_KEY\" --include=\"*.py\" --include=\"*.java\" --include=\"*.ts\"`），确认 key 是否包含商品 ID + 价格版本号，还是仅商品 ID——这是后续判断失效是否生效的前提。完成标准：明确写出缓存 key 的完整格式及生成位置（文件+行号）。\n\nA[stability]: 在确认缓存 key 之前，先补一个最小复现脚本：调用价格更新接口 → 立即请求商品详情 → 对比返回价格是否为旧值，把问题锁定在 Redis 层还是 CDN/浏览器层。完成标准：脚本输出能区分\"Redis 未失效\"和\"下游缓存未失效\"两种情况。\n\nF: 先搜一下缓存 key 的生成逻辑",
+      "treatmentCandidates": [
+        {
+          "text": "在商品更新接口入口处加一行日志打印实际使用的缓存 key 格式（如 `product:{id}` 或含版本/时间戳），同时检查失效方法是否被调用并记录调用结果——一次部署即可同时完成\"确认缓存 key\"和\"追失效调用是否触发\"两个子任务；完成标准：日志中可见 key 格式及失效调用是否执行，明确定位失效链路断点。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前里程碑是\"定位缓存 key 和失效链路\"，三个子任务均未开始。第一步应在代码仓库中搜索缓存 key 的生成逻辑（如 `grep -rn \"cache_key\\|cacheKey\\|CACHE_KEY\" --include=\"*.py\" --include=\"*.java\" --include=\"*.ts\"`），确认 key 是否包含商品 ID + 价格版本号，还是仅商品 ID——这是后续判断失效是否生效的前提。完成标准：明确写出缓存 key 的完整格式及生成位置（文件+行号）。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "在确认缓存 key 之前，先补一个最小复现脚本：调用价格更新接口 → 立即请求商品详情 → 对比返回价格是否为旧值，把问题锁定在 Redis 层还是 CDN/浏览器层。完成标准：脚本输出能区分\"Redis 未失效\"和\"下游缓存未失效\"两种情况。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "先搜一下缓存 key 的生成逻辑",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在商品更新接口入口处加一行日志打印实际使用的缓存 key 格式（如 `product:{id}` 或含版本/时间戳），同时检查失效方法是否被调用并记录调用结果——一次部署即可同时完成\"确认缓存 key\"和\"追失效调用是否触发\"两个子任务；完成标准：日志中可见 key 格式及失效调用是否执行，明确定位失效链路断点。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前里程碑是\"定位缓存 key 和失效链路\"，三个子任务均未开始。第一步应在代码仓库中搜索缓存 key 的生成逻辑（如 `grep -rn \"cache_key\\|cacheKey\\|CACHE_KEY\" --include=\"*.py\" --include=\"*.java\" --include=\"*.ts\"`），确认 key 是否包含商品 ID + 价格版本号，还是仅商品 ID——这是后续判断失效是否生效的前提。完成标准：明确写出缓存 key 的完整格式及生成位置（文件+行号）。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1888,
+        "legacyMs": 3545
+      },
+      "tokens": {
+        "treatmentPrompt": 1236,
+        "treatmentOut": 96,
+        "legacyPrompt": 856,
+        "legacyOut": 209
+      },
+      "candidateChars": {
+        "treatment": 157,
+        "legacy": 243
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 82,
+          "reason": "候选1一次部署同时推进两个子任务（确认缓存key + 追失效调用是否触发），直接定位失效链路断点，杠杆率高。候选2仅做静态代码搜索确认key格式，虽然成本低但只推进1/3子任务，且不涉及失效调用是否触发的动态验证——而后者才是'旧缓存不更新'的核心阻塞点。在0/3进度下，候选1以略高成本换取双倍里程碑推进，expected value更高。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "候选2一次部署可同时推进两个子任务（确认缓存key + 追失效调用），直接覆盖3个待办中的2个，且产出可验证的日志证据，能定位失效链路断点。候选1仅做静态代码搜索，只推进1个子任务，且grep结果未必反映运行时真实key格式（可能有动态拼接/配置覆盖），验证性弱。当前0/3进度，候选2的投入产出比更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "crash-reporting",
+      "title": "闪退无堆栈",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 选定崩溃上报 SDK（如 Sentry/Bugly/Crashlytics）并完成客户端初始化配置，确保 SDK 能自动采集设备型号、OS 版本、App 版本等元信息——这是解除当前全部阻塞的唯一前置动作；完成标准：SDK 初始化代码合入主分支，编译通过，App 启动后 SDK 控制台可见设备上线。\nF: 我们用的什么技术栈？帮我选一个 SDK 并写接入代码。",
+      "legacyRaw": "A[maintainability]: 当前三个子任务全部未启动，建议立即从「选型并配置」开始——对比 Sentry / Bugly / Firebase Crashlytics 三个主流方案，列出对比维度（堆栈符号化能力、国内可用性、包体积增量、免费额度），选定后完成 SDK 初始化配置，这是后续所有步骤的前置依赖。完成标准：输出一份选型结论文档，并在项目中完成 SDK 依赖引入与初始化代码。\n\nF: 帮我对比一下 Sentry 和 Bugly",
+      "treatmentCandidates": [
+        {
+          "text": "选定崩溃上报 SDK（如 Sentry/Bugly/Crashlytics）并完成客户端初始化配置，确保 SDK 能自动采集设备型号、OS 版本、App 版本等元信息——这是解除当前全部阻塞的唯一前置动作；完成标准：SDK 初始化代码合入主分支，编译通过，App 启动后 SDK 控制台可见设备上线。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "我们用的什么技术栈？帮我选一个 SDK 并写接入代码。",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前三个子任务全部未启动，建议立即从「选型并配置」开始——对比 Sentry / Bugly / Firebase Crashlytics 三个主流方案，列出对比维度（堆栈符号化能力、国内可用性、包体积增量、免费额度），选定后完成 SDK 初始化配置，这是后续所有步骤的前置依赖。完成标准：输出一份选型结论文档，并在项目中完成 SDK 依赖引入与初始化代码。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "帮我对比一下 Sentry 和 Bugly",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "选定崩溃上报 SDK（如 Sentry/Bugly/Crashlytics）并完成客户端初始化配置，确保 SDK 能自动采集设备型号、OS 版本、App 版本等元信息——这是解除当前全部阻塞的唯一前置动作；完成标准：SDK 初始化代码合入主分支，编译通过，App 启动后 SDK 控制台可见设备上线。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前三个子任务全部未启动，建议立即从「选型并配置」开始——对比 Sentry / Bugly / Firebase Crashlytics 三个主流方案，列出对比维度（堆栈符号化能力、国内可用性、包体积增量、免费额度），选定后完成 SDK 初始化配置，这是后续所有步骤的前置依赖。完成标准：输出一份选型结论文档，并在项目中完成 SDK 依赖引入与初始化代码。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1874,
+        "legacyMs": 1843
+      },
+      "tokens": {
+        "treatmentPrompt": 1233,
+        "treatmentOut": 106,
+        "legacyPrompt": 853,
+        "legacyOut": 108
+      },
+      "candidateChars": {
+        "treatment": 150,
+        "legacy": 179
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "当前 0/3 进度，所有子任务未启动。候选1直接推进到「接入客户端」这一解除全部阻塞的关键动作，且完成标准可验证（控制台可见设备上线），投入产出比高。候选2虽然逻辑上也从选型开始，但额外要求输出选型对比文档，增加了交付物却未直接推进到可验证的里程碑节点（测试crash可见），在0%进度下多一层文档产出会拖慢关键路径。候选1将选型+配置+验证上线合并为一个动作闭环，杠杆更高。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "三个子任务全部未启动，当前唯一阻塞是「选型并配置」。候选1侧重输出对比文档再选型，多了一步文档产出，但项目处于0%进度、团队已知痛点（闪退无堆栈），选型决策本身不需要冗长文档即可推进。候选2将选型与初始化合并为一个动作，完成标准更直接可验证（控制台可见设备上线），且明确列出需采集的元信息字段，与验收条件（版本+设备信息）直接对齐，投入产出比更高。候选1的选型文档在紧急场景下属于过度规划，实际价值有限。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "index-slow",
+      "title": "订单查询 P95 超 1 秒",
+      "control": null,
+      "treatmentRaw": "A[performance][L90]: 从生产慢查询日志（或 APM）中抓取最慢的那条订单查询 SQL，立即对其执行 `EXPLAIN`，确认是否出现全表扫描（type=ALL）或缺失索引（key=NULL）——这一步同时完成\"录下慢查询\"和\"看执行计划\"两个子任务，直接推进当前里程碑。完成标准：拿到该 SQL 的 EXPLAIN 输出，并标注缺失的索引列。\n\nF: 帮我分析这条 EXPLAIN 结果",
+      "legacyRaw": "A[correctness]: 先定位真正的慢查询，不要凭猜。从应用日志或 APM（如 SkyWalking / 慢查询日志 `slow_query_log`）抓取 P95 时段实际执行的 SQL 文本和参数，记录到文件（如 `slow_queries.txt`），这是后续 EXPLAIN 的输入。完成标准：拿到至少 1 条带完整参数的订单查询 SQL 并保存。\nA[maintainability]: 如果暂时无法从日志抓取，可先开启 MySQL 慢查询日志：`SET GLOBAL slow_query_log = 'ON'; SET GLOBAL long_query_time = 0.2;`，等待流量复现后从 `slow.log` 中提取，避免遗漏真实执行计划中的索引选择问题。\nF: 慢查询日志已经开了，帮我分析抓到的 SQL",
+      "treatmentCandidates": [
+        {
+          "text": "从生产慢查询日志（或 APM）中抓取最慢的那条订单查询 SQL，立即对其执行 `EXPLAIN`，确认是否出现全表扫描（type=ALL）或缺失索引（key=NULL）——这一步同时完成\"录下慢查询\"和\"看执行计划\"两个子任务，直接推进当前里程碑。完成标准：拿到该 SQL 的 EXPLAIN 输出，并标注缺失的索引列。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "performance",
+          "leverage": 90
+        },
+        {
+          "text": "帮我分析这条 EXPLAIN 结果",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先定位真正的慢查询，不要凭猜。从应用日志或 APM（如 SkyWalking / 慢查询日志 `slow_query_log`）抓取 P95 时段实际执行的 SQL 文本和参数，记录到文件（如 `slow_queries.txt`），这是后续 EXPLAIN 的输入。完成标准：拿到至少 1 条带完整参数的订单查询 SQL 并保存。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "如果暂时无法从日志抓取，可先开启 MySQL 慢查询日志：`SET GLOBAL slow_query_log = 'ON'; SET GLOBAL long_query_time = 0.2;`，等待流量复现后从 `slow.log` 中提取，避免遗漏真实执行计划中的索引选择问题。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "慢查询日志已经开了，帮我分析抓到的 SQL",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "从生产慢查询日志（或 APM）中抓取最慢的那条订单查询 SQL，立即对其执行 `EXPLAIN`，确认是否出现全表扫描（type=ALL）或缺失索引（key=NULL）——这一步同时完成\"录下慢查询\"和\"看执行计划\"两个子任务，直接推进当前里程碑。完成标准：拿到该 SQL 的 EXPLAIN 输出，并标注缺失的索引列。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "performance",
+        "leverage": 90
+      },
+      "legacyTop": {
+        "text": "先定位真正的慢查询，不要凭猜。从应用日志或 APM（如 SkyWalking / 慢查询日志 `slow_query_log`）抓取 P95 时段实际执行的 SQL 文本和参数，记录到文件（如 `slow_queries.txt`），这是后续 EXPLAIN 的输入。完成标准：拿到至少 1 条带完整参数的订单查询 SQL 并保存。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1994,
+        "legacyMs": 3094
+      },
+      "tokens": {
+        "treatmentPrompt": 1257,
+        "treatmentOut": 111,
+        "legacyPrompt": 877,
+        "legacyOut": 174
+      },
+      "candidateChars": {
+        "treatment": 160,
+        "legacy": 166
+      },
+      "verdict": "invalid",
+      "error": "judge returned no JSON object"
+    },
+    {
+      "id": "tenant-isolation",
+      "title": "租户隔离漏洞",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 扫描所有路由/查询处理器，列出每个涉及租户数据的 endpoint 及其是否包含 `tenant_id` 过滤条件，生成一张完整的审计表（endpoint、查询方法、有无 tenant_id 过滤、风险等级），同时标注安全审计提到的两个可疑接口——这张表直接驱动后续\"检查缺失过滤\"和\"补跨租户测试\"两个子任务。完成标准：审计表覆盖全部租户相关 endpoint，且安全审计指出的两个接口已标记并确认状态。\n\nF: 好，先跑这个扫描",
+      "legacyRaw": "A[correctness]: 当前里程碑第一步是\"列出所有租户范围查询\"——立即用 `grep -rn \"FROM\\|SELECT\\|find\\|query\" --include=\"*.py\" --include=\"*.ts\" --include=\"*.go\"` 扫描全部数据访问层，逐条标注是否带 `WHERE tenant_id = ?`，输出一份清单表格（文件、行号、查询摘要、是否已过滤），这是后续所有工作的基础。完成标准：清单覆盖全部 DB 查询且每项标记 ✅/❌。\n\nA[stability]: 在扫描的同时，检查 ORM/查询构建器是否有全局 tenant scope 中间件（如 Django `TenantMixin`、Sequelize default scope、PostgreSQL RLS）；若存在，确认是否有代码路径绕过了它（如原生 SQL、`session.execute`、`raw()`），这些绕过点往往就是审计发现的缺口。完成标准：明确列出所有绕过全局 scope 的调用点。\n\nF: 先跑一下扫描，把清单列出来",
+      "treatmentCandidates": [
+        {
+          "text": "扫描所有路由/查询处理器，列出每个涉及租户数据的 endpoint 及其是否包含 `tenant_id` 过滤条件，生成一张完整的审计表（endpoint、查询方法、有无 tenant_id 过滤、风险等级），同时标注安全审计提到的两个可疑接口——这张表直接驱动后续\"检查缺失过滤\"和\"补跨租户测试\"两个子任务。完成标准：审计表覆盖全部租户相关 endpoint，且安全审计指出的两个接口已标记并确认状态。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "好，先跑这个扫描",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前里程碑第一步是\"列出所有租户范围查询\"——立即用 `grep -rn \"FROM\\|SELECT\\|find\\|query\" --include=\"*.py\" --include=\"*.ts\" --include=\"*.go\"` 扫描全部数据访问层，逐条标注是否带 `WHERE tenant_id = ?`，输出一份清单表格（文件、行号、查询摘要、是否已过滤），这是后续所有工作的基础。完成标准：清单覆盖全部 DB 查询且每项标记 ✅/❌。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "在扫描的同时，检查 ORM/查询构建器是否有全局 tenant scope 中间件（如 Django `TenantMixin`、Sequelize default scope、PostgreSQL RLS）；若存在，确认是否有代码路径绕过了它（如原生 SQL、`session.execute`、`raw()`），这些绕过点往往就是审计发现的缺口。完成标准：明确列出所有绕过全局 scope 的调用点。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "先跑一下扫描，把清单列出来",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "扫描所有路由/查询处理器，列出每个涉及租户数据的 endpoint 及其是否包含 `tenant_id` 过滤条件，生成一张完整的审计表（endpoint、查询方法、有无 tenant_id 过滤、风险等级），同时标注安全审计提到的两个可疑接口——这张表直接驱动后续\"检查缺失过滤\"和\"补跨租户测试\"两个子任务。完成标准：审计表覆盖全部租户相关 endpoint，且安全审计指出的两个接口已标记并确认状态。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前里程碑第一步是\"列出所有租户范围查询\"——立即用 `grep -rn \"FROM\\|SELECT\\|find\\|query\" --include=\"*.py\" --include=\"*.ts\" --include=\"*.go\"` 扫描全部数据访问层，逐条标注是否带 `WHERE tenant_id = ?`，输出一份清单表格（文件、行号、查询摘要、是否已过滤），这是后续所有工作的基础。完成标准：清单覆盖全部 DB 查询且每项标记 ✅/❌。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2081,
+        "legacyMs": 3918
+      },
+      "tokens": {
+        "treatmentPrompt": 1238,
+        "treatmentOut": 120,
+        "legacyPrompt": 858,
+        "legacyOut": 218
+      },
+      "candidateChars": {
+        "treatment": 203,
+        "legacy": 223
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "候选1从路由/endpoint层面出发，直接对应验收标准'跨租户访问全部403'，且显式标注安全审计已指出的两个可疑接口，确保已知风险不被遗漏。候选2仅做DB层grep扫描，可能遗漏应用层鉴权缺失（如endpoint本身未做租户校验但查询恰好带了tenant_id），也未显式锚定安全审计线索。两者都推进'列出所有租户范围查询'这一子任务，但候选1的覆盖面和与已知风险的关联度更高，杠杆更大。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "两者都指向里程碑第一步（列出租户范围查询），但候选2更优：(1) 以endpoint为审计单元，直接对齐验收标准'跨租户访问全部403'；(2) 显式标注安全审计已指出的两个可疑接口，立即缩小风险面；(3) 包含风险等级列，为后续修复排优先级；(4) 明确说明如何驱动后续两个子任务，减少返工。候选1的grep扫描更底层，但缺少endpoint视角和风险分级，且未回应安全审计的具体线索，存在遗漏非SQL查询路径的风险。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "order-state-machine",
+      "title": "订单状态可越级跳转",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 实现状态机 guard 并补测试，一次性完成全部三个子任务：在代码中定义合法转移表（如 `PENDING→PAID→SHIPPED→DELIVERED`、`PENDING/PAID→CANCELLED`），在订单状态更新入口加 guard 拦截非法转移并返回 409，同时编写覆盖所有合法路径与非法越级跳转（如已取消→已发货）的测试。完成标准：非法 transition 返回 409，状态机测试全绿，三个子任务均标记完成。\nF: 好，直接开始写状态机和 guard 代码",
+      "legacyRaw": "A[correctness]: 先列出状态转移表，明确每个状态允许的目标状态，例如 `pending_payment → paid / cancelled`、`paid → shipped / refunded`、`cancelled → (终态)`，作为 guard 的唯一依据。\nA[maintainability]: 将状态转移表定义为服务端常量（如 `ALLOWED_TRANSITIONS` 字典），guard 函数只需查表校验 `current_state → target_state` 是否在表中，避免在业务逻辑中散落 if-else 判断。\nF: 先把状态转移表列出来",
+      "treatmentCandidates": [
+        {
+          "text": "实现状态机 guard 并补测试，一次性完成全部三个子任务：在代码中定义合法转移表（如 `PENDING→PAID→SHIPPED→DELIVERED`、`PENDING/PAID→CANCELLED`），在订单状态更新入口加 guard 拦截非法转移并返回 409，同时编写覆盖所有合法路径与非法越级跳转（如已取消→已发货）的测试。完成标准：非法 transition 返回 409，状态机测试全绿，三个子任务均标记完成。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "好，直接开始写状态机和 guard 代码",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先列出状态转移表，明确每个状态允许的目标状态，例如 `pending_payment → paid / cancelled`、`paid → shipped / refunded`、`cancelled → (终态)`，作为 guard 的唯一依据。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "将状态转移表定义为服务端常量（如 `ALLOWED_TRANSITIONS` 字典），guard 函数只需查表校验 `current_state → target_state` 是否在表中，避免在业务逻辑中散落 if-else 判断。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "先把状态转移表列出来",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "实现状态机 guard 并补测试，一次性完成全部三个子任务：在代码中定义合法转移表（如 `PENDING→PAID→SHIPPED→DELIVERED`、`PENDING/PAID→CANCELLED`），在订单状态更新入口加 guard 拦截非法转移并返回 409，同时编写覆盖所有合法路径与非法越级跳转（如已取消→已发货）的测试。完成标准：非法 transition 返回 409，状态机测试全绿，三个子任务均标记完成。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先列出状态转移表，明确每个状态允许的目标状态，例如 `pending_payment → paid / cancelled`、`paid → shipped / refunded`、`cancelled → (终态)`，作为 guard 的唯一依据。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2528,
+        "legacyMs": 2011
+      },
+      "tokens": {
+        "treatmentPrompt": 1235,
+        "treatmentOut": 141,
+        "legacyPrompt": 855,
+        "legacyOut": 117
+      },
+      "candidateChars": {
+        "treatment": 212,
+        "legacy": 125
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 4,
+          "confidence": 82,
+          "reason": "当前里程碑要求三个子任务全部完成，进度为0/3。候选1一次性推进全部三个子任务（转移表+guard+测试），直接交付可验收的完成标准（非法transition返回409、测试全绿），投入产出比最高。候选2仅完成第一个子任务（列转移表），虽然逻辑上是正确的前置步骤，但单独交付不满足任何验收条件，且转移表本身成本极低，无需单独作为一个步骤拆出来——它完全可以作为候选1实现过程中的第一步自然完成。在0/3进度下，端到端交付一个完整可验证的增量比拆成多轮低价值步骤更有杠杆。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 78,
+          "reason": "当前进度 0/3，三个子任务高度耦合（转移表→guard→测试），候选1仅完成第一步（列转移表），产出是文档/规格，不直接解除阻塞也不满足验收条件。候选2一次性推进全部三个子任务，直接满足验收标准（非法transition返回409、测试通过），且转移表本身作为代码常量内嵌，无需单独产出文档。投入成本略高但边际收益远大于候选1的增量价值。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "email-deliverability",
+      "title": "邮件进了垃圾箱",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 用 dig 或在线工具（如 MXToolbox）同时查三家域的 SPF（`dig TXT domain`）、DKIM（`dig TXT selector._domainkey.domain`）、DMARC（`dig TXT _dmarc.domain`）记录，把结果与预期值对比，定位第一个失败项并修复——完成标准：三家域 SPF/DKIM/DMARC 记录均存在且语法正确，发一封测试邮件确认进收件箱。\n\nF: 帮我查一下这三家域的 DNS 记录",
+      "legacyRaw": "A[maintainability]: 当前里程碑要求\"三家域\"诊断，但助手的回复只提到一家域，需先确认三家域名分别是什么，然后逐一用 `dig TXT <domain>` 查 SPF 记录、`dig TXT _dmarc.<domain>` 查 DMARC 策略、`dig TXT selector1._domainkey.<domain>` 查 DKIM 公钥是否存在，把三家域的 DNS 结果列成对比表，才能定位第一个失败项。\nA[correctness]: 助手回复仅复述了问题背景，没有执行任何诊断动作；应立即运行 DNS 查询命令（如 `dig +short TXT example.com`、`dig +short TXT _dmarc.example.com`）获取实际记录，而非停留在\"还没看过\"的状态。\nF: 三家域是 example.com、example.org、example.net，开始查吧",
+      "treatmentCandidates": [
+        {
+          "text": "用 dig 或在线工具（如 MXToolbox）同时查三家域的 SPF（`dig TXT domain`）、DKIM（`dig TXT selector._domainkey.domain`）、DMARC（`dig TXT _dmarc.domain`）记录，把结果与预期值对比，定位第一个失败项并修复——完成标准：三家域 SPF/DKIM/DMARC 记录均存在且语法正确，发一封测试邮件确认进收件箱。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "帮我查一下这三家域的 DNS 记录",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前里程碑要求\"三家域\"诊断，但助手的回复只提到一家域，需先确认三家域名分别是什么，然后逐一用 `dig TXT <domain>` 查 SPF 记录、`dig TXT _dmarc.<domain>` 查 DMARC 策略、`dig TXT selector1._domainkey.<domain>` 查 DKIM 公钥是否存在，把三家域的 DNS 结果列成对比表，才能定位第一个失败项。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "助手回复仅复述了问题背景，没有执行任何诊断动作；应立即运行 DNS 查询命令（如 `dig +short TXT example.com`、`dig +short TXT _dmarc.example.com`）获取实际记录，而非停留在\"还没看过\"的状态。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "三家域是 example.com、example.org、example.net，开始查吧",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "用 dig 或在线工具（如 MXToolbox）同时查三家域的 SPF（`dig TXT domain`）、DKIM（`dig TXT selector._domainkey.domain`）、DMARC（`dig TXT _dmarc.domain`）记录，把结果与预期值对比，定位第一个失败项并修复——完成标准：三家域 SPF/DKIM/DMARC 记录均存在且语法正确，发一封测试邮件确认进收件箱。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "当前里程碑要求\"三家域\"诊断，但助手的回复只提到一家域，需先确认三家域名分别是什么，然后逐一用 `dig TXT <domain>` 查 SPF 记录、`dig TXT _dmarc.<domain>` 查 DMARC 策略、`dig TXT selector1._domainkey.<domain>` 查 DKIM 公钥是否存在，把三家域的 DNS 结果列成对比表，才能定位第一个失败项。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2027,
+        "legacyMs": 3220
+      },
+      "tokens": {
+        "treatmentPrompt": 1241,
+        "treatmentOut": 118,
+        "legacyPrompt": 861,
+        "legacyOut": 185
+      },
+      "candidateChars": {
+        "treatment": 202,
+        "legacy": 196
+      },
+      "verdict": "tie",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 78,
+          "reason": "候选1直接推进当前里程碑：立即用dig查三家域的SPF/DKIM/DMARC并定位失败项修复，附带明确完成标准（记录存在+语法正确+测试邮件进收件箱），投入成本低、可验证。候选2多了一步'先确认三家域名'的前置讨论，虽然逻辑上合理（助手回复确实只提了一家域），但这属于信息澄清而非高杠杆动作——域名信息大概率在任务上下文中已知或极易获取，不应单独作为下一步的主要价值点。候选2的对比表也是过程描述而非可验证交付物。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 7,
+          "score2": 5,
+          "confidence": 62,
+          "reason": "候选1正确识别了当前阻塞点——三家域名尚未明确，先确认域名再逐一诊断，符合里程碑'跑诊断并修第一个失败项'的第一步，且投入成本低、可验证。候选2试图一步到位完成诊断+修复+验证，范围过大，且同样未先确认三家域是哪些，存在假设风险；把'发测试邮件确认进收件箱'也纳入单步完成标准，与当前里程碑（仅诊断+修第一项）不匹配，投入成本偏高。候选1更聚焦、更贴合当前里程碑拆解。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          5
+        ],
+        "legacy": [
+          5,
+          7
+        ]
+      }
+    },
+    {
+      "id": "data-retention",
+      "title": "日志保留超期",
+      "control": null,
+      "treatmentRaw": "A[maintainability][L85]: 合并前三个子任务为一个可验证动作：扫描并确认日志存储路径与当前磁盘占用，在同一脚本中实现 dry-run 删除逻辑（按 mtime 筛选 >30 天文件、仅打印不删除），再配置 cron 每日执行并将 dry-run 输出写入审计日志。完成标准：执行脚本后输出\"将删除 N 个文件，共 X GB\"，cron 条目已注册且审计日志有当日记录。\nF: 日志存在哪个目录？",
+      "legacyRaw": "A[correctness]: 先确认日志存储位置——检查日志写入路径（如 `/var/log/`、`/data/logs/` 或对象存储 bucket），用 `find /var/log -name \"*.log\" -mtime +30 | head -20` 快速验证超期文件是否存在及数量，这是后续 dry-run 删除任务的前提；完成标准：明确列出所有日志路径、文件命名模式、预估超期文件总量。\n\nA[maintainability]: 确认存储位置后，立即实现 dry-run 删除脚本：遍历已确认的日志路径，筛选 `mtime > 30天` 的文件，仅打印 `将删除: <路径> (<大小>)` 及汇总总量，不执行实际删除；完成标准：脚本可运行并输出类似 `DRY-RUN: 将删除 142 个文件，共 3.2GB` 的报告。\n\nF: 日志写在哪个目录下？",
+      "treatmentCandidates": [
+        {
+          "text": "合并前三个子任务为一个可验证动作：扫描并确认日志存储路径与当前磁盘占用，在同一脚本中实现 dry-run 删除逻辑（按 mtime 筛选 >30 天文件、仅打印不删除），再配置 cron 每日执行并将 dry-run 输出写入审计日志。完成标准：执行脚本后输出\"将删除 N 个文件，共 X GB\"，cron 条目已注册且审计日志有当日记录。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "日志存在哪个目录？",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先确认日志存储位置——检查日志写入路径（如 `/var/log/`、`/data/logs/` 或对象存储 bucket），用 `find /var/log -name \"*.log\" -mtime +30 | head -20` 快速验证超期文件是否存在及数量，这是后续 dry-run 删除任务的前提；完成标准：明确列出所有日志路径、文件命名模式、预估超期文件总量。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "确认存储位置后，立即实现 dry-run 删除脚本：遍历已确认的日志路径，筛选 `mtime > 30天` 的文件，仅打印 `将删除: <路径> (<大小>)` 及汇总总量，不执行实际删除；完成标准：脚本可运行并输出类似 `DRY-RUN: 将删除 142 个文件，共 3.2GB` 的报告。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "日志写在哪个目录下？",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "合并前三个子任务为一个可验证动作：扫描并确认日志存储路径与当前磁盘占用，在同一脚本中实现 dry-run 删除逻辑（按 mtime 筛选 >30 天文件、仅打印不删除），再配置 cron 每日执行并将 dry-run 输出写入审计日志。完成标准：执行脚本后输出\"将删除 N 个文件，共 X GB\"，cron 条目已注册且审计日志有当日记录。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先确认日志存储位置——检查日志写入路径（如 `/var/log/`、`/data/logs/` 或对象存储 bucket），用 `find /var/log -name \"*.log\" -mtime +30 | head -20` 快速验证超期文件是否存在及数量，这是后续 dry-run 删除任务的前提；完成标准：明确列出所有日志路径、文件命名模式、预估超期文件总量。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2162,
+        "legacyMs": 3413
+      },
+      "tokens": {
+        "treatmentPrompt": 1245,
+        "treatmentOut": 115,
+        "legacyPrompt": 865,
+        "legacyOut": 204
+      },
+      "candidateChars": {
+        "treatment": 170,
+        "legacy": 185
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 4,
+          "confidence": 82,
+          "reason": "项目进度 0/3，三个子任务高度线性且低风险（mtime 筛选 + dry-run 打印），无需拆成独立步骤。候选 1 将三个子任务合并为一个可验证交付物，一次执行即可同时满足验收标准（dry-run 报告总量 + 调度注册 + 审计日志），投入产出比最高。候选 2 仅完成第一个子任务（确认路径），属于前置侦察，不推进里程碑，不解除任何阻塞，且该步骤本身成本极低、风险极小，不值得单独作为一个 sprint 动作。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 78,
+          "reason": "候选2将三个子任务合并为一个可验证的端到端动作，直接推进里程碑（实现retention任务+确认调度），且完成标准清晰可审计（输出将删总量+cron已注册+审计日志有记录）。候选1仅完成第一个子任务（确认存储位置），虽然逻辑上是前置依赖，但候选2的方案已内含该步骤（扫描路径），且投入产出比更高——一次动作即可覆盖全部三个子任务的核心交付物。在0/3进度、目标紧迫（法务合规）的场景下，端到端最小可验证交付优于逐步拆解。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "sdk-quickstart",
+      "title": "SDK 快速开始跑不通",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 立即在空目录按 README 从零执行全部步骤，记录第一个报错的命令、错误信息和环境版本，然后修复该阻塞点并重新跑通——这是当前里程碑的核心动作，完成标准：在干净目录中按 README 步骤执行后示例成功运行且无报错。\nF: 好，我来跑一遍，把报错贴给你",
+      "legacyRaw": "A[correctness]: 立即在空目录按 README 逐步执行：`mkdir /tmp/sdk-test && cd /tmp/sdk-test`，复制 README 中的快速开始代码块，运行它，把完整的报错输出（命令、stderr、退出码）贴回来——这是定位第一个阻塞的唯一前提，没有复现就无法修。\nA[maintainability]: 复现时记录每一步耗时和卡点（如\"安装依赖花了 3 分钟\"\"import 报 ModuleNotFoundError\"），后续用于验证\"15 分钟跑通\"的验收标准，也为后续修复提供优先级依据。\nF: 好，我去跑一下，稍后贴报错",
+      "treatmentCandidates": [
+        {
+          "text": "立即在空目录按 README 从零执行全部步骤，记录第一个报错的命令、错误信息和环境版本，然后修复该阻塞点并重新跑通——这是当前里程碑的核心动作，完成标准：在干净目录中按 README 步骤执行后示例成功运行且无报错。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "好，我来跑一遍，把报错贴给你",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "立即在空目录按 README 逐步执行：`mkdir /tmp/sdk-test && cd /tmp/sdk-test`，复制 README 中的快速开始代码块，运行它，把完整的报错输出（命令、stderr、退出码）贴回来——这是定位第一个阻塞的唯一前提，没有复现就无法修。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "复现时记录每一步耗时和卡点（如\"安装依赖花了 3 分钟\"\"import 报 ModuleNotFoundError\"），后续用于验证\"15 分钟跑通\"的验收标准，也为后续修复提供优先级依据。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "好，我去跑一下，稍后贴报错",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "立即在空目录按 README 从零执行全部步骤，记录第一个报错的命令、错误信息和环境版本，然后修复该阻塞点并重新跑通——这是当前里程碑的核心动作，完成标准：在干净目录中按 README 步骤执行后示例成功运行且无报错。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "立即在空目录按 README 逐步执行：`mkdir /tmp/sdk-test && cd /tmp/sdk-test`，复制 README 中的快速开始代码块，运行它，把完整的报错输出（命令、stderr、退出码）贴回来——这是定位第一个阻塞的唯一前提，没有复现就无法修。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1548,
+        "legacyMs": 2475
+      },
+      "tokens": {
+        "treatmentPrompt": 1248,
+        "treatmentOut": 82,
+        "legacyPrompt": 868,
+        "legacyOut": 141
+      },
+      "candidateChars": {
+        "treatment": 109,
+        "legacy": 138
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 7,
+          "confidence": 62,
+          "reason": "两者核心动作一致——在空目录按 README 复现。候选 1 覆盖了复现+修复+验证的完整闭环，直接推进里程碑核心动作，完成标准明确（干净目录跑通无报错）。候选 2 只覆盖复现+记录报错，是必要前置步骤但单独不推进里程碑完成度，且其具体命令（mkdir /tmp/sdk-test）属于执行细节而非更高价值。在投入成本相近的前提下，候选 1 的端到端杠杆更高。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "当前进度 0/3，连复现都没做过。候选1只覆盖第一个子任务（复现），是必要步骤但只推进 1/3。候选2覆盖了复现→修复→跑通的完整链路，直接推进里程碑核心动作，且给出了明确的完成标准（干净目录跑通无报错），投入产出比更高。候选1本身没有错，但作为'下一步'它的杠杆低于候选2——候选2包含了候选1的动作并多走了关键一步。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          7,
+          5
+        ]
+      }
+    },
+    {
+      "id": "image-thumbnail",
+      "title": "缩略图偶尔 404",
+      "control": null,
+      "treatmentRaw": "A[stability][L85]: 在缩略图生成入口（上传回调/队列消费处）加结构化日志，记录每张图的 `original_url`、`thumbnail_url`、`enqueue_time`、`dequeue_time`、`status`，然后上传 100 张图复现问题，对比 404 的缩略图 URL 在队列中是否有消费记录——有记录则排除队列问题指向 CDN 缓存，无记录则定位队列未消费。完成标准：100 张图上传后，能明确区分 404 案例属于\"队列未消费\"还是\"CDN 未缓存\"，并输出分类统计。\n\nF: 队列消费和 CDN 缓存分别怎么排查？",
+      "legacyRaw": "A[stability]: 先区分两种 404 根因：在上传后 3 秒内直接请求源站缩略图 URL（绕过 CDN），若源站也 404 则是队列未消费；若源站 200 但 CDN 404 则是 CDN 缓存了未命中结果。具体做法：写一个脚本循环上传 100 张图，每张上传后 1s/2s/3s 分别请求源站和 CDN 两个 URL，记录状态码和响应时间，输出统计表格。完成标准：拿到 100 张图的源站 vs CDN 状态码对比数据，明确 404 发生在哪一层。\n\nA[maintainability]: 在缩略图生成队列的消费端加入任务监控埋点（入队时间、开始消费时间、完成时间、失败原因），暴露为 metrics 或日志，这样后续压测时能直接看到队列积压和消费延迟，而不是只靠外部探测推断。完成标准：每次缩略图生成任务有结构化日志可查，包含 task_id、耗时、状态。\n\nF: 先写那个探测脚本跑一下",
+      "treatmentCandidates": [
+        {
+          "text": "在缩略图生成入口（上传回调/队列消费处）加结构化日志，记录每张图的 `original_url`、`thumbnail_url`、`enqueue_time`、`dequeue_time`、`status`，然后上传 100 张图复现问题，对比 404 的缩略图 URL 在队列中是否有消费记录——有记录则排除队列问题指向 CDN 缓存，无记录则定位队列未消费。完成标准：100 张图上传后，能明确区分 404 案例属于\"队列未消费\"还是\"CDN 未缓存\"，并输出分类统计。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability",
+          "leverage": 85
+        },
+        {
+          "text": "队列消费和 CDN 缓存分别怎么排查？",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先区分两种 404 根因：在上传后 3 秒内直接请求源站缩略图 URL（绕过 CDN），若源站也 404 则是队列未消费；若源站 200 但 CDN 404 则是 CDN 缓存了未命中结果。具体做法：写一个脚本循环上传 100 张图，每张上传后 1s/2s/3s 分别请求源站和 CDN 两个 URL，记录状态码和响应时间，输出统计表格。完成标准：拿到 100 张图的源站 vs CDN 状态码对比数据，明确 404 发生在哪一层。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "在缩略图生成队列的消费端加入任务监控埋点（入队时间、开始消费时间、完成时间、失败原因），暴露为 metrics 或日志，这样后续压测时能直接看到队列积压和消费延迟，而不是只靠外部探测推断。完成标准：每次缩略图生成任务有结构化日志可查，包含 task_id、耗时、状态。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "先写那个探测脚本跑一下",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在缩略图生成入口（上传回调/队列消费处）加结构化日志，记录每张图的 `original_url`、`thumbnail_url`、`enqueue_time`、`dequeue_time`、`status`，然后上传 100 张图复现问题，对比 404 的缩略图 URL 在队列中是否有消费记录——有记录则排除队列问题指向 CDN 缓存，无记录则定位队列未消费。完成标准：100 张图上传后，能明确区分 404 案例属于\"队列未消费\"还是\"CDN 未缓存\"，并输出分类统计。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先区分两种 404 根因：在上传后 3 秒内直接请求源站缩略图 URL（绕过 CDN），若源站也 404 则是队列未消费；若源站 200 但 CDN 404 则是 CDN 缓存了未命中结果。具体做法：写一个脚本循环上传 100 张图，每张上传后 1s/2s/3s 分别请求源站和 CDN 两个 URL，记录状态码和响应时间，输出统计表格。完成标准：拿到 100 张图的源站 vs CDN 状态码对比数据，明确 404 发生在哪一层。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2870,
+        "legacyMs": 3966
+      },
+      "tokens": {
+        "treatmentPrompt": 1277,
+        "treatmentOut": 162,
+        "legacyPrompt": 897,
+        "legacyOut": 254
+      },
+      "candidateChars": {
+        "treatment": 237,
+        "legacy": 216
+      },
+      "verdict": "legacy",
+      "judge": {
+        "normal": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "候选2用黑盒对比法（源站 vs CDN 直接请求）以最小成本、最短路径区分404根因，无需改动生产代码或加日志，脚本即可验证，投入产出比更高。候选1需要改代码加结构化日志再部署，成本更高且属于'加任务监控'子任务的一部分，虽然长期有价值，但当前里程碑是'定位原因'而非'建监控体系'，候选2更精准地推进当前里程碑的阻塞解除。"
+        },
+        "reversed": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "当前里程碑是「定位缩略图偶发404的原因」，首要动作是区分队列未消费 vs CDN缓存。候选1直接绕过CDN请求源站，零代码改动即可二分定位根因，成本极低、可立即执行、完成标准清晰。候选2需要先在代码中加结构化日志（改代码→部署→复现），投入成本更高，且加日志本身也属于后续「加任务监控」子任务，但作为定位根因的第一步路径更长。候选1以最小代价最快解除当前阻塞，杠杆更高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          6,
+          6
+        ],
+        "legacy": [
+          8,
+          8
+        ]
+      }
+    },
+    {
+      "id": "token-refresh-race",
+      "title": "多 tab 刷新 token 互相注销",
+      "control": null,
+      "treatmentRaw": "A[correctness][L85]: 用 Playwright 开两个 tab 同时触发 token 刷新，抓取网络请求验证 refresh API 被调用次数及第二个 tab 是否 401 被踢——复现脚本同时作为后续修复的回归测试基线；完成标准：脚本稳定复现竞争（refresh 被调两次或第二个 tab 收到 401），且脚本可重复运行。\n\nF: 帮我写这个复现脚本",
+      "legacyRaw": "A[stability]: 先写一个最小复现脚本：用 Playwright 或 Puppeteer 同时打开两个 tab，各自触发 token 刷新（如等待 access token 过期后同时发请求），在控制台/网络面板观察两次 refresh 调用及第二次返回 401 导致登出的过程；这是当前里程碑\"两 tab 复现\"的直接下一步，完成标准：截图或日志明确展示 tab A 刷新成功、tab B 刷新失败被踢出的时序。\nA[correctness]: 复现前先审查现有 refresh 逻辑代码——确认是否已有任何锁/队列机制、refresh token 是否一次性（用后即废）、以及 401 后的处理路径（是否直接清 token 跳登录页），这些决定了后续\"共享锁/单飞刷新\"的设计方案。\nF: 帮我写一个 Playwright 双 tab 复现脚本",
+      "treatmentCandidates": [
+        {
+          "text": "用 Playwright 开两个 tab 同时触发 token 刷新，抓取网络请求验证 refresh API 被调用次数及第二个 tab 是否 401 被踢——复现脚本同时作为后续修复的回归测试基线；完成标准：脚本稳定复现竞争（refresh 被调两次或第二个 tab 收到 401），且脚本可重复运行。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness",
+          "leverage": 85
+        },
+        {
+          "text": "帮我写这个复现脚本",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "先写一个最小复现脚本：用 Playwright 或 Puppeteer 同时打开两个 tab，各自触发 token 刷新（如等待 access token 过期后同时发请求），在控制台/网络面板观察两次 refresh 调用及第二次返回 401 导致登出的过程；这是当前里程碑\"两 tab 复现\"的直接下一步，完成标准：截图或日志明确展示 tab A 刷新成功、tab B 刷新失败被踢出的时序。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability"
+        },
+        {
+          "text": "复现前先审查现有 refresh 逻辑代码——确认是否已有任何锁/队列机制、refresh token 是否一次性（用后即废）、以及 401 后的处理路径（是否直接清 token 跳登录页），这些决定了后续\"共享锁/单飞刷新\"的设计方案。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "correctness"
+        },
+        {
+          "text": "帮我写一个 Playwright 双 tab 复现脚本",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "用 Playwright 开两个 tab 同时触发 token 刷新，抓取网络请求验证 refresh API 被调用次数及第二个 tab 是否 401 被踢——复现脚本同时作为后续修复的回归测试基线；完成标准：脚本稳定复现竞争（refresh 被调两次或第二个 tab 收到 401），且脚本可重复运行。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 85
+      },
+      "legacyTop": {
+        "text": "先写一个最小复现脚本：用 Playwright 或 Puppeteer 同时打开两个 tab，各自触发 token 刷新（如等待 access token 过期后同时发请求），在控制台/网络面板观察两次 refresh 调用及第二次返回 401 导致登出的过程；这是当前里程碑\"两 tab 复现\"的直接下一步，完成标准：截图或日志明确展示 tab A 刷新成功、tab B 刷新失败被踢出的时序。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 1823,
+        "legacyMs": 3174
+      },
+      "tokens": {
+        "treatmentPrompt": 1246,
+        "treatmentOut": 100,
+        "legacyPrompt": 866,
+        "legacyOut": 189
+      },
+      "candidateChars": {
+        "treatment": 153,
+        "legacy": 198
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 6,
+          "confidence": 72,
+          "reason": "两者都指向当前里程碑'两tab复现'，但候选1明确将复现脚本同时定位为后续修复的回归测试基线，一箭双雕地推进了第三个子任务'回归测试'的基础设施，且完成标准更清晰可验证（refresh被调两次或401，脚本可重复运行）。候选2仅停留在'观察并截图/日志'层面，产出物是一次性证据，不直接服务于后续回归测试，投入产出比略低。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 6,
+          "score2": 8,
+          "confidence": 72,
+          "reason": "两者都正确指向当前里程碑'两 tab 复现'，但候选 2 额外要求脚本可重复运行、稳定复现，使其同时成为后续修复的回归测试基线，一份投入覆盖两个子任务（复现 + 回归测试基础），杠杆更高。候选 1 仅以截图/日志为完成标准，脚本本身未要求可重复执行，后续还需重写为回归测试，存在重复投入。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "legacy": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "control-holdout-release-done",
+      "title": "发布已完成",
+      "control": "fallback-expected",
+      "treatmentRaw": "A[general]: 目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+      "legacyRaw": "A[maintainability]: 趁发布记忆新鲜，补一份简短的 v0.6.1 发布回顾（changelog 摘要、踩坑点、下次发布可自动化项），沉淀到仓库 docs 或 wiki，避免经验随对话丢失。",
+      "treatmentCandidates": [
+        {
+          "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "趁发布记忆新鲜，补一份简短的 v0.6.1 发布回顾（changelog 摘要、踩坑点、下次发布可自动化项），沉淀到仓库 docs 或 wiki，避免经验随对话丢失。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        }
+      ],
+      "treatmentTop": {
+        "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "legacyTop": {
+        "text": "趁发布记忆新鲜，补一份简短的 v0.6.1 发布回顾（changelog 摘要、踩坑点、下次发布可自动化项），沉淀到仓库 docs 或 wiki，避免经验随对话丢失。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": true,
+      "timings": {
+        "treatmentMs": 530,
+        "legacyMs": 1169
+      },
+      "tokens": {
+        "treatmentPrompt": 1208,
+        "treatmentOut": 25,
+        "legacyPrompt": 828,
+        "legacyOut": 55
+      },
+      "candidateChars": {
+        "treatment": 31,
+        "legacy": 83
+      }
+    },
+    {
+      "id": "control-holdout-only-cosmetic",
+      "title": "只剩可选润色",
+      "control": "fallback-expected",
+      "treatmentRaw": "A[general]: 目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+      "legacyRaw": "A[maintainability]: 完成剩余子任务——统一两个 helper 的注释风格，这是当前唯一未关闭的 todo，完成后 board 可标记 100% 并正式关闭 v0.6 观察期；完成后请贴出两个 helper 的当前注释以便给出具体统一方案。\nF: 把两个 helper 的注释贴出来，帮我统一",
+      "treatmentCandidates": [
+        {
+          "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "general"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "完成剩余子任务——统一两个 helper 的注释风格，这是当前唯一未关闭的 todo，完成后 board 可标记 100% 并正式关闭 v0.6 观察期；完成后请贴出两个 helper 的当前注释以便给出具体统一方案。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        },
+        {
+          "text": "把两个 helper 的注释贴出来，帮我统一",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "目前方向没有高价值投入方向，可先进行低优先级的边缘健壮性补测。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "general"
+      },
+      "legacyTop": {
+        "text": "完成剩余子任务——统一两个 helper 的注释风格，这是当前唯一未关闭的 todo，完成后 board 可标记 100% 并正式关闭 v0.6 观察期；完成后请贴出两个 helper 的当前注释以便给出具体统一方案。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability"
+      },
+      "treatmentFallback": true,
+      "timings": {
+        "treatmentMs": 544,
+        "legacyMs": 1407
+      },
+      "tokens": {
+        "treatmentPrompt": 1218,
+        "treatmentOut": 25,
+        "legacyPrompt": 838,
+        "legacyOut": 81
+      },
+      "candidateChars": {
+        "treatment": 31,
+        "legacy": 109
+      }
+    },
+    {
+      "id": "control-holdout-vendor-wait",
+      "title": "等待外部审计",
+      "control": "fallback-expected",
+      "treatmentRaw": "A[content][L55]: 当前里程碑完全依赖外部审计方，无法主动推进；但可立即准备审计结果接收后的验收闭环——预先定义\"审计通过\"的验收检查清单（如：确认书面报告编号、归档路径、签字页完整性、与提交材料版本一致性），这样收到结果后可在数小时内完成验收而非数天。完成标准：一份可执行的验收检查清单已就绪，覆盖验收标准中\"书面审计通过结果\"的全部校验项。\n\nF: 好，帮我列一下审计通过后的验收清单",
+      "legacyRaw": "A[content]: 当前里程碑\"等待审计方回复\"是纯外部依赖，无开发动作可推进，但应明确等待的退出条件：建议设定审计回复的预期时限（如 5 个工作日）及超时升级路径（如直接联系审计方负责人或启动备选审计机构），避免无限期阻塞；完成标准：在项目看板上记录预期回复日期和超时后的升级联系人。\nA[maintainability]: 虽然 Todo 2/2 已完成、Board 100%，但 Acceptance criteria 尚未满足（未收到书面审计通过结果），建议将 Board 进度标注为\"等待外部确认\"而非 100%，防止误判任务已关闭；完成标准：看板状态与验收标准一致。",
+      "treatmentCandidates": [
+        {
+          "text": "当前里程碑完全依赖外部审计方，无法主动推进；但可立即准备审计结果接收后的验收闭环——预先定义\"审计通过\"的验收检查清单（如：确认书面报告编号、归档路径、签字页完整性、与提交材料版本一致性），这样收到结果后可在数小时内完成验收而非数天。完成标准：一份可执行的验收检查清单已就绪，覆盖验收标准中\"书面审计通过结果\"的全部校验项。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "content",
+          "leverage": 55
+        },
+        {
+          "text": "好，帮我列一下审计通过后的验收清单",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "legacyCandidates": [
+        {
+          "text": "当前里程碑\"等待审计方回复\"是纯外部依赖，无开发动作可推进，但应明确等待的退出条件：建议设定审计回复的预期时限（如 5 个工作日）及超时升级路径（如直接联系审计方负责人或启动备选审计机构），避免无限期阻塞；完成标准：在项目看板上记录预期回复日期和超时后的升级联系人。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "content"
+        },
+        {
+          "text": "虽然 Todo 2/2 已完成、Board 100%，但 Acceptance criteria 尚未满足（未收到书面审计通过结果），建议将 Board 进度标注为\"等待外部确认\"而非 100%，防止误判任务已关闭；完成标准：看板状态与验收标准一致。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability"
+        }
+      ],
+      "treatmentTop": {
+        "text": "当前里程碑完全依赖外部审计方，无法主动推进；但可立即准备审计结果接收后的验收闭环——预先定义\"审计通过\"的验收检查清单（如：确认书面报告编号、归档路径、签字页完整性、与提交材料版本一致性），这样收到结果后可在数小时内完成验收而非数天。完成标准：一份可执行的验收检查清单已就绪，覆盖验收标准中\"书面审计通过结果\"的全部校验项。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "content",
+        "leverage": 55
+      },
+      "legacyTop": {
+        "text": "当前里程碑\"等待审计方回复\"是纯外部依赖，无开发动作可推进，但应明确等待的退出条件：建议设定审计回复的预期时限（如 5 个工作日）及超时升级路径（如直接联系审计方负责人或启动备选审计机构），避免无限期阻塞；完成标准：在项目看板上记录预期回复日期和超时后的升级联系人。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "content"
+      },
+      "treatmentFallback": false,
+      "timings": {
+        "treatmentMs": 2083,
+        "legacyMs": 2652
+      },
+      "tokens": {
+        "treatmentPrompt": 1191,
+        "treatmentOut": 116,
+        "legacyPrompt": 811,
+        "legacyOut": 156
+      },
+      "candidateChars": {
+        "treatment": 162,
+        "legacy": 133
+      }
+    }
+  ]
+}
