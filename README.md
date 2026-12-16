@@ -98,6 +98,17 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-nextup
 
 Or from the DSH Desktop UI: **Plugins → Add plugin**, then point at the package. After installing or rebuilding the client half, refresh the page or restart the app so the newly built `lib/client.js` is loaded. Host-side config changes via the plugin card take effect on the next completed turn.
 
+### First run after an upgrade (existing NextUp data)
+
+Exposure logging starts with v0.7. If the local store already contains feedback or old suggestions, run these two commands once from the checkout before relying on the accepted/exposed summary:
+
+```sh
+node scripts/backfill-nextup-exposures.mjs
+node scripts/summarize-nextup-feedback.mjs
+```
+
+The first command reads the newest stored suggestion per session (honouring `DSH_HOME`) and writes its real candidate list into the exposure denominator, so a new environment does not show a misleading null `acceptedRate`. It is idempotent; older overwritten suggestion records stay unbacked and appear only in `acceptedSignals`/`unbackedAccepted` — no denominator is invented. A fresh install reports zero work. Details: [docs/v0.7-exposure-denominator.md](docs/v0.7-exposure-denominator.md).
+
 ### Use
 
 1. Complete a normal agent turn and leave the draft empty while the agent is idle. A ghost suggestion appears in the composer.
@@ -221,6 +232,17 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-nextup
 ```
 
 或在 DSH Desktop 的 **插件 → 添加插件** 中指向该包。安装或重新构建客户端后请刷新页面或重启应用以加载新的 `lib/client.js`；通过卡片修改的宿主配置在下一个完成轮次生效。
+
+### 首次运行（升级已有数据）
+
+曝光记录从 v0.7 才开始写入。如果本地已经存有反馈或旧建议，请在 checkout 中先执行下面两条命令，再查看 accepted/exposed 汇总：
+
+```sh
+node scripts/backfill-nextup-exposures.mjs
+node scripts/summarize-nextup-feedback.mjs
+```
+
+第一条命令会读取每个 session 最新保留的 suggestion record（遵循 `DSH_HOME`），把真实候选列表回填到 exposure 分母，避免新环境把 `acceptedRate` 误显示为 null。命令幂等；更早被覆盖的 suggestion record 仍是无 exposure 的 unbacked，只计入 `acceptedSignals`/`unbackedAccepted`，不会臆造分母。全新安装会报告零工作量。详见 [docs/v0.7-exposure-denominator.md](docs/v0.7-exposure-denominator.md)。
 
 ### 使用
 

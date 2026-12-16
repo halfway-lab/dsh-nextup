@@ -2111,6 +2111,7 @@ describe('NextUp exposure denominator', () => {
 
     const regenerated = await manual(routes, { sessionId: session.id })
     expect(regenerated.status).toBe(200)
+    expect(await regenerated.json()).toMatchObject({ status: 'generated' })
     expect(adapter.requests).toHaveLength(2)
     expect(requestText(adapter.requests[1])).toContain('accepted/exposed: 1/3 (33%)')
     expect(requestText(adapter.requests[1])).toContain('accepted/exposed by leverage bucket: unscored: 0/1, 0-39: 0/1, 90-100: 1/1')

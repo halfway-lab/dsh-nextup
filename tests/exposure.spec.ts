@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { NextUpCandidate } from '../src/types.ts'
@@ -9,7 +11,7 @@ import { summarizeNextUpFeedback } from '../src/feedback.ts'
 import { frameFeedbackCalibration } from '../src/standalone.ts'
 import { nextUpDomainSpec, readExposureRecords, writeExposureRecords } from '../src/records.ts'
 import { createFakeDomain } from './storage.ts'
-import { loadExposureDirectory } from '../scripts/summarize-nextup-feedback.mjs'
+import { loadExposureDirectory, loadFeedbackDirectory } from '../scripts/summarize-nextup-feedback.mjs'
 import { backfillExposuresFromSessions } from '../scripts/backfill-nextup-exposures.mjs'
 
 const CANDIDATES: NextUpCandidate[] = [
@@ -149,6 +151,53 @@ describe('exposure denominator', () => {
       const summary = summarizeNextUpFeedback([accepted(7, 2867, 85)], loaded.records)
       expect(summary.exposure).toMatchObject({ accepted: 1, exposed: 2, acceptedRate: 0.5 })
     } finally { await rm(dir, { recursive: true, force: true }) }
+  })
+
+  it('follows the README first-run backfill flow on a clean DSH_HOME and matches the exposure summary contract', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'nextup-readme-flow-'))
+    const nextup = join(root, 'storages', 'nextup')
+    const rootPath = fileURLToPath(new URL('../', import.meta.url))
+    try {
+      await mkdir(join(nextup, 'sessions'), { recursive: true })
+      await mkdir(join(nextup, 'feedback'), { recursive: true })
+      await writeFile(join(nextup, 'sessions', 's-feedback.json'), JSON.stringify({ version: 1, record: RECORD }))
+      await writeFile(join(nextup, 'feedback', 'matched.json'), JSON.stringify({ version: 1, record: accepted(4, 20, 90) }))
+      await writeFile(join(nextup, 'feedback', 'legacy.json'), JSON.stringify({ version: 1, record: accepted(7, 2867, 85) }))
+      const env = { ...process.env, DSH_HOME: root }
+
+      const before = JSON.parse(execFileSync(process.execPath, [join(rootPath, 'scripts', 'summarize-nextup-feedback.mjs')], {
+        cwd: rootPath, env, encoding: 'utf8',
+      }))
+      expect(before.validExposures).toBe(0)
+      expect(before.summary.exposure.acceptedRate).toBeNull()
+
+      const backfill = JSON.parse(execFileSync(process.execPath, [join(rootPath, 'scripts', 'backfill-nextup-exposures.mjs')], {
+        cwd: rootPath, env, encoding: 'utf8',
+      }))
+      expect(backfill).toMatchObject({ sessionsRead: 1, invalidSessionFiles: 0, groupsBackfilled: 1, exposuresWritten: 4 })
+
+      const after = JSON.parse(execFileSync(process.execPath, [join(rootPath, 'scripts', 'summarize-nextup-feedback.mjs')], {
+        cwd: rootPath, env, encoding: 'utf8',
+      }))
+      expect(after.validExposures).toBe(4)
+      expect(after.summary.exposure).toMatchObject({
+        exposed: 3, accepted: 1, acceptedRate: 1 / 3, acceptedSignals: 2, unbackedAccepted: 1,
+        legacyExcluded: { exposed: 3, accepted: 1, acceptedRate: 1 / 3, exposedSuggestionGroups: 1 },
+        overall: { accepted: 2, acceptedSignals: 2, exposed: 3, acceptedRate: null, unbackedAccepted: 1 },
+        bySession: {
+          's-feedback': {
+            exposed: 3, accepted: 1, acceptedRate: 1 / 3, acceptedSignals: 2, unbackedAccepted: 1,
+            exposedSuggestionGroups: 1, hasExposure: true,
+          },
+        },
+      })
+      const loadedFeedback = await loadFeedbackDirectory(join(nextup, 'feedback'))
+      const loadedExposure = await loadExposureDirectory(join(nextup, 'exposure'))
+      const direct = summarizeNextUpFeedback(loadedFeedback.records, loadedExposure.records)
+      expect(after.summary.exposure).toEqual(direct.exposure)
+      expect(after.summary.exposure.acceptedRate).toBe(after.summary.exposure.legacyExcluded.acceptedRate)
+      expect(after.summary.exposure.accepted / after.summary.exposure.exposed).toBe(after.summary.exposure.acceptedRate)
+    } finally { await rm(root, { recursive: true, force: true }) }
   })
 
   it('reports a null accepted/exposed rate and zero accepted when no exposure rows exist', () => {
