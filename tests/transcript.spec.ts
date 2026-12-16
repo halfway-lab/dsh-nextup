@@ -20,8 +20,11 @@ import { Context } from '@deepseek-ai/cordis'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE, TRANSCRIPT_RETAINED_TURNS } from '../src/transcript.ts'
+import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE, TRANSCRIPT_RETAINED_TURNS, withholdOnUnclosedQuote } from '../src/transcript.ts'
 import { buildTranscript } from '../src/generate.ts'
+import {
+  redactSecretsWithStatus, SECRET_TOKEN_PLACEHOLDER, TEXT_WITHHELD, TOOL_DETAIL_WITHHELD,
+} from '../src/sanitize.ts'
 import { createFixtureSession } from './storage.ts'
 
 let ctx: Context
@@ -136,7 +139,235 @@ describe('applyTranscriptProjection', () => {
     expect(retained).toContain('<secret-token>')
   })
 
-  it('retains tool names and outcomes without raw arguments or outputs', async () => {
+  it('keeps every unclosedQuote decision inside the shared helper used by both paths', async () => {
+    const { readFile } = await import('node:fs/promises')
+    const source = await readFile(new URL('../src/transcript.ts', import.meta.url), 'utf8')
+
+    const stripCommentsAndStrings = (input: string): string => {
+      let out = ''
+      let index = 0
+      while (index < input.length) {
+        const char = input[index]
+        const next = input[index + 1]
+        if (char === '/' && next === '/') {
+          while (index < input.length && input[index] !== '\n') {
+            out += ' '
+            index += 1
+          }
+          continue
+        }
+        if (char === '/' && next === '*') {
+          out += '  '
+          index += 2
+          while (index < input.length && !(input[index] === '*' && input[index + 1] === '/')) {
+            out += input[index] === '\n' ? '\n' : ' '
+            index += 1
+          }
+          if (index < input.length) {
+            out += '  '
+            index += 2
+          }
+          continue
+        }
+        if (char === "'" || char === '"' || char === '`') {
+          const quote = char
+          out += quote
+          index += 1
+          while (index < input.length) {
+            const current = input[index]
+            if (current === '\\') {
+              out += '  '
+              index += 2
+              continue
+            }
+            if (current === quote) {
+              out += quote
+              index += 1
+              break
+            }
+            out += current === '\n' ? '\n' : ' '
+            index += 1
+          }
+          continue
+        }
+        out += char
+        index += 1
+      }
+      return out
+    }
+
+    const functionBody = (code: string, name: string): string => {
+      const header = new RegExp(`\\bfunction\\s+${name}\\s*\\(`).exec(code)
+      if (header === null) throw new Error(`function ${name} not found`)
+      const paramsOpen = code.indexOf('(', header.index)
+      let paramsDepth = 0
+      let paramsClose = -1
+      for (let index = paramsOpen; index < code.length; index += 1) {
+        if (code[index] === '(') paramsDepth += 1
+        else if (code[index] === ')') {
+          paramsDepth -= 1
+          if (paramsDepth === 0) {
+            paramsClose = index
+            break
+          }
+        }
+      }
+      if (paramsClose === -1) throw new Error(`function ${name} has unclosed parameters`)
+      const open = code.indexOf('{', paramsClose)
+      if (open === -1) throw new Error(`function ${name} has no body`)
+      let depth = 0
+      for (let index = open; index < code.length; index += 1) {
+        if (code[index] === '{') depth += 1
+        else if (code[index] === '}') {
+          depth -= 1
+          if (depth === 0) return code.slice(open, index + 1)
+        }
+      }
+      throw new Error(`function ${name} has an unclosed body`)
+    }
+
+    const code = stripCommentsAndStrings(source)
+    const helper = functionBody(code, 'withholdOnUnclosedQuote')
+    expect(helper).toMatch(/\bunclosedQuote\b/)
+    expect(code.replace(helper, '')).not.toMatch(/\bunclosedQuote\b/)
+    expect(functionBody(code, 'retainedEntry')).toMatch(/\bwithholdOnUnclosedQuote\s*\(/)
+    expect(functionBody(code, 'toolDetail')).toMatch(/\bwithholdOnUnclosedQuote\s*\(/)
+  })
+
+  it('withholdOnUnclosedQuote redacts closed credentials and replaces unclosed ones with the caller placeholder', () => {
+    expect(withholdOnUnclosedQuote('export DB_PASSWORD="closed secret"', TEXT_WITHHELD))
+      .toBe('export DB_PASSWORD=<secret-token>')
+    expect(withholdOnUnclosedQuote('export DB_PASSWORD="closed secret"\necho ready', TOOL_DETAIL_WITHHELD))
+      .toBe('export DB_PASSWORD=<secret-token>\necho ready')
+    const multilineEcho = 'echo "a\nb"'
+    expect(withholdOnUnclosedQuote(multilineEcho, TEXT_WITHHELD)).toBe(multilineEcho)
+    expect(withholdOnUnclosedQuote(multilineEcho, TOOL_DETAIL_WITHHELD)).toBe(multilineEcho)
+    expect(withholdOnUnclosedQuote('export DB_PASSWORD="a\nb"\necho "c\nd"', TEXT_WITHHELD))
+      .toBe('export DB_PASSWORD=<secret-token>\necho "c\nd"')
+    // Truly multiline (real newline characters inside paired quotes): the
+    // redactor must not classify quote-internal newlines as an unclosed quote.
+    const multilineCommand = [
+      'export DB_PASSWORD="first line',
+      'second line"',
+      'echo "echo-line-one',
+      'echo-line-two"',
+    ].join('\n')
+    const multilineStatus = redactSecretsWithStatus(multilineCommand)
+    expect(multilineStatus.unclosedQuote).toBe(false)
+    expect(multilineStatus.text)
+      .toBe('export DB_PASSWORD=<secret-token>\necho "echo-line-one\necho-line-two"')
+    expect(multilineStatus.text).toContain(SECRET_TOKEN_PLACEHOLDER)
+    expect(multilineStatus.text).not.toContain('first line')
+    expect(multilineStatus.text).not.toContain('second line')
+    expect(withholdOnUnclosedQuote(multilineCommand, TEXT_WITHHELD)).toBe(multilineStatus.text)
+    expect(withholdOnUnclosedQuote(multilineCommand, TEXT_WITHHELD)).not.toBe(TEXT_WITHHELD)
+    expect(withholdOnUnclosedQuote('export DB_PASSWORD="open secret\necho ready', TEXT_WITHHELD))
+      .toBe(TEXT_WITHHELD)
+    expect(withholdOnUnclosedQuote("export API_TOKEN='open secret", TOOL_DETAIL_WITHHELD))
+      .toBe(TOOL_DETAIL_WITHHELD)
+    expect(withholdOnUnclosedQuote('plain text', TEXT_WITHHELD)).toBe('plain text')
+  })
+
+  it('withholds truly multiline unclosed credential quotes with TEXT_WITHHELD', () => {
+    const unclosedCommand = [
+      'export DB_PASSWORD="first line',
+      'second line without closing quote',
+      'echo ready',
+    ].join('\n')
+    const status = redactSecretsWithStatus(unclosedCommand)
+    expect(status.unclosedQuote).toBe(true)
+    expect(withholdOnUnclosedQuote(unclosedCommand, TEXT_WITHHELD)).toBe(TEXT_WITHHELD)
+    expect(withholdOnUnclosedQuote(unclosedCommand, TOOL_DETAIL_WITHHELD)).toBe(TOOL_DETAIL_WITHHELD)
+    expect(TEXT_WITHHELD).not.toContain('first line')
+    expect(TEXT_WITHHELD).not.toContain('echo ready')
+  })
+
+  it('withholds an unclosed multiline credential without exposing the pre-redaction secret', () => {
+    const plaintextPassword = 'first-line-plaintext-secret'
+    const unclosed = `export DB_PASSWORD="${plaintextPassword}\nsecond-line`
+    const status = redactSecretsWithStatus(unclosed)
+    expect(status.unclosedQuote).toBe(true)
+    expect(status.text).not.toContain(plaintextPassword)
+    const withheld = withholdOnUnclosedQuote(unclosed, TEXT_WITHHELD)
+    expect(withheld).toBe(TEXT_WITHHELD)
+    expect(withheld).not.toContain(plaintextPassword)
+    expect(withheld).not.toContain('first-line')
+    expect(withheld).not.toContain('second-line')
+    expect(withheld).not.toContain('DB_PASSWORD')
+  })
+
+  it('withholds unknown-name assignments with an unclosed multiline quote', () => {
+    for (const name of ['X', 'MY_VALUE', 'lowercase_name']) {
+      const input = `export ${name}="first\nsecond`
+      const status = redactSecretsWithStatus(input)
+      expect(status.unclosedQuote, name).toBe(true)
+      expect(status.text, name).not.toContain('first')
+      expect(status.text, name).not.toContain('second')
+      expect(withholdOnUnclosedQuote(input, TEXT_WITHHELD), name).toBe(TEXT_WITHHELD)
+      expect(withholdOnUnclosedQuote(input, TOOL_DETAIL_WITHHELD), name).toBe(TOOL_DETAIL_WITHHELD)
+    }
+    const closed = 'export X="first\nsecond"'
+    expect(redactSecretsWithStatus(closed).unclosedQuote).toBe(false)
+    expect(withholdOnUnclosedQuote(closed, TEXT_WITHHELD)).toBe(closed)
+  })
+
+  it('detects unknown-name unclosed quotes across escaped, single-quoted, and = containing values', () => {
+    const unclosedCases: Array<[string, string, string[]]> = [
+      ['escaped double quote', 'export X="alpha\\"beta\ngamma', ['alpha', 'beta', 'gamma']],
+      ['single-quoted value', "export X='delta\nepsilon", ['delta', 'epsilon']],
+      ['multiline value with =', 'export X="line1=one\nline2=two', ['line1=one', 'line2=two']],
+    ]
+    for (const [label, input, fragments] of unclosedCases) {
+      const status = redactSecretsWithStatus(input)
+      expect(status.unclosedQuote, label).toBe(true)
+      expect(status.text, label).toBe('export X=<secret-token>')
+      for (const fragment of fragments) {
+        expect(status.text, `${label}: ${fragment}`).not.toContain(fragment)
+      }
+      expect(withholdOnUnclosedQuote(input, TEXT_WITHHELD), label).toBe(TEXT_WITHHELD)
+      expect(withholdOnUnclosedQuote(input, TOOL_DETAIL_WITHHELD), label).toBe(TOOL_DETAIL_WITHHELD)
+    }
+    const closedCases: Array<[string, string]> = [
+      ['escaped double quote', 'export X="alpha\\"beta\ngamma"'],
+      ['single-quoted value', "export X='delta\nepsilon'"],
+      ['multiline value with =', 'export X="line1=one\nline2=two"'],
+    ]
+    for (const [label, input] of closedCases) {
+      expect(redactSecretsWithStatus(input).unclosedQuote, label).toBe(false)
+      expect(withholdOnUnclosedQuote(input, TEXT_WITHHELD), label).toBe(input)
+    }
+  })
+
+  it('withholds retained user/assistant text entirely when a credential quote is unclosed', async () => {
+    const session = await makeSession('retained-unclosed-quote')
+    session.append('turn/start', { turn: 1 })
+    session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'export DB_PASSWORD="unclosed user secret\nfollowing user text' }],
+      source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+    session.append('assistant/message', {
+      turn: 1, step: 1,
+      message: createAssistantMessage({
+        content: [{ type: 'text', text: "export API_TOKEN='unclosed assistant secret\nfollowing assistant text" }],
+        source: { provider: 'main', model: 'main-model' },
+      }),
+    }, { surfaceOp: 'append' })
+    const state = fold(session)
+    expect(state.entries).toHaveLength(2)
+    expect(state.entries[0]?.text).toBe(TEXT_WITHHELD)
+    expect(state.entries[1]?.text).toBe(TEXT_WITHHELD)
+    expect(state.entries[0]?.text).not.toContain('tool detail')
+    expect(TEXT_WITHHELD).not.toBe(TOOL_DETAIL_WITHHELD)
+    const dumped = JSON.stringify(state)
+    for (const text of [
+      'unclosed user secret', 'following user text', 'unclosed assistant secret', 'following assistant text',
+      'DB_PASSWORD', 'API_TOKEN',
+    ]) {
+      expect(dumped, text).not.toContain(text)
+    }
+  })
+
+  it('retains bounded, redacted tool inputs and outputs alongside name and outcome', async () => {
     const session = await makeSession('tool-activity')
     session.append('turn/start', { turn: 1 })
     session.append('user/message', createUserMessage({
@@ -172,13 +403,191 @@ describe('applyTranscriptProjection', () => {
       name: 'bash',
       status: 'failed',
       errorCode: 'EACCES',
+      input: '{"command":"cat /tmp/SUPER-SECRET-ARG"}',
+      output: 'SUPER-SECRET-TOOL-OUTPUT',
     }])
-    const serialized = JSON.stringify(state)
-    expect(serialized).not.toContain('SUPER-SECRET-ARG')
-    expect(serialized).not.toContain('SUPER-SECRET-TOOL-OUTPUT')
     const transcript = buildTranscript(state, 1, 500)
     expect(transcript?.toolActivity).toEqual(state.tools)
   })
+
+  it('redacts and bounds retained tool excerpts', async () => {
+    const session = await makeSession('tool-details-bounded')
+    session.append('turn/start', { turn: 1 })
+    const secret = 'sk-abcdefghijklmnopqrstuv'
+    session.append('tool/call', {
+      turn: 1, step: 1, callId: 'call-3' as never, name: 'bash',
+      arguments: `curl -H "Authorization: Bearer ${secret}" ${'x'.repeat(600)}`,
+    })
+    session.append('tool/result', {
+      turn: 1, step: 1,
+      message: createToolResultMessage({
+        callId: 'call-3' as never,
+        content: [{ type: 'text', text: `result contains ${secret} and ${'y'.repeat(600)}` }],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    const state = fold(session)
+    const tool = state.tools[0]!
+    expect(tool.input).toContain('<secret-token>')
+    expect(tool.output).toContain('<secret-token>')
+    expect(tool.input).not.toContain(secret)
+    expect(tool.output).not.toContain(secret)
+    expect(Array.from(tool.input ?? '').length).toBeLessThanOrEqual(300)
+    expect(Array.from(tool.output ?? '').length).toBeLessThanOrEqual(300)
+  })
+
+  it('hides multiline export blocks with quoted values from every tool-detail output', async () => {
+    const session = await makeSession('tool-detail-multiline-export')
+    session.append('turn/start', { turn: 1 })
+    session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'deploy check' }], source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+    session.append('assistant/message', {
+      turn: 1, step: 1,
+      message: createAssistantMessage({
+        content: [{ type: 'text', text: 'checking deploy' }],
+        source: { provider: 'main', model: 'main-model' },
+      }),
+    }, { surfaceOp: 'append' })
+    const command = [
+      'export DB_PASSWORD="db pass',
+      'across lines"',
+      "export API_TOKEN='api token with spaces'",
+      'export SESSION_SECRET=$(cat "/run/secrets/session value")',
+      'echo ready',
+    ].join('\n')
+    const resultText = [
+      'export DB_PASSWORD="result db pass',
+      'still secret"',
+      "export API_TOKEN='result api token'",
+    ].join('\n')
+    const leaked = [
+      'db pass', 'across lines', 'api token with spaces', '/run/secrets/session value',
+      'result db pass', 'still secret', 'result api token',
+    ]
+    session.append('tool/call', {
+      turn: 1, step: 1, callId: 'ml-1' as never, name: 'bash',
+      arguments: JSON.stringify({ command }),
+    })
+    session.append('tool/result', {
+      turn: 1, step: 1,
+      message: createToolResultMessage({
+        callId: 'ml-1' as never,
+        content: [{ type: 'text', text: resultText }],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    const state = fold(session)
+    const transcript = buildTranscript(state, 1, 5000)
+    const outputs = [JSON.stringify(state), JSON.stringify(transcript)]
+    for (const secret of leaked) {
+      for (const output of outputs) expect(output, secret).not.toContain(secret)
+    }
+    expect(state.tools[0]?.input).toContain('<secret-token>')
+    expect(state.tools[0]?.output).toContain('<secret-token>')
+    expect(state.tools[0]?.input).toContain('echo ready')
+    expect(state.tools[0]?.input).not.toContain('db pass')
+    expect(state.tools[0]?.output).not.toContain('result db pass')
+  })
+
+  it('withholds the whole tool detail with a placeholder when a credential quote is unclosed', async () => {
+    const session = await makeSession('tool-detail-unclosed-quote')
+    session.append('turn/start', { turn: 1 })
+    session.append('tool/call', {
+      turn: 1, step: 1, callId: 'uq-1' as never, name: 'bash',
+      arguments: JSON.stringify({
+        command: 'export DB_PASSWORD="unclosed secret value\necho ready',
+      }),
+    })
+    session.append('tool/result', {
+      turn: 1, step: 1,
+      message: createToolResultMessage({
+        callId: 'uq-1' as never,
+        content: [{ type: 'text', text: "export API_TOKEN='also unclosed secret\necho ready" }],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    const state = fold(session)
+    expect(state.tools[0]?.input).toBe(TOOL_DETAIL_WITHHELD)
+    expect(state.tools[0]?.output).toBe(TOOL_DETAIL_WITHHELD)
+    const dumped = JSON.stringify(state)
+    for (const text of ['unclosed secret value', 'also unclosed secret', 'echo ready', 'DB_PASSWORD', 'API_TOKEN']) {
+      expect(dumped, text).not.toContain(text)
+    }
+  })
+
+  it('redacts credential-like bash arguments and results before retaining tool details', async () => {
+    const session = await makeSession('tool-detail-redaction')
+    session.append('turn/start', { turn: 1 })
+    const secrets = [
+      'abc123XYZ',
+      'superSecretValue123',
+      'my secret pass',
+      'hunter2pw',
+      'cliToken456',
+      'topSecretBearer456',
+      'dXNlcjpwYXNz',
+      's3cr3tJson',
+      'urlPass777',
+      'resultToken789',
+      'resultSecret789',
+      'resultPass789',
+    ]
+    const calls: Array<[string, string, string]> = [
+      ['c1', JSON.stringify({ command: 'TOKEN=abc123XYZ npm run deploy' }), 'deployed ok'],
+      ['c2', JSON.stringify({ command: 'export API_SECRET=superSecretValue123' }), 'ok'],
+      ['c3', JSON.stringify({ command: 'PASSWORD="my secret pass" python app.py' }), 'ok'],
+      ['c4', JSON.stringify({ command: 'mysql --password=hunter2pw -u root' }), 'ok'],
+      ['c5', JSON.stringify({ command: 'curl --token cliToken456 https://example.test' }), 'ok'],
+      ['c6', JSON.stringify({ command: 'curl -H "Authorization: Bearer topSecretBearer456" https://example.test' }), 'ok'],
+      ['c7', JSON.stringify({ command: "echo '{\"client_secret\":\"s3cr3tJson\"}'" }), 'ok'],
+      ['c8', JSON.stringify({ command: 'curl https://user:urlPass777@example.test/path' }), 'ok'],
+      ['c9', JSON.stringify({ command: 'run checks' }), 'token=resultToken789 secret: resultSecret789 password=resultPass789 Authorization: Basic dXNlcjpwYXNz'],
+    ]
+    for (const [callId, args, output] of calls) {
+      session.append('tool/call', { turn: 1, step: 1, callId: callId as never, name: 'bash', arguments: args })
+      session.append('tool/result', {
+        turn: 1, step: 1,
+        message: createToolResultMessage({
+          callId: callId as never,
+          content: [{ type: 'text', text: output }],
+          isError: false,
+        }),
+      }, { surfaceOp: 'append' })
+    }
+    const state = fold(session)
+    const serialized = JSON.stringify(state)
+    for (const secret of secrets) expect(serialized, secret).not.toContain(secret)
+    expect(state.tools[0]?.input).toContain('TOKEN=<secret-token> npm run deploy')
+    expect(state.tools[5]?.input).toContain('Authorization: Bearer <secret-token>')
+    expect(state.tools[8]?.output).toContain('token=<secret-token>')
+    expect(state.tools[8]?.output).toContain('password=<secret-token>')
+    expect(state.tools[8]?.output).toContain('Authorization: Basic <secret-token>')
+  })
+
+  it('does not treat benign token/secret/password mentions as credentials', async () => {
+    const session = await makeSession('tool-detail-benign')
+    session.append('turn/start', { turn: 1 })
+    session.append('tool/call', {
+      turn: 1, step: 1, callId: 'b1' as never, name: 'bash',
+      arguments: JSON.stringify({ command: 'echo "token budget and secret sauce" && plan password reset flow' }),
+    })
+    session.append('tool/result', {
+      turn: 1, step: 1,
+      message: createToolResultMessage({
+        callId: 'b1' as never,
+        content: [{ type: 'text', text: 'token budget unchanged; password reset flow documented' }],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    const state = fold(session)
+    expect(state.tools[0]?.input).toContain('token budget and secret sauce')
+    expect(state.tools[0]?.input).toContain('password reset flow')
+    expect(state.tools[0]?.output).toContain('password reset flow documented')
+    expect(state.tools[0]?.input).not.toContain('<secret-token>')
+  })
+
 
   it('keeps a tool call visible until its result arrives, then records success', async () => {
     const session = await makeSession('tool-pending')

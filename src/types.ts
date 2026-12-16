@@ -17,6 +17,18 @@ export type NextUpMode = 'followup' | 'mixed'
 /** What a candidate is for: the user's probable next prompt, or a proactive step. */
 export type NextUpCandidateKind = 'followup' | 'proactive'
 
+/** Review dimension of a proactive advisory candidate. */
+export type NextUpAdvisoryCategory =
+  | 'correctness'
+  | 'tests'
+  | 'performance'
+  | 'security'
+  | 'stability'
+  | 'content'
+  | 'ux'
+  | 'maintainability'
+  | 'general'
+
 export interface NextUpCandidate {
   /** Sanitized, single-line candidate text (accepted into the composer). */
   readonly text: string
@@ -27,6 +39,8 @@ export interface NextUpCandidate {
    * absent kind is treated as `followup`.
    */
   readonly kind?: NextUpCandidateKind
+  /** Advisory category for `proactive` candidates; absent for follow-ups. */
+  readonly category?: NextUpAdvisoryCategory
 }
 
 /** One candidate line parsed from the streaming preview (kind always present). */
@@ -35,6 +49,8 @@ export interface NextUpPreviewCandidate {
   readonly text: string
   /** Candidate kind parsed from the model's line prefix. */
   readonly kind: NextUpCandidateKind
+  /** Advisory category parsed from the line prefix when present. */
+  readonly category?: NextUpAdvisoryCategory
 }
 
 /**
@@ -108,6 +124,10 @@ export interface NextUpToolActivityEntry {
   readonly status: 'called' | 'ok' | 'failed'
   /** Stable failure code when the result carried one. */
   readonly errorCode?: string
+  /** Bounded, redacted excerpt of the tool arguments (never stored raw). */
+  readonly input?: string
+  /** Bounded, redacted excerpt of the tool result text (never stored raw). */
+  readonly output?: string
 }
 
 /**

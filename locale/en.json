@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "NextUp suggestions",
-    "description": "Shows up to three next-step prompt candidates after each completed turn. One bounded auxiliary model call streams the candidates using your configured model tokens; it sends only the recent turn's user/assistant text plus a tool-name and outcome summary (no raw tool inputs or outputs, nothing written to the session log). The selected candidate appears as ghost text in the composer; Alt+↑/↓ or the toolbar arrows cycle candidates, and Tab or the accept button fills an editable draft without sending. Hidden while the agent is running or the draft is not empty. Configure candidate count, model route, and shortcut on the Plugins page under NextUp next-step suggestions."
+    "description": "Shows next-step suggestions after each completed turn and proactively reviews the latest work for concrete improvements across correctness, tests, performance, security, stability, content, UX and maintainability. One bounded streaming auxiliary call uses your configured model tokens: it sends the recent turns, a tool name/outcome summary, and (in advisor mixed mode) bounded secret-redacted excerpts of tool inputs and results; nothing is written to the session log. Advisor suggestions appear in a categorized strip above the composer; follow-up suggestions appear as ghost text in the composer. Tab or click fills the editable draft and never sends. Configure mode, candidate count, model route, and shortcut on the Plugins page under NextUp suggestions."
   }
 }

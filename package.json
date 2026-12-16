@@ -1,7 +1,7 @@
 {
   "name": "dsh-nextup",
-  "description": "NextUp — multi-candidate next-step suggestions for DeepSeek Harness: after each completed turn, one bounded streaming LLM call predicts up to three follow-up prompts (with tool-activity context); optional mixed mode adds grounded proactive improvement suggestions. Shown as ghost text in the composer; accept with Tab, cycle with Alt+↑/↓, never auto-send. 会话日志零写入。",
-  "version": "0.2.0",
+  "description": "NextUp — advisor-led next-step suggestions for DeepSeek Harness: after each completed turn, one bounded streaming LLM call predicts follow-up prompts and proactively reviews the work for concrete improvements across correctness, tests, performance, security, stability, content, UX and maintainability. Suggestions appear as composer ghost text and a categorized advice strip; accept with Tab or click, never auto-send. 会话日志零写入。",
+  "version": "0.3.0",
   "type": "module",
   "packageManager": "pnpm@10.30.2",
   "engines": {
@@ -54,8 +54,9 @@
     "build": "rm -rf lib && tsc -b tsconfig.json --force && tsdown",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "verify:test-counts": "node scripts/verify-test-counts.mjs",
     "verify:client": "node scripts/verify-client-bundle.mjs",
-    "check": "pnpm typecheck && pnpm test && pnpm build && pnpm verify:client",
+    "check": "pnpm typecheck && pnpm verify:test-counts && pnpm build && pnpm verify:client",
     "test:e2e": "vitest run -c vitest.e2e.config.ts tests/e2e/suggest.e2e.ts",
     "test:e2e:local": "vitest run -c vitest.e2e.config.ts tests/e2e/suggest-local.e2e.ts"
   },

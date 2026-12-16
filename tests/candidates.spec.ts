@@ -1,5 +1,5 @@
 /**
- * Multi-candidate parsing and prompt coverage for NextUp (v0.1 + v0.2 mixed mode).
+ * Multi-candidate parsing and prompt coverage for NextUp (v0.1 follow-up + v0.3 advisor).
  */
 import { describe, expect, it } from 'vitest'
 import { finalCandidates, previewCandidates, systemPrompt } from '../src/generate.ts'
@@ -24,12 +24,19 @@ describe('previewCandidates', () => {
     expect(preview).toEqual([{ text: 'a'.repeat(10), kind: 'followup' }])
   })
 
-  it('parses F:/P: prefixes only in mixed mode and leaves untyped lines as follow-ups', () => {
-    expect(previewCandidates('F: run the tests\nP: add a failing test for the empty token', 3, 80, 'mixed'))
-      .toEqual([
-        { text: 'run the tests', kind: 'followup' },
-        { text: 'add a failing test for the empty token', kind: 'proactive' },
-      ])
+  it('parses F:/P:/A[category]: prefixes only in mixed mode', () => {
+    expect(previewCandidates(
+      'F: run the tests\nP: add a failing test for the empty token\nA[security]: validate the filename',
+      4,
+      80,
+      'mixed',
+    )).toEqual([
+      { text: 'run the tests', kind: 'followup' },
+      { text: 'add a failing test for the empty token', kind: 'proactive', category: 'general' },
+      { text: 'validate the filename', kind: 'proactive', category: 'security' },
+    ])
+    expect(previewCandidates('A[unknown]: check it', 3, 80, 'mixed')[0])
+      .toEqual({ text: 'check it', kind: 'proactive', category: 'general' })
     // Without mixed mode the prefix is ordinary text and must not be stripped.
     expect(previewCandidates('F: run the tests', 3, 80)[0]).toEqual({ text: 'F: run the tests', kind: 'followup' })
   })
@@ -57,34 +64,37 @@ describe('finalCandidates', () => {
     expect(finalCandidates('no suggestion\nthanks\n', 3, 40)).toEqual([])
   })
 
-  it('mixed mode keeps long multi-sentence proactive suggestions while filtering follow-ups', () => {
+  it('mixed mode keeps long multi-sentence advisor lines with categories while filtering follow-ups', () => {
     const result = finalCandidates(
-      'F: run the tests\n'
-      + 'P: Add a failing test for the empty-token branch first, then rerun the suite; otherwise the fix can regress silently.\n'
+      'A[security]: Add a failing test for the empty-token branch first, then rerun the suite; otherwise the fix can regress silently.\n'
       + 'P: no suggestion\n'
-      + 'F: sounds good\n',
+      + 'F: sounds good\n'
+      + 'F: run the tests\n',
       4,
       200,
       'mixed',
     )
     expect(result).toEqual([
-      { text: 'run the tests', truncated: false, kind: 'followup' },
       {
         text: 'Add a failing test for the empty-token branch first, then rerun the suite; otherwise the fix can regress silently.',
         truncated: false,
         kind: 'proactive',
+        category: 'security',
       },
+      { text: 'run the tests', truncated: false, kind: 'followup' },
     ])
   })
 
-  it('mixed mode applies the proactive filter to P lines and keeps untyped lines conservative', () => {
+  it('mixed mode applies the proactive filter to A/P lines and keeps untyped lines conservative', () => {
     const result = finalCandidates(
-      'P: 为失败分支补一个最小复现测试。\nP: (silence — no suggestion)\nthis is a very long untyped follow up sentence that should still be filtered out by the word limit',
+      'A[performance]: 为失败分支补一个最小复现测试并补基准。\nP: (silence — no suggestion)\nthis is a very long untyped follow up sentence that should still be filtered out by the word limit',
       4,
       200,
       'mixed',
     )
-    expect(result).toEqual([{ text: '为失败分支补一个最小复现测试。', truncated: false, kind: 'proactive' }])
+    expect(result).toEqual([
+      { text: '为失败分支补一个最小复现测试并补基准。', truncated: false, kind: 'proactive', category: 'performance' },
+    ])
   })
 })
 
@@ -93,21 +103,28 @@ describe('systemPrompt contracts', () => {
     const implicit = systemPrompt(40, 'English', 3)
     expect(implicit).toBe(systemPrompt(40, 'English', 3, 'followup'))
     expect(implicit).toContain('up to 3 suggestions, one per line')
-    expect(implicit).not.toContain('F (follow-up)')
+    expect(implicit).not.toContain('A[category]')
     expect(systemPrompt(40, '简体中文', 3)).toContain('最多回复 3 条建议，每行一条')
   })
 
-  it('adds the F/P contract in mixed mode', () => {
-    const en = systemPrompt(80, 'English', 3, 'mixed')
-    expect(en).toContain('F (follow-up)')
-    expect(en).toContain('P (proactive)')
-    expect(en).toContain('at most 3 lines total')
-    expect(en).toContain('Start every line with "F: " or "P: "')
-    expect(en).toContain('never invent file names, APIs, or results')
-    const zh = systemPrompt(80, '简体中文', 3, 'mixed')
-    expect(zh).toContain('F（下一步追问）')
-    expect(zh).toContain('P（主动改进）')
-    expect(zh).toContain('总共最多输出 3 条')
-    expect(zh).toContain('每行以 "F: " 或 "P: " 开头')
+  it('asks for categorized advisor suggestions in mixed mode', () => {
+    const en = systemPrompt(120, 'English', 3, 'mixed')
+    expect(en).toContain('senior development advisor')
+    expect(en).toContain('A[category]')
+    expect(en).toContain('security')
+    expect(en).toContain('performance')
+    expect(en).toContain('stability')
+    expect(en).toContain('content')
+    expect(en).toContain('Output at most 3 lines total')
+    expect(en).toContain('Must include at least one A line')
+    expect(en).toContain('F (follow-up, optional)')
+    const zh = systemPrompt(120, '简体中文', 3, 'mixed')
+    expect(zh).toContain('资深开发顾问')
+    expect(zh).toContain('A[category]')
+    expect(zh).toContain('security')
+    expect(zh).toContain('性能')
+    expect(zh).toContain('稳定性')
+    expect(zh).toContain('总共最多输出 3 行')
+    expect(zh).toContain('必须至少给出一条 A 行')
   })
 })

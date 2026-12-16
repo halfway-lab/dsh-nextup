@@ -21,7 +21,7 @@ import type { Message } from '@deepseek-ai/dsh-llm'
 import type {
   NextUpToolActivityEntry, NextUpTranscriptEntry, NextUpTranscriptState,
 } from './types.ts'
-import { redactSecrets } from './sanitize.ts'
+import { redactSecretsWithStatus, TEXT_WITHHELD, TOOL_DETAIL_WITHHELD } from './sanitize.ts'
 
 /**
  * Retained-turn window for the fold. The transcript builder only ever reads
@@ -32,6 +32,9 @@ export const TRANSCRIPT_RETAINED_TURNS = 4
 
 /** Hard cap on retained tool-activity rows, independent of the turn window. */
 export const TOOL_ACTIVITY_RETAINED = 64
+
+/** Bound on each retained tool argument/result excerpt (redacted, single-line). */
+export const TOOL_DETAIL_MAX_CHARS = 300
 
 /** The empty fold: no completed turn, no retained pair, no prior suggestion. */
 export const EMPTY_TRANSCRIPT_STATE: NextUpTranscriptState = Object.freeze({
@@ -52,6 +55,17 @@ function renderMessageText(message: Message): string {
 }
 
 /**
+ * Shared fail-closed redaction helper: runs the credential redactor and
+ * replaces the whole value with the caller's placeholder when a credential
+ * quote is unclosed. Every path that retains model-visible text must go
+ * through this instead of calling `redactSecrets` directly.
+ */
+export function withholdOnUnclosedQuote(text: string, placeholder: string): string {
+  const redacted = redactSecretsWithStatus(text)
+  return redacted.unclosedQuote ? placeholder : redacted.text
+}
+
+/**
  * The retained entry for one user/assistant message event, or `undefined` when
  * the event carries nothing the suggestion prompt may see. Harness-injected
  * context is excluded: only `source.kind === 'user'` counts as genuine input.
@@ -68,7 +82,7 @@ function retainedEntry(
   return {
     seq: event.seq,
     role: message.role === 'user' ? 'user' : 'assistant',
-    text: redactSecrets(text),
+    text: withholdOnUnclosedQuote(text, TEXT_WITHHELD),
     turn,
   }
 }
@@ -88,6 +102,33 @@ function trimTools(
   return tools.length > TOOL_ACTIVITY_RETAINED ? tools.slice(tools.length - TOOL_ACTIVITY_RETAINED) : tools
 }
 
+/** Redact, flatten, and bound one tool argument/result excerpt. */
+function toolDetail(text: unknown): string | undefined {
+  if (typeof text !== 'string') return undefined
+  const clean = withholdOnUnclosedQuote(text, TOOL_DETAIL_WITHHELD).replace(/\s+/g, ' ').trim()
+  if (clean === '') return undefined
+  const chars = Array.from(clean)
+  return chars.length > TOOL_DETAIL_MAX_CHARS
+    ? `${chars.slice(0, TOOL_DETAIL_MAX_CHARS - 3).join('')}...`
+    : clean
+}
+
+/** Extract the visible text of a committed tool result message. */
+function toolResultText(message: unknown): string | undefined {
+  if (typeof message !== 'object' || message === null) return undefined
+  const content = (message as { readonly content?: unknown }).content
+  if (!Array.isArray(content)) return undefined
+  let out = ''
+  for (const block of content) {
+    if (typeof block === 'object' && block !== null
+      && (block as { readonly type?: unknown }).type === 'text'
+      && typeof (block as { readonly text?: unknown }).text === 'string') {
+      out += (block as { readonly text: string }).text
+    }
+  }
+  return out
+}
+
 /** Fold a committed `tool/call` event: remember the name until its result lands. */
 function foldToolCall(
   state: NextUpTranscriptState,
@@ -97,12 +138,14 @@ function foldToolCall(
   // A duplicate call id is not expected, but replacing the earlier row keeps
   // the table keyed by call identity if a writer ever repeats one.
   const existing = state.tools.findIndex(item => item.callId === callId)
+  const input = toolDetail(event.data.arguments)
   const entry: NextUpToolActivityEntry = {
     seq: event.seq,
     turn: event.data.turn,
     callId,
     name: event.data.name,
     status: 'called',
+    ...(input !== undefined ? { input } : {}),
   }
   const tools = existing === -1
     ? trimTools([...state.tools, entry])
@@ -117,6 +160,8 @@ function foldToolResult(
 ): NextUpTranscriptState {
   const message = event.data.message as { readonly isError?: boolean } | undefined
   const error = event.data.error as { readonly code?: string } | undefined
+  const output = toolDetail(toolResultText(event.data.message)
+    ?? (event.data.error as { readonly reason?: string } | undefined)?.reason)
   const failed = message?.isError === true || error !== undefined
   const status = failed ? 'failed' : 'ok'
   const errorCode = error?.code
@@ -133,6 +178,7 @@ function foldToolResult(
       name: 'tool',
       status,
       ...(errorCode !== undefined ? { errorCode } : {}),
+      ...(output !== undefined ? { output } : {}),
     }
     return { ...state, tools: trimTools([...state.tools, entry]) }
   }
@@ -142,6 +188,7 @@ function foldToolResult(
       seq: event.seq,
       status,
       ...(errorCode !== undefined ? { errorCode } : {}),
+      ...(output !== undefined ? { output } : {}),
     }
     : item)))
   return { ...state, tools }

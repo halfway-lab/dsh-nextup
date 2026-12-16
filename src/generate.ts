@@ -23,8 +23,8 @@ import {
   cleanSuggestion, hasCJK, sanitizeSuggestion, shouldFilterProactiveSuggestion, shouldFilterSuggestion,
 } from './sanitize.ts'
 import type {
-  NextUpCandidate, NextUpCandidateKind, NextUpMode, NextUpPreviewCandidate, NextUpToolActivityEntry,
-  NextUpTranscriptState,
+  NextUpAdvisoryCategory, NextUpCandidate, NextUpCandidateKind, NextUpMode, NextUpPreviewCandidate,
+  NextUpToolActivityEntry, NextUpTranscriptState,
 } from './types.ts'
 import type { Config } from './index.ts'
 
@@ -165,7 +165,7 @@ export function resolveNextUpConfig(config: Config): ResolvedNextUpConfig {
   if (!Number.isInteger(maxCandidates) || maxCandidates < 1 || maxCandidates > MAX_CANDIDATES) {
     throw new Error(`nextup: maxCandidates must be an integer between 1 and ${MAX_CANDIDATES}`)
   }
-  const mode = value.mode ?? 'followup'
+  const mode = value.mode ?? 'mixed'
   if (mode !== 'followup' && mode !== 'mixed') {
     throw new Error('nextup: mode must be "followup" or "mixed"')
   }
@@ -300,52 +300,60 @@ function chineseSystemPrompt(maxSuggestionChars: number, maxCandidates: number):
 }
 
 /**
- * Mixed-mode instruction: ask for both follow-up candidates (F) and proactive
- * engineering suggestions (P) in one call. Follow-up lines keep the focused
- * user-voice contract; proactive lines may be 1-2 sentences and carry a reason,
- * but must stay grounded in context.
+ * Mixed-mode instruction: act as a senior development advisor and return
+ * categorized improvement candidates (A[category]) with an optional single
+ * likely follow-up (F). Follow-up lines keep the user-voice contract; advisor
+ * lines may be 1-3 sentences with reason/verification and are checked by the
+ * relaxed proactive filter.
  */
 function mixedSystemPrompt(maxSuggestionChars: number, language: string, maxCandidates: number): string {
+  const count = maxCandidates
   if (language === '简体中文') {
     return [
-      '你是一个编程助手对话的下一步建议生成器。在助手最新回答之后，为用户提出有用的下一步。',
+      '你是一名资深开发顾问，正在协助开发者推进当前任务。请审阅助手的最新回答与可见工作，不仅预测用户下一句，更要给出具体、可执行、能提升结果的下一步建议。',
       '',
-      '候选分两种：',
-      '- F（下一步追问）：用户很可能随即输入的一句话，用用户口吻，3-12 个词。',
-      '- P（主动改进）：能推进工作的具体工程动作，必须基于对话或工具活动中可见的文件、命令、行为或结果（例如：为明确需求补一个失败测试、检查回答遗漏的边界情况、用具体命令验证、堵住明显风险）。1-2 句话，必要时说明理由。',
+      '从这些维度主动寻找机会：correctness（正确性/边界情况）、tests（缺失或薄弱的验证）、performance（性能/内存/扩展性）、security（注入/密钥/权限/隐私/安全风险）、stability（错误处理/失败模式/并发/稳定性）、content（内容/文档/设计的完整、准确、结构与清晰度）、ux（可用性与可访问性）、maintainability（复杂度/架构/可维护性）。',
+      '',
+      '输出两种候选：',
+      '- A[category]（开发建议）：开发者现在就该采取的具体改进。用 `A[category]: ` 开头（category 取上述英文维度之一）。每条 1-3 句，写清动作 + 依据/理由 + 如何验证（可选），必须基于对话或工具活动中可见的文件、函数、命令、输出、行为或事实；不要编造文件、API 或结果；不要重复已经完成的事；不要空泛建议（如“多写测试”“提高质量”）。',
+      '- F（下一步追问，可选）：用户很可能随即输入的一句话，用户口吻，3-12 个词。最多一条，且只在非常明显时给出。',
       '',
       '规则：',
-      '- 每条 P 都要有对话或工具活动中的依据；不要编造文件名、API 或结果。',
-      '- 不要空泛建议（“多写测试”“提高质量”）或评价套话。',
-      '- P 是给开发者的行动（祈使句），不是问句，也不是助手的承诺。',
-      maxCandidates > 1
-        ? `- 两种情况都合理时，至少给一条 F 和一条 P；总共最多输出 ${maxCandidates} 条。`
-        : '- 只输出 1 条候选（F 或 P）；能明确猜到你下一句时优先 F。',
+      `- 总共最多输出 ${count} 行；没有值得改进的可靠内容时宁可不硬凑。`,
+      '- 只要本轮工作存在值得改进的实质空间，必须至少给出一条 A 行；优先给高影响、具体的改进，而不是泛泛的下一步。',
+      '- 先列 A（按影响从高到低），再列可选的 F 行。',
+      '- 每行以 `F: ` 或 `A[category]: ` 开头；不要项目符号、编号或额外解释。',
+      '- 如果没有值得建议的下一步，什么都不输出。',
       '',
-      '输出格式：每行一条，不要项目符号或编号。每行以 "F: " 或 "P: " 开头。先列 F（可能性从高到低），再列 P（价值从高到低）。',
-      '如果没有值得建议的下一步，什么都不输出；除候选行外不要解释。',
+      '输出格式示例：',
+      'A[security]: 在 /api/upload 为文件名和 MIME 类型加白名单校验，当前实现未验证用户提供的扩展名，可能被上传可执行文件；补一个拒绝 .html 上传的测试。',
+      'A[tests]: 为 token 过期分支补一个失败测试再修复，现有测试只覆盖了成功路径。',
+      'F: 跑一下测试',
       '',
       '语言：简体中文',
       `每条最多 ${maxSuggestionChars} 个可见字符。`,
     ].join('\n')
   }
   return [
-    'You are a next-step suggestion generator for a coding-assistant chat. After the assistant\'s latest answer, propose useful next steps for the USER.',
+    'You are a senior development advisor helping the developer move the current task forward. Review the assistant\'s latest answer and the visible work. Do not merely predict the user\'s next message: surface concrete, actionable improvements that make the result better.',
+    '',
+    'Look proactively across these dimensions: correctness (bugs/edge cases), tests (missing or weak verification), performance (speed/memory/scaling), security (injection/secrets/permissions/privacy), stability (error handling/failure modes/races), content (completeness/accuracy/structure/clarity of docs, content, or design), ux (usability/accessibility), maintainability (complexity/architecture).',
     '',
     'Produce two kinds of candidates:',
-    '- F (follow-up): a message the USER would naturally type next, in their voice, 3-12 words.',
-    '- P (proactive): a concrete next engineering action that moves the work forward, grounded in files, commands, behavior, or facts visible in the conversation or tool activity (for example add a failing test for a stated requirement, check an edge case the answer skipped, verify with a specific command, or close an obvious risk). Use 1-2 short sentences and include the reason when useful.',
+    '- A[category] (advisor): a concrete improvement the developer should act on now. Start the line with `A[category]: ` (category is one of the English names above). Use 1-3 sentences: state the action and, when useful, the reason/evidence and how to verify it. Ground it in files, functions, commands, outputs, behaviors, or facts visible in the conversation or tool activity. Never invent files, APIs, or results. Do not suggest something already done. Avoid generic advice ("write more tests", "improve quality").',
+    '- F (follow-up, optional): a message the user would likely type next, in their voice, 3-12 words. Include at most one F line and only when it is clearly likely.',
     '',
     'Rules:',
-    '- Ground every P in the conversation or tool activity; never invent file names, APIs, or results.',
-    '- Avoid generic advice ("write more tests", "improve quality") and evaluative filler.',
-    '- P is an action for the developer to take (imperative), not a question or a promise from the assistant.',
-    maxCandidates > 1
-      ? `- When both are plausible, include at least one F and at least one P, and output at most ${maxCandidates} lines total.`
-      : '- Output one candidate, F or P; prefer F when the user\'s next prompt is clear.',
+    `- Output at most ${count} lines total; do not pad when there is no grounded improvement.`,
+    '- Must include at least one A line whenever the visible work leaves meaningful room for improvement; prefer specific high-impact suggestions over generic next steps.',
+    '- List A lines first (ordered by impact), then the optional F line.',
+    '- One candidate per line, starting with `F: ` or `A[category]: `; no bullets, numbering, or extra explanation.',
+    '- If no useful next step is obvious, output nothing.',
     '',
-    'Output format: one candidate per line, no bullets or numbering. Start every line with "F: " or "P: ". List F lines first (most likely first), then P lines (most valuable first).',
-    'If no useful next step is obvious, output nothing; do not add explanations outside the lines.',
+    'Example format:',
+    'A[security]: Validate the upload filename and MIME type in /api/upload — the current handler trusts the user-supplied extension and could accept .html; add a test rejecting .html uploads.',
+    'A[tests]: Add a failing test for the token-expiry branch before fixing it; the current tests only cover the success path.',
+    'F: run the tests',
     '',
     `Language: ${language}`,
     `At most ${maxSuggestionChars} visible characters per line.`,
@@ -382,14 +390,29 @@ export const MAX_PROMPT_TOOL_ENTRIES = 24
 /** Frame the kept pairs and tool-activity summary as labelled blocks. */
 function frameTranscript(
   pairs: readonly TranscriptPair[],
-  tools: readonly { readonly name: string; readonly status: string; readonly errorCode?: string }[],
+  tools: readonly {
+    readonly name: string
+    readonly status: string
+    readonly errorCode?: string
+    readonly input?: string
+    readonly output?: string
+  }[],
+  includeToolDetails = false,
 ): string {
   const blocks: string[] = []
   for (const pair of pairs) {
     blocks.push(pair.role === 'user' ? `[User Message]\n${pair.text}` : `[Assistant Response]\n${pair.text}`)
   }
   if (tools.length > 0) {
-    const lines = tools.map(tool => `- ${tool.name}: ${tool.status}${tool.status === 'failed' && tool.errorCode !== undefined ? ` (${tool.errorCode})` : ''}`)
+    const lines = tools.map((tool) => {
+      const head = `- ${tool.name}: ${tool.status}${tool.status === 'failed' && tool.errorCode !== undefined ? ` (${tool.errorCode})` : ''}`
+      if (!includeToolDetails) return head
+      const details = [
+        tool.input !== undefined ? `input: ${tool.input}` : '',
+        tool.output !== undefined ? `result: ${tool.output}` : '',
+      ].filter(part => part !== '').join('; ')
+      return details === '' ? head : `${head} — ${details}`
+    })
     blocks.push(`[Tool Activity]\n${lines.join('\n')}`)
   }
   return blocks.join('\n\n')
@@ -557,19 +580,38 @@ function candidateLines(raw: string): string[] {
     .filter(line => line.length > 0)
 }
 
-/** Optional `F:` / `P:` prefix used only in mixed mode. */
-const MIXED_PREFIX = /^([FP])\s*[:：\-]\s*(.*)$/iu
+/** Advisory dimensions accepted inside an `A[category]:` / `P[category]:` prefix. */
+const ADVISORY_CATEGORIES: ReadonlySet<NextUpAdvisoryCategory> = new Set([
+  'correctness', 'tests', 'performance', 'security', 'stability', 'content', 'ux', 'maintainability', 'general',
+])
+
+/** Optional `F:` / `P:` / `A[category]:` prefix used only in mixed mode. */
+const MIXED_PREFIX = /^([FAP])(?:\[([A-Za-z-]+)\])?\s*[:：\-]\s*(.*)$/iu
+
+/** Normalize an untrusted category token; unknown/missing categories fall back to general. */
+function advisoryCategory(raw: string | undefined): NextUpAdvisoryCategory {
+  const value = (raw ?? '').toLowerCase()
+  return ADVISORY_CATEGORIES.has(value as NextUpAdvisoryCategory)
+    ? value as NextUpAdvisoryCategory
+    : 'general'
+}
 
 /** Extract the candidate kind prefix (mixed mode) and the remaining body. */
 function splitCandidateLine(line: string, mode: NextUpMode): {
   readonly text: string
   readonly kind: NextUpCandidateKind
+  readonly category?: NextUpAdvisoryCategory
 } {
   if (mode !== 'mixed') return { text: line, kind: 'followup' }
   const match = MIXED_PREFIX.exec(line)
   if (match === null) return { text: line, kind: 'followup' }
-  const kind: NextUpCandidateKind = (match[1] ?? '').toUpperCase() === 'P' ? 'proactive' : 'followup'
-  return { text: (match[2] ?? '').trim(), kind }
+  const marker = (match[1] ?? '').toUpperCase()
+  if (marker === 'F') return { text: (match[3] ?? '').trim(), kind: 'followup' }
+  return {
+    text: (match[3] ?? '').trim(),
+    kind: 'proactive',
+    category: advisoryCategory(match[2]),
+  }
 }
 
 /**
@@ -590,13 +632,13 @@ export function previewCandidates(
   const out: NextUpPreviewCandidate[] = []
   const seen = new Set<string>()
   for (const line of candidateLines(raw)) {
-    const { text: body, kind } = splitCandidateLine(line, mode)
+    const { text: body, kind, category } = splitCandidateLine(line, mode)
     const { text } = sanitizeSuggestion(body, maxChars)
     if (text.trim() === '') continue
     const key = text.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
-    out.push({ text, kind })
+    out.push({ text, kind, ...(kind === 'proactive' ? { category: category ?? 'general' } : {}) })
     if (out.length >= maxCandidates) break
   }
   return out
@@ -620,7 +662,7 @@ export function finalCandidates(
   const out: NextUpCandidate[] = []
   const seen = new Set<string>()
   for (const line of candidateLines(raw)) {
-    const { text: body, kind } = splitCandidateLine(line, mode)
+    const { text: body, kind, category } = splitCandidateLine(line, mode)
     const cleaned = cleanSuggestion(body)
     if (cleaned.length === 0) continue
     if (kind === 'followup' ? shouldFilterSuggestion(cleaned) : shouldFilterProactiveSuggestion(cleaned)) continue
@@ -629,7 +671,12 @@ export function finalCandidates(
     const key = text.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
-    out.push({ text, truncated, kind })
+    out.push({
+      text,
+      truncated,
+      kind,
+      ...(kind === 'proactive' ? { category: category ?? 'general' } : {}),
+    })
     if (out.length >= maxCandidates) break
   }
   return out
@@ -667,13 +714,13 @@ export async function generateSuggestion(
   }
   const route = routeOf(ctx, session, config)
   const maxCandidates = config.maxCandidates ?? DEFAULT_CANDIDATES
-  const mode = config.mode ?? 'followup'
+  const mode = config.mode ?? 'mixed'
   const language = suggestionLanguage(
     transcript.pairs,
     transcriptState.entries.map(entry => ({ role: entry.role, text: entry.text })),
   )
   const system = systemPrompt(config.maxSuggestionChars, language, maxCandidates, mode)
-  const framed = frameTranscript(transcript.pairs, transcript.toolActivity)
+  const framed = frameTranscript(transcript.pairs, transcript.toolActivity, mode !== 'followup')
   const inputBytes = Buffer.byteLength(framed, 'utf8')
   if (inputBytes > config.maxInputBytes) {
     throw new Error(`nextup: input is ${inputBytes} bytes, exceeding maxInputBytes ${config.maxInputBytes}`)

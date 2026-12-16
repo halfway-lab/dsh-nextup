@@ -7,18 +7,29 @@
  * @module dsh-nextup/sanitize
  */
 
-/** One secret-shaped pattern and its replacement label. */
+/** One secret-shaped pattern and its replacement label (or group-preserving replacer). */
 interface SecretPattern {
   readonly pattern: RegExp
   readonly label: string
+  readonly replace?: (match: string, groups: readonly (string | undefined)[]) => string
 }
+
+/** A key ending in a credential word, optionally namespace-prefixed/suffixed. */
+const SECRET_KEY = '[A-Za-z0-9_.-]*(?:authorization|token|secret|password|passwd|passphrase|credential|api[_-]?key)[A-Za-z0-9_.-]*'
+
+/** Whole-text placeholder for retained user/assistant transcript text with an unclosed credential quote. */
+export const TEXT_WITHHELD = '<text withheld: unclosed quote>'
+/** Whole-excerpt placeholder for tool input/output details with an unclosed credential quote. */
+export const TOOL_DETAIL_WITHHELD = '<tool detail withheld: unclosed quote>'
+/** Replacement marker for generic credential values. */
+export const SECRET_TOKEN_PLACEHOLDER = '<secret-token>'
 
 /** Common credential shapes masked before the transcript reaches the model. */
 const SECRET_PATTERNS: readonly SecretPattern[] = [
   // AWS access key ids.
   { pattern: /\bAKIA[0-9A-Z]{16}\b/g, label: '<aws-access-key-id>' },
   // OpenAI-style sk- tokens.
-  { pattern: /\bsk-[A-Za-z0-9_-]{16,}\b/g, label: '<secret-token>' },
+  { pattern: /\bsk-[A-Za-z0-9_-]{16,}\b/g, label: SECRET_TOKEN_PLACEHOLDER },
   // GitHub fine-grained and classic tokens.
   { pattern: /\bgh[opsu]_[A-Za-z0-9]{36,}\b/g, label: '<github-token>' },
   // Slack xox- tokens.
@@ -27,7 +38,252 @@ const SECRET_PATTERNS: readonly SecretPattern[] = [
   { pattern: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, label: '<jwt>' },
   // Stripe restricted keys.
   { pattern: /\brk_(live|test)_[A-Za-z0-9]{16,}\b/g, label: '<stripe-key>' },
+  // CLI flags with whitespace-separated secret values: --token VALUE / --password VALUE.
+  {
+    pattern: /(?<![A-Za-z0-9_.-])(--?[A-Za-z0-9-]*(?:token|secret|password|passwd|passphrase|credential|api[_-]?key)\b\s+)(?:"[^"]*"|'[^']*'|`[^`]*`|[^\s"',;&]+)/gi,
+    label: SECRET_TOKEN_PLACEHOLDER,
+    replace: (_match, groups) => `${groups[0] ?? ''}${SECRET_TOKEN_PLACEHOLDER}`,
+  },
+  // Credentials embedded in URLs: scheme://user:password@host.
+  {
+    pattern: /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi,
+    label: SECRET_TOKEN_PLACEHOLDER,
+    replace: (_match, groups) => `${groups[0] ?? ''}${SECRET_TOKEN_PLACEHOLDER}${groups[2] ?? ''}`,
+  },
 ]
+
+/** Key + assignment operator (`=` or `:`), allowing quoted/escaped JSON keys. */
+const ASSIGNMENT_PATTERN = new RegExp(
+  `(?<![A-Za-z0-9_.-])(${SECRET_KEY})((?:\\\\?["'])?[ \\t]*[:=][ \\t]*)`,
+  'gi',
+)
+/** Authorization scheme token kept in front of the redacted value. */
+const AUTHORIZATION_SCHEME = /^(?:Bearer|Basic|Token|Digest|ApiKey)[ \t]+/i
+
+/** Whether a character opens a quoted shell/JSON string. */
+function isQuoteChar(char: string): boolean {
+  return char === '"' || char === "'" || char === '`'
+}
+
+/** Index just past a quoted value that may span lines or contain escapes, or -1 if unclosed. */
+function skipQuotedValue(text: string, quoteIndex: number): number {
+  const quote = text[quoteIndex]
+  let index = quoteIndex + 1
+  while (index < text.length) {
+    const char = text[index]
+    if (char === '\\') {
+      index += 2
+      continue
+    }
+    if (char === quote) return index + 1
+    index += 1
+  }
+  return -1
+}
+
+/**
+ * Index just past a JSON-escaped quoted value (opening sequence `\\""` or
+ * `\\'`), as found inside raw tool-call argument JSON. The closing escaped
+ * quote is the next same quote preceded by a single backslash; longer
+ * backslash runs are escaped content (e.g. JSON-encoded shell escapes).
+ * Returns -1 when the quote never closes.
+ */
+function skipJsonEscapedQuotedValue(text: string, start: number): number {
+  const quote = text[start + 1]
+  let index = start + 2
+  while (index < text.length) {
+    if (text[index] === '\\' && text[index + 1] === quote) {
+      let backslashes = 0
+      let cursor = index
+      while (cursor >= 0 && text[cursor] === '\\') {
+        backslashes += 1
+        cursor -= 1
+      }
+      if (backslashes === 1) return index + 2
+      index += 2
+      continue
+    }
+    index += 1
+  }
+  return -1
+}
+
+/** Index just past a `$(...)` command substitution, honoring nested parens/quotes, or -1 if unclosed. */
+function skipCommandSubstitution(text: string, parenIndex: number): number {
+  let depth = 1
+  let index = parenIndex + 1
+  while (index < text.length) {
+    const char = text[index]
+    if (char === '\\') {
+      index += 2
+      continue
+    }
+    if (char !== undefined && isQuoteChar(char)) {
+      const quotedEnd = skipQuotedValue(text, index)
+      if (quotedEnd === -1) return -1
+      index = quotedEnd
+      continue
+    }
+    if (char === '(') depth += 1
+    if (char === ')') {
+      depth -= 1
+      if (depth === 0) return index + 1
+    }
+    index += 1
+  }
+  return -1
+}
+
+/** Result of parsing one assignment value: where it ends and whether a quote stayed open. */
+interface AssignmentValueScan {
+  readonly end: number
+  readonly unclosedQuote: boolean
+}
+
+/**
+ * End index of one shell/JSON assignment value starting at `start`. Handles
+ * quoted strings (single/double/backtick, including newlines and escaped
+ * quotes), `$(...)` substitutions, and unquoted words with backslash escapes
+ * or line continuations. Stops at shell word delimiters.
+ */
+function assignmentValueEnd(text: string, start: number): AssignmentValueScan {
+  const first = text[start]
+  if (first === undefined) return { end: start, unclosedQuote: false }
+  let quoteIndex = -1
+  if (first === '\\' && start + 1 < text.length && isQuoteChar(text[start + 1] ?? '')) {
+    const end = skipJsonEscapedQuotedValue(text, start)
+    return end === -1
+      ? { end: text.length, unclosedQuote: true }
+      : { end, unclosedQuote: false }
+  }
+  if (isQuoteChar(first)) {
+    quoteIndex = start
+  } else if (first === '$' && start + 1 < text.length && isQuoteChar(text[start + 1] ?? '')) {
+    quoteIndex = start + 1
+  }
+  if (quoteIndex >= 0) {
+    const end = skipQuotedValue(text, quoteIndex)
+    return end === -1
+      ? { end: text.length, unclosedQuote: true }
+      : { end, unclosedQuote: false }
+  }
+  if (first === '$' && text[start + 1] === '(') {
+    const end = skipCommandSubstitution(text, start + 1)
+    return end === -1
+      ? { end: text.length, unclosedQuote: true }
+      : { end, unclosedQuote: false }
+  }
+  let index = start
+  while (index < text.length) {
+    const char = text[index]
+    if (char === '\\') {
+      index += 2
+      continue
+    }
+    if (char === '$' && text[index + 1] === '(') {
+      const substitutionEnd = skipCommandSubstitution(text, index + 1)
+      if (substitutionEnd === -1) return { end: text.length, unclosedQuote: true }
+      index = substitutionEnd
+      continue
+    }
+    if (char === undefined || /[\s;|&<>),\]}'"`]/.test(char)) break
+    index += 1
+  }
+  return { end: index, unclosedQuote: false }
+}
+
+/**
+ * Redact credential assignments using parse-style grouping: locate a
+ * credential key + separator, then consume the whole value (`export
+ * DB_PASSWORD="..."`, multiline quoted blocks, continuations, substitutions).
+ * The key, separator, and Authorization scheme are preserved.
+ */
+function redactCredentialAssignments(text: string): { readonly text: string; readonly unclosedQuote: boolean } {
+  ASSIGNMENT_PATTERN.lastIndex = 0
+  let out = ''
+  let cursor = 0
+  let unclosedQuote = false
+  let match: RegExpExecArray | null
+  while ((match = ASSIGNMENT_PATTERN.exec(text)) !== null) {
+    const key = match[1] ?? ''
+    let valueStart = match.index + match[0].length
+    let prefixEnd = valueStart
+    if (key.toLowerCase() === 'authorization') {
+      const scheme = AUTHORIZATION_SCHEME.exec(text.slice(valueStart))
+      if (scheme !== null) {
+        valueStart += scheme[0].length
+        prefixEnd = valueStart
+      }
+    }
+    const first = text[valueStart]
+    if (first === undefined || first === '\n' || first === '\r') continue
+    const value = assignmentValueEnd(text, valueStart)
+    if (value.unclosedQuote) unclosedQuote = true
+    if (value.end <= valueStart) {
+      ASSIGNMENT_PATTERN.lastIndex = valueStart + 1
+      continue
+    }
+    out += text.slice(cursor, prefixEnd) + SECRET_TOKEN_PLACEHOLDER
+    cursor = value.end
+    ASSIGNMENT_PATTERN.lastIndex = value.end
+  }
+  return { text: out + text.slice(cursor), unclosedQuote }
+}
+
+/** Any `NAME=value` assignment, regardless of whether the name looks credential-like. */
+const GENERIC_ASSIGNMENT_PATTERN = /(?<![A-Za-z0-9_.-])([A-Za-z_][A-Za-z0-9_]*)([ \t]*=[ \t]*)/g
+
+/**
+ * Detect assignments whose name did not match the credential-key regex but
+ * whose value still has an unclosed quote. Such values are masked to the end
+ * and reported through `unclosedQuote`, so fail-closed decisions do not rely
+ * solely on variable-name regexes.
+ */
+function redactUnclosedGenericAssignments(text: string): { readonly text: string; readonly unclosedQuote: boolean } {
+  GENERIC_ASSIGNMENT_PATTERN.lastIndex = 0
+  let out = ''
+  let cursor = 0
+  let unclosedQuote = false
+  let match: RegExpExecArray | null
+  while ((match = GENERIC_ASSIGNMENT_PATTERN.exec(text)) !== null) {
+    const valueStart = match.index + match[0].length
+    const first = text[valueStart]
+    if (first === undefined || first === '\n' || first === '\r') continue
+    const value = assignmentValueEnd(text, valueStart)
+    if (!value.unclosedQuote || value.end <= valueStart) {
+      if (value.end > GENERIC_ASSIGNMENT_PATTERN.lastIndex) GENERIC_ASSIGNMENT_PATTERN.lastIndex = value.end
+      continue
+    }
+    unclosedQuote = true
+    out += text.slice(cursor, valueStart) + SECRET_TOKEN_PLACEHOLDER
+    cursor = value.end
+    GENERIC_ASSIGNMENT_PATTERN.lastIndex = value.end
+  }
+  return { text: out + text.slice(cursor), unclosedQuote }
+}
+
+/**
+ * Mask secret-shaped substrings so the auxiliary model never receives them.
+ * @param text - transcript text.
+ * @returns the same text with every matched secret replaced by a label.
+ */
+export function redactSecretsWithStatus(text: string): { readonly text: string; readonly unclosedQuote: boolean } {
+  let out = text
+  for (const { pattern, label, replace } of SECRET_PATTERNS) {
+    pattern.lastIndex = 0
+    if (replace === undefined) {
+      out = out.replace(pattern, label)
+      continue
+    }
+    out = out.replace(pattern, (match: string, ...args: unknown[]) => {
+      const groups = args.slice(0, -2) as (string | undefined)[]
+      return replace(match, groups)
+    })
+  }
+  const assignment = redactCredentialAssignments(out)
+  const generic = redactUnclosedGenericAssignments(assignment.text)
+  return { text: generic.text, unclosedQuote: assignment.unclosedQuote || generic.unclosedQuote }
+}
 
 /**
  * Mask secret-shaped substrings so the auxiliary model never receives them.
@@ -35,12 +291,7 @@ const SECRET_PATTERNS: readonly SecretPattern[] = [
  * @returns the same text with every matched secret replaced by a label.
  */
 export function redactSecrets(text: string): string {
-  let out = text
-  for (const { pattern, label } of SECRET_PATTERNS) {
-    pattern.lastIndex = 0
-    out = out.replace(pattern, label)
-  }
-  return out
+  return redactSecretsWithStatus(text).text
 }
 
 /**

@@ -317,14 +317,14 @@ describe('NextUpCardController provider options', () => {
 })
 
 describe('NextUpCardController suggestion mode', () => {
-  it('defaults to followup and saves a mixed-mode selection', async () => {
+  it('defaults to mixed and saves a follow-up-only rollback selection', async () => {
     const built = buildController({ value: {} })
-    expect(built.controller.inject().hooks.nextUpCard.getSnapshot().mode.text).toBe('followup')
-    built.controller.actions().edit('mode', 'mixed')
+    expect(built.controller.inject().hooks.nextUpCard.getSnapshot().mode.text).toBe('mixed')
+    built.controller.actions().edit('mode', 'followup')
     built.controller.actions().save()
     const state = await settledState(built)
     expect(state.dirty).toBe(false)
-    expect(state.mode.text).toBe('mixed')
-    expect((built.scope.getSnapshot().value as { mode?: string } | undefined)?.mode).toBe('mixed')
+    expect(state.mode.text).toBe('followup')
+    expect((built.scope.getSnapshot().value as { mode?: string } | undefined)?.mode).toBe('followup')
   })
 })

@@ -15,7 +15,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import type { NextUpCandidate, NextUpPreview, NextUpSuggestion } from '../types.ts'
+import type { NextUpAdvisoryCategory, NextUpCandidate, NextUpPreview, NextUpSuggestion } from '../types.ts'
 import { NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH } from '../rpc-contract.ts'
 
 /** Poll interval for the stored suggestion while no generation is streaming. */
@@ -74,6 +74,10 @@ export async function fetchSuggestionState(
   }
 }
 
+const CATEGORIES: ReadonlySet<NextUpAdvisoryCategory> = new Set([
+  'correctness', 'tests', 'performance', 'security', 'stability', 'content', 'ux', 'maintainability', 'general',
+])
+
 /** Validate one candidate before it can become editor text. */
 function isCandidate(value: unknown): value is NextUpCandidate {
   if (typeof value !== 'object' || value === null) return false
@@ -81,6 +85,7 @@ function isCandidate(value: unknown): value is NextUpCandidate {
   return typeof record.text === 'string' && record.text.trim() !== ''
     && typeof record.truncated === 'boolean'
     && (record.kind === undefined || record.kind === 'followup' || record.kind === 'proactive')
+    && (record.category === undefined || CATEGORIES.has(record.category as NextUpAdvisoryCategory))
 }
 
 /** Validate one stored suggestion payload before it can become editor text. */
@@ -106,6 +111,7 @@ function isPreview(value: unknown): value is NextUpPreview {
       const candidate = item as Record<string, unknown>
       return typeof candidate.text === 'string' && candidate.text.trim() !== ''
         && (candidate.kind === 'followup' || candidate.kind === 'proactive')
+        && (candidate.category === undefined || CATEGORIES.has(candidate.category as NextUpAdvisoryCategory))
     })
     && Number.isSafeInteger(record.turn) && Number(record.turn) >= 0
     && Number.isSafeInteger(record.baseSeq) && Number(record.baseSeq) >= 0
@@ -243,6 +249,7 @@ function sameSuggestion(left: NextUpSuggestion | null, right: NextUpSuggestion |
       const other = right.suggestions[index]
       return other !== undefined && candidate.text === other.text && candidate.truncated === other.truncated
         && (candidate.kind ?? 'followup') === (other.kind ?? 'followup')
+        && candidate.category === other.category
     })
 }
 
@@ -258,5 +265,6 @@ function samePreview(left: NextUpPreview | null, right: NextUpPreview | null): b
     && left.suggestions.every((candidate, index) => {
       const other = right.suggestions[index]
       return other !== undefined && candidate.text === other.text && candidate.kind === other.kind
+        && candidate.category === other.category
     })
 }
