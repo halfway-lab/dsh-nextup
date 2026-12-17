@@ -8,7 +8,7 @@
  *
  * Usage:
  *   pnpm observe:nextup
- *   node scripts/observe-nextup.mjs [--since ISO] [--until ISO] [--out file]
+ *   node scripts/observe-nextup.mjs [--window id|alias] [--since ISO] [--until ISO] [--out file]
  *       [--feedback-dir path] [--exposure-dir path] [--sessions-dir path]
  */
 import { readFile, writeFile } from 'node:fs/promises'
@@ -20,14 +20,31 @@ import { diagnoseUnbackedAccepted } from '../src/exposure.ts'
 import { loadFeedbackDirectory, loadExposureDirectory } from './summarize-nextup-feedback.mjs'
 import { readStoredSuggestions } from './backfill-nextup-exposures.mjs'
 
-/** Pre-registered window and decision rules; mirrored in docs/v0.7-real-data-observation.md. */
-export const OBSERVATION_PROTOCOL = Object.freeze({
-  id: 'v0.7-real-data-observation-v1',
-  window: Object.freeze({
+/** Pre-registered window presets and decision rules; mirrored in docs/v0.7-real-data-observation.md. */
+export const OBSERVATION_WINDOWS = Object.freeze({
+  'v0.7-utc-day-2026-12-16': Object.freeze({
     id: 'v0.7-utc-day-2026-12-16',
     start: '2026-12-16T00:00:00.000Z',
     end: '2026-12-17T00:00:00.000Z',
+    label: 'UTC day 2026-12-16 (initial window; blocked by legacy accepted coverage)',
   }),
+  'v0.7-post-legacy-2026-12-17': Object.freeze({
+    id: 'v0.7-post-legacy-2026-12-17',
+    start: '2026-12-16T15:20:31.174Z',
+    end: '2026-12-17T05:25:00.000Z',
+    label: 'post-legacy follow-up window (starts after the last overwritten legacy accepted)',
+  }),
+})
+export const OBSERVATION_WINDOW_ALIASES = Object.freeze({
+  '2026-12-16': 'v0.7-utc-day-2026-12-16',
+  '2026-12-17': 'v0.7-post-legacy-2026-12-17',
+  'next': 'v0.7-post-legacy-2026-12-17',
+  'post-legacy': 'v0.7-post-legacy-2026-12-17',
+})
+export const DEFAULT_WINDOW_ID = 'v0.7-post-legacy-2026-12-17'
+export const OBSERVATION_PROTOCOL = Object.freeze({
+  id: 'v0.7-real-data-observation-v2',
+  window: OBSERVATION_WINDOWS[DEFAULT_WINDOW_ID],
   representativeness: Object.freeze({
     minSelectableExposures: 50,
     minAccepted: 20,
@@ -47,6 +64,24 @@ export const OBSERVATION_PROTOCOL = Object.freeze({
 function optionValue(args, name, fallback) {
   const index = args.indexOf(name)
   return index >= 0 && args[index + 1] !== undefined ? args[index + 1] : fallback
+}
+
+/** Resolve --window (preset id or alias), --since/--until (custom), or the default preset. */
+export function resolveObservationWindow(args) {
+  const requested = optionValue(args, '--window', undefined)
+  if (requested !== undefined) {
+    if (args.includes('--since') || args.includes('--until') || args.includes('--window-start') || args.includes('--window-end')) {
+      throw new Error('use either --window or --since/--until, not both')
+    }
+    const id = OBSERVATION_WINDOW_ALIASES[requested] ?? requested
+    const preset = OBSERVATION_WINDOWS[id]
+    if (preset === undefined) throw new Error('unknown --window ' + requested + '; known: ' + Object.keys(OBSERVATION_WINDOWS).join(', '))
+    return preset
+  }
+  const since = optionValue(args, '--since', optionValue(args, '--window-start', OBSERVATION_PROTOCOL.window.start))
+  const until = optionValue(args, '--until', optionValue(args, '--window-end', OBSERVATION_PROTOCOL.window.end))
+  if (since === OBSERVATION_PROTOCOL.window.start && until === OBSERVATION_PROTOCOL.window.end) return OBSERVATION_PROTOCOL.window
+  return { id: 'custom-window', start: since, end: until, label: 'custom exploratory window' }
 }
 
 function exposureKey(record) {
@@ -99,6 +134,17 @@ export function buildObservationReport({ feedbackRecords, exposureRecords, store
   const summary = summarizeNextUpFeedback(feedback, exposures)
   const exposure = summary.exposure
   const diagnosis = diagnoseUnbackedAccepted(feedback, exposures, storedSuggestions)
+  const allTimeDiagnosis = diagnoseUnbackedAccepted(feedbackRecords, exposureRecords, storedSuggestions)
+  const overwrittenEntries = allTimeDiagnosis.entries.filter(entry => entry.cause === 'overwritten')
+  const overwrittenBySession = new Map()
+  for (const entry of overwrittenEntries) {
+    const list = overwrittenBySession.get(entry.sessionId) ?? []
+    list.push({ turn: entry.turn, baseSeq: entry.baseSeq, candidateIndex: entry.candidateIndex })
+    overwrittenBySession.set(entry.sessionId, list)
+  }
+  const overwrittenBySessionReport = [...overwrittenBySession.entries()]
+    .map(([sessionId, entries]) => ({ sessionId, count: entries.length, turns: entries.map(entry => entry.turn).sort((a, b) => a - b) }))
+    .sort((left, right) => right.count - left.count)
   const selectable = exposures.filter(row => row.selectable)
 
   const exposureBySession = new Map()
@@ -166,12 +212,34 @@ export function buildObservationReport({ feedbackRecords, exposureRecords, store
     else rankingAssessment = 'no-detected-association'
   }
 
+  const displayAckBlocker = visibilityStatus === 'unverified' ? ['displayAck'] : []
+  const blockers = [...representativenessBlockers, ...triggerDetails.map(trigger => trigger.code), ...displayAckBlocker]
+  const knownLimits = [
+    {
+      id: 'overwrittenLegacyAccepted',
+      allTimeCount: overwrittenEntries.length,
+      bySession: overwrittenBySessionReport,
+      inAcceptedRate: false,
+      note: 'Known legacy ceiling: overwritten suggestion records cannot be recovered and remain excluded from acceptedRate; detail is all-time and grouped by session/turn.',
+    },
+    {
+      id: 'displayAck',
+      status: visibilityStatus,
+      supported: hasDisplayAckField,
+      share: exposureBeforeFeedbackShare,
+      threshold: OBSERVATION_PROTOCOL.visibility.minDisplayAckShare,
+      note: 'Known ceiling: no display-ack field exists yet; exposure means persisted candidate, not verified seen.',
+    },
+  ]
+
   return {
     kind: 'nextup-real-data-observation',
     protocolId: OBSERVATION_PROTOCOL.id,
     generatedAt: new Date(now).toISOString(),
     window: {
       id: windowId ?? OBSERVATION_PROTOCOL.window.id,
+      label: OBSERVATION_WINDOWS[windowId ?? OBSERVATION_PROTOCOL.window.id]?.label ?? 'custom exploratory window',
+      formal: (windowId ?? OBSERVATION_PROTOCOL.window.id) === DEFAULT_WINDOW_ID,
       start: new Date(startMs).toISOString(),
       end: new Date(endMs).toISOString(),
       durationHours: (endMs - startMs) / 3600000,
@@ -203,6 +271,8 @@ export function buildObservationReport({ feedbackRecords, exposureRecords, store
       acceptedCoverage,
       label: 'persisted-exposure accepted rate (not a seen or causal rate)',
     },
+    blockers,
+    knownLimits,
     representativeness: {
       status: representative ? 'representative-of-logged-pool' : 'not-representative',
       scope: 'logged candidate pool in this window only; not a probability sample of users',
@@ -265,15 +335,12 @@ async function main() {
   const args = process.argv.slice(2)
   const dshHome = process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== '' ? process.env.DSH_HOME : join(homedir(), '.dsh')
   const root = join(dshHome, 'storages', 'nextup')
-  const since = optionValue(args, '--since', optionValue(args, '--window-start', OBSERVATION_PROTOCOL.window.start))
-  const until = optionValue(args, '--until', optionValue(args, '--window-end', OBSERVATION_PROTOCOL.window.end))
-  const custom = since !== OBSERVATION_PROTOCOL.window.start || until !== OBSERVATION_PROTOCOL.window.end
+  const window = resolveObservationWindow(args)
   const report = await loadObservationReport({
     feedbackDirectory: resolve(optionValue(args, '--feedback-dir', join(root, 'feedback'))),
     exposureDirectory: resolve(optionValue(args, '--exposure-dir', join(root, 'exposure'))),
     sessionsDirectory: resolve(optionValue(args, '--sessions-dir', join(root, 'sessions'))),
-    now: Date.now(), windowStart: since, windowEnd: until,
-    windowId: custom ? 'custom-window' : OBSERVATION_PROTOCOL.window.id,
+    now: Date.now(), windowStart: window.start, windowEnd: window.end, windowId: window.id,
   })
   const json = JSON.stringify(report, null, 2) + '\n'
   const out = optionValue(args, '--out', undefined)

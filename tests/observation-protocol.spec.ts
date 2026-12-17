@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { NextUpExposureRecord, NextUpFeedbackRecord, NextUpStorageRecord } from '../src/domain.ts'
-import { buildObservationReport, OBSERVATION_PROTOCOL } from '../scripts/observe-nextup.mjs'
+import { buildObservationReport, DEFAULT_WINDOW_ID, OBSERVATION_PROTOCOL, OBSERVATION_WINDOWS, resolveObservationWindow } from '../scripts/observe-nextup.mjs'
 
 const START_MS = Date.parse(OBSERVATION_PROTOCOL.window.start)
 const END_MS = Date.parse(OBSERVATION_PROTOCOL.window.end)
@@ -43,10 +43,12 @@ function representativeData() {
 }
 
 describe('real-data observation protocol', () => {
-  it('filters the fixed UTC-day window and passes a representative synthetic sample', () => {
+  it('filters the default post-legacy window and passes a representative synthetic sample', () => {
     const data = representativeData()
     const report = buildObservationReport({ ...data, now: END_MS + 1000 })
-    expect(report.window).toMatchObject({ id: 'v0.7-utc-day-2026-12-16', closed: true })
+    expect(report.window).toMatchObject({ id: DEFAULT_WINDOW_ID, closed: true, formal: true })
+    expect(report.blockers).toEqual(['displayAck'])
+    expect(report.knownLimits.map(entry => entry.id)).toEqual(['overwrittenLegacyAccepted', 'displayAck'])
     expect(report.acceptedExposed).toMatchObject({
       exposed: 60, accepted: 20, acceptedRate: 1 / 3, acceptedSignals: 20,
       legacyAccepted: 0, unbackedAccepted: 0, acceptedCoverage: 1,
@@ -134,4 +136,15 @@ describe('real-data observation protocol', () => {
       expect(run.stderr).toContain('observe:nextup: 1/1')
     } finally { await rm(root, { recursive: true, force: true }) }
   })
+  it('resolves --window presets and aliases while rejecting mixed or unknown window selectors', () => {
+    expect(resolveObservationWindow(['--window', '2026-12-16']).id).toBe('v0.7-utc-day-2026-12-16')
+    expect(resolveObservationWindow(['--window', '2026-12-17']).id).toBe(DEFAULT_WINDOW_ID)
+    expect(resolveObservationWindow(['--window', 'next']).id).toBe(DEFAULT_WINDOW_ID)
+    expect(resolveObservationWindow([]).id).toBe(DEFAULT_WINDOW_ID)
+    expect(resolveObservationWindow(['--since', '2026-01-01T00:00:00Z', '--until', '2026-01-02T00:00:00Z']).id).toBe('custom-window')
+    expect(() => resolveObservationWindow(['--window', 'bogus'])).toThrow('unknown --window')
+    expect(() => resolveObservationWindow(['--window', 'next', '--since', '2026-01-01T00:00:00Z'])).toThrow('not both')
+    expect(Object.keys(OBSERVATION_WINDOWS)).toEqual(['v0.7-utc-day-2026-12-16', 'v0.7-post-legacy-2026-12-17'])
+  })
+
 })
