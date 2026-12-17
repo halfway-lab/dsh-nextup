@@ -105,6 +105,12 @@ describe('real-snapshot conflict check', () => {
     expect(reverse.visibility.exposureBeforeFeedback).toMatchObject({ acceptedFeedbackRows: 32, matchedAcceptedFeedbackRows: 31, share: 30 / 32, pass: false })
     expect(reverse.attribution.byCause.overwritten).toBe(1)
     expect(reverse.attribution.triggers).toEqual([])
+    expect(check.reports.reverseConflictProfile).toMatchObject({
+      window: { id: CONFLICT_WINDOW_ID, profile: 'conflict', included: { feedback: 32 } },
+      representativeness: { status: 'not-representative', blockers: ['accepted-coverage'] },
+      blockers: ['accepted-coverage', 'exposure', 'displayAck'], claim: { level: 'descriptive-only' },
+      ranking: { status: 'not-evaluable' }, attribution: { byCause: { overwritten: 7 } },
+    })
   })
 
   it('observe:nextup --snapshot is an end-to-end replay for both windows with the same snapshot digest', () => {

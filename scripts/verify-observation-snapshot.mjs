@@ -218,12 +218,49 @@ export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
   truth('reverse.changedClaimLevel', reverseConflict.claim.level !== compared.claim.level)
   truth('reverse.downgradedFromBaseline', reverseConflict.blockers.length > compared.blockers.length)
 
+  // Same reverse-conflict fixture, now run through the conflict window/profile.
+  // This is the same buildObservationReport call with windowStart/end/id flipped;
+  // no profile-specific decision branch exists. The added accepted is outside
+  // W1 by time, so this equals the original W1 conflict report, and its blockers
+  // and claim must be computed rather than inherited from the non-conflict path.
+  const conflictDef = OBSERVATION_WINDOWS[CONFLICT_WINDOW_ID]
+  const reverseConflictProfile = buildObservationReport({
+    feedbackRecords: reverseSnapshot.feedbackRecords, exposureRecords: reverseSnapshot.exposureRecords,
+    storedSuggestions: reverseSnapshot.storedSuggestions, now,
+    windowStart: conflictDef.start, windowEnd: conflictDef.end, windowId: CONFLICT_WINDOW_ID,
+  })
+  expect('reverseConflictProfile.window.id', reverseConflictProfile.window.id, CONFLICT_WINDOW_ID)
+  expect('reverseConflictProfile.window.profile', reverseConflictProfile.window.profile, 'conflict')
+  expect('reverseConflictProfile.window.includedFeedback', reverseConflictProfile.window.included.feedback, 32)
+  expect('reverseConflictProfile.accepted', reverseConflictProfile.acceptedExposed.accepted, 25)
+  expect('reverseConflictProfile.exposed', reverseConflictProfile.acceptedExposed.exposed, 94)
+  expect('reverseConflictProfile.acceptedSignals', reverseConflictProfile.acceptedExposed.acceptedSignals, 32)
+  close('reverseConflictProfile.acceptedCoverage', reverseConflictProfile.acceptedExposed.acceptedCoverage, 0.78125)
+  expect('reverseConflictProfile.exposureBeforeFeedback', reverseConflictProfile.visibility.exposureBeforeFeedback.share, 0.6875)
+  expect('reverseConflictProfile.representativeness', reverseConflictProfile.representativeness.status, 'not-representative')
+  expect('reverseConflictProfile.representativenessBlockers', reverseConflictProfile.representativeness.blockers, ['accepted-coverage'])
+  expect('reverseConflictProfile.blockers', reverseConflictProfile.blockers, ['accepted-coverage', 'exposure', 'displayAck'])
+  expect('reverseConflictProfile.claim.level', reverseConflictProfile.claim.level, 'descriptive-only')
+  expect('reverseConflictProfile.claim.blockerConsistent', reverseConflictProfile.claim.blockerConsistent, true)
+  expect('reverseConflictProfile.ranking', reverseConflictProfile.ranking.status, 'not-evaluable')
+  expect('reverseConflictProfile.attribution.overwritten', reverseConflictProfile.attribution.byCause.overwritten, 7)
+  expect('reverseConflictProfile.excludedFeedback', reverseConflictProfile.window.excluded.feedback, 16)
+  expect('reverseConflictProfile.knownLimits.overwrittenTotal', reverseConflictProfile.knownLimits.find(item => item.id === 'overwrittenLegacyAccepted').allTimeCount, 8)
+  const conflictDecisionCore = report => JSON.stringify({ accepted: report.acceptedExposed.accepted, exposed: report.acceptedExposed.exposed, acceptedSignals: report.acceptedExposed.acceptedSignals, acceptedCoverage: report.acceptedExposed.acceptedCoverage, representativeness: report.representativeness.status, representativenessBlockers: report.representativeness.blockers, blockers: report.blockers, visibility: report.visibility.exposureBeforeFeedback.share, attribution: report.attribution.byCause, ranking: report.ranking.status, claim: report.claim.level })
+  truth('reverseConflictProfile.sameDecisionCoreAsOriginalConflict', conflictDecisionCore(reverseConflictProfile) === conflictDecisionCore(conflict))
+  truth('reverseConflictProfile.downgradedOnBothProfiles', reverseConflictProfile.claim.level === 'descriptive-only' && reverseConflict.claim.level === 'descriptive-only' && reverseConflictProfile.blockers.includes('accepted-coverage') && reverseConflictProfile.blockers.includes('exposure'))
+
   return {
     kind: 'nextup-observation-snapshot-conflict-check',
     version: 1,
     ok: checks.every(check => check.ok),
     snapshot: { path: 'tests/fixtures/nextup-observation-real-snapshot-2026-12-17.json', capturedAt: snapshot.capturedAt, contentSha256: snapshot.contentSha256, counts: snapshot.counts },
     windows: { conflict: reportSummary(conflict), clean: reportSummary(compared) },
+    reverseConflictProfile: {
+      fixtureId: reverseSnapshot.fixtureId, windowId: CONFLICT_WINDOW_ID, profile: 'conflict',
+      summary: reportSummary(reverseConflictProfile),
+      note: 'Same reverse-conflict fixture through the conflict profile. add accepted is outside W1; blockers/claim are from actual computation and equal the original conflict report.',
+    },
     reverseConflictFixture: {
       fixtureId: reverseSnapshot.fixtureId, path: 'tests/fixtures/nextup-observation-reverse-conflict-2026-12-17.json',
       contentSha256: reverseSnapshot.contentSha256, derivedFromSha256: SNAPSHOT_SHA256,
@@ -249,7 +286,7 @@ export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
       note: 'Deleting a blocker string alone must downgrade to invalid-blocker-set, not upgrade to seen-confirmed; visibility.status remains authoritative.',
     },
     checks,
-    reports: { conflict, clean: compared, acceptedExposureRemoval: afterRemoval, reverseConflict },
+    reports: { conflict, clean: compared, acceptedExposureRemoval: afterRemoval, reverseConflict, reverseConflictProfile },
   }
 }
 
