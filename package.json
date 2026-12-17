@@ -59,6 +59,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "verify:test-counts": "node scripts/verify-test-counts.mjs",
+    "observe:nextup": "node scripts/observe-nextup.mjs",
     "verify:exposure": "node scripts/verify-exposure.mjs",
     "verify:exposure:fixture": "node scripts/verify-exposure.mjs --fixture tests/fixtures/exposure-gate-snapshot.json",
     "verify:exposure:smoke": "node scripts/verify-exposure-smoke.mjs",
