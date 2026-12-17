@@ -206,7 +206,8 @@ if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.
   const red = process.env.NEXTUP_EXPOSURE_SMOKE_SKIP_RED === '1'
     ? { ok: true, skipped: true }
     : await runExposureGateSmokeRed({ baseline: result })
-  const ok = result.ok && red.ok
+  const redValidationErrors = (red.mutations ?? []).some(entry => (entry.validationErrors ?? []).length > 0)
+  const ok = result.ok && red.ok && !redValidationErrors
   process.stdout.write(JSON.stringify({ kind: 'nextup-exposure-gate-smoke', ...result, red, ok, status: ok ? 'pass' : 'fail' }, null, 2) + '\n')
   if (ok) {
     process.stderr.write('verify:exposure:smoke: PASS — live temp-dir negative gate: recoverable, other; red mutations detected (other + recoverable -> exit 1)\n')
