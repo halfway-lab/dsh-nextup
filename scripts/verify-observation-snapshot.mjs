@@ -10,6 +10,7 @@ import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { summarizeNextUpFeedback } from '../src/feedback.ts'
+import { diagnoseUnbackedAccepted } from '../src/exposure.ts'
 import { buildObservationReport, evaluateObservationClaim, OBSERVATION_WINDOWS, readObservationSnapshot } from './observe-nextup.mjs'
 
 export const SNAPSHOT_PATH = fileURLToPath(new URL('../tests/fixtures/nextup-observation-real-snapshot-2026-12-17.json', import.meta.url))
@@ -250,12 +251,55 @@ export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
   truth('reverseConflictProfile.sameDecisionCoreAsOriginalConflict', conflictDecisionCore(reverseConflictProfile) === conflictDecisionCore(conflict))
   truth('reverseConflictProfile.downgradedOnBothProfiles', reverseConflictProfile.claim.level === 'descriptive-only' && reverseConflict.claim.level === 'descriptive-only' && reverseConflictProfile.blockers.includes('accepted-coverage') && reverseConflictProfile.blockers.includes('exposure'))
 
+  // Independent all-time derivation: call diagnoseUnbackedAccepted and raw
+  // timestamp filtering directly, not report.knownLimits / report.window.
+  const conflictDiagnosis = diagnoseUnbackedAccepted(snapshot.feedbackRecords, snapshot.exposureRecords, snapshot.storedSuggestions)
+  const reverseDiagnosis = diagnoseUnbackedAccepted(reverseSnapshot.feedbackRecords, reverseSnapshot.exposureRecords, reverseSnapshot.storedSuggestions)
+  const outsideWindow = (records, definition) => records.filter(record => record.createdAt < Date.parse(definition.start) || record.createdAt >= Date.parse(definition.end)).length
+  const derivedConflict = { excludedFeedback: outsideWindow(snapshot.feedbackRecords, conflictDef), allTimeOverwritten: conflictDiagnosis.byCause.overwritten }
+  const derivedReverse = { excludedFeedback: outsideWindow(reverseSnapshot.feedbackRecords, conflictDef), allTimeOverwritten: reverseDiagnosis.byCause.overwritten }
+  expect('independent.conflict.excludedFeedback', derivedConflict.excludedFeedback, 15)
+  expect('independent.conflict.allTimeOverwritten', derivedConflict.allTimeOverwritten, 7)
+  expect('independent.reverse.excludedFeedback', derivedReverse.excludedFeedback, 16)
+  expect('independent.reverse.allTimeOverwritten', derivedReverse.allTimeOverwritten, 8)
+  expect('independent.agreesReport.conflict.excludedFeedback', derivedConflict.excludedFeedback === conflict.window.excluded.feedback, true)
+  expect('independent.agreesReport.conflict.allTimeOverwritten', derivedConflict.allTimeOverwritten === conflict.knownLimits.find(item => item.id === 'overwrittenLegacyAccepted').allTimeCount, true)
+  expect('independent.agreesReport.reverse.excludedFeedback', derivedReverse.excludedFeedback === reverseConflictProfile.window.excluded.feedback, true)
+  expect('independent.agreesReport.reverse.allTimeOverwritten', derivedReverse.allTimeOverwritten === reverseConflictProfile.knownLimits.find(item => item.id === 'overwrittenLegacyAccepted').allTimeCount, true)
+
+  // Red control: move the reverse fixture's added accepted (turn 105) inside
+  // the conflict window in memory. Then the independently derived
+  // excludedFeedback is 15 (not the hardcoded 16), so the conflict-profile
+  // assertion must fail; allTimeOverwritten stays 8.
+  const movedCreatedAt = Date.parse('2026-12-16T23:30:00.000Z')
+  const movedReverseFeedback = reverseSnapshot.feedbackRecords.map(record => JSON.stringify(record) === JSON.stringify(reverseAdded[0]) ? { ...record, createdAt: movedCreatedAt } : record)
+  const movedReverseReport = buildObservationReport({
+    feedbackRecords: movedReverseFeedback, exposureRecords: reverseSnapshot.exposureRecords,
+    storedSuggestions: reverseSnapshot.storedSuggestions, now,
+    windowStart: conflictDef.start, windowEnd: conflictDef.end, windowId: CONFLICT_WINDOW_ID,
+  })
+  const movedReverseDiagnosis = diagnoseUnbackedAccepted(movedReverseFeedback, reverseSnapshot.exposureRecords, reverseSnapshot.storedSuggestions)
+  const derivedMoved = { excludedFeedback: outsideWindow(movedReverseFeedback, conflictDef), allTimeOverwritten: movedReverseDiagnosis.byCause.overwritten }
+  expect('movedIntoWindow.createdAtInside', Date.parse(conflictDef.start) <= movedCreatedAt && movedCreatedAt < Date.parse(conflictDef.end), true)
+  expect('movedIntoWindow.includedFeedback', movedReverseReport.window.included.feedback, 33)
+  expect('movedIntoWindow.excludedFeedback', derivedMoved.excludedFeedback, 15)
+  expect('movedIntoWindow.allTimeOverwritten', derivedMoved.allTimeOverwritten, 8)
+  expect('movedIntoWindow.hardcodedExcludedWouldFail', derivedMoved.excludedFeedback === 16, false)
+  expect('movedIntoWindow.hardcodedOverwrittenStillMatches', derivedMoved.allTimeOverwritten === 8, true)
+  truth('movedIntoWindow.redAssertionFails', derivedMoved.excludedFeedback !== 16 && movedReverseReport.window.excluded.feedback !== 16)
+
   return {
     kind: 'nextup-observation-snapshot-conflict-check',
     version: 1,
     ok: checks.every(check => check.ok),
     snapshot: { path: 'tests/fixtures/nextup-observation-real-snapshot-2026-12-17.json', capturedAt: snapshot.capturedAt, contentSha256: snapshot.contentSha256, counts: snapshot.counts },
     windows: { conflict: reportSummary(conflict), clean: reportSummary(compared) },
+    independentKnownLimitsDerivation: {
+      method: 'diagnoseUnbackedAccepted(all records) + raw timestamp outside-window count, independent of report.knownLimits/report.window.excluded',
+      hardcoded: { conflict: { excludedFeedback: 15, allTimeOverwritten: 7 }, reverse: { excludedFeedback: 16, allTimeOverwritten: 8 } },
+      derived: { conflict: derivedConflict, reverse: derivedReverse },
+      movedIntoWindow: { createdAt: movedCreatedAt, derived: derivedMoved, includedFeedback: movedReverseReport.window.included.feedback, hardcodedExcludedWouldFail: derivedMoved.excludedFeedback === 16 },
+    },
     reverseConflictProfile: {
       fixtureId: reverseSnapshot.fixtureId, windowId: CONFLICT_WINDOW_ID, profile: 'conflict',
       summary: reportSummary(reverseConflictProfile),

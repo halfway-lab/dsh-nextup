@@ -111,6 +111,13 @@ describe('real-snapshot conflict check', () => {
       blockers: ['accepted-coverage', 'exposure', 'displayAck'], claim: { level: 'descriptive-only' },
       ranking: { status: 'not-evaluable' }, attribution: { byCause: { overwritten: 7 } },
     })
+    const independent = check.independentKnownLimitsDerivation
+    expect(independent.derived).toEqual(independent.hardcoded)
+    expect(independent.derived.conflict).toEqual({ excludedFeedback: 15, allTimeOverwritten: 7 })
+    expect(independent.derived.reverse).toEqual({ excludedFeedback: 16, allTimeOverwritten: 8 })
+    expect(independent.movedIntoWindow.derived).toEqual({ excludedFeedback: 15, allTimeOverwritten: 8 })
+    expect(independent.movedIntoWindow.includedFeedback).toBe(33)
+    expect(independent.movedIntoWindow.hardcodedExcludedWouldFail).toBe(false)
   })
 
   it('observe:nextup --snapshot is an end-to-end replay for both windows with the same snapshot digest', () => {

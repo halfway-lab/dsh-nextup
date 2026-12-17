@@ -118,6 +118,38 @@
       }
     }
   },
+  "independentKnownLimitsDerivation": {
+    "method": "diagnoseUnbackedAccepted(all records) + raw timestamp outside-window count, independent of report.knownLimits/report.window.excluded",
+    "hardcoded": {
+      "conflict": {
+        "excludedFeedback": 15,
+        "allTimeOverwritten": 7
+      },
+      "reverse": {
+        "excludedFeedback": 16,
+        "allTimeOverwritten": 8
+      }
+    },
+    "derived": {
+      "conflict": {
+        "excludedFeedback": 15,
+        "allTimeOverwritten": 7
+      },
+      "reverse": {
+        "excludedFeedback": 16,
+        "allTimeOverwritten": 8
+      }
+    },
+    "movedIntoWindow": {
+      "createdAt": 1797463800000,
+      "derived": {
+        "excludedFeedback": 15,
+        "allTimeOverwritten": 8
+      },
+      "includedFeedback": 33,
+      "hardcodedExcludedWouldFail": false
+    }
+  },
   "reverseConflictProfile": {
     "fixtureId": "v0.7-reverse-conflict-w2-plus-unbacked-accepted",
     "windowId": "v0.7-utc-day-2026-12-16",
@@ -1402,6 +1434,96 @@
     },
     {
       "id": "reverseConflictProfile.downgradedOnBothProfiles",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "independent.conflict.excludedFeedback",
+      "ok": true,
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "id": "independent.conflict.allTimeOverwritten",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "id": "independent.reverse.excludedFeedback",
+      "ok": true,
+      "actual": 16,
+      "expected": 16
+    },
+    {
+      "id": "independent.reverse.allTimeOverwritten",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "id": "independent.agreesReport.conflict.excludedFeedback",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "independent.agreesReport.conflict.allTimeOverwritten",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "independent.agreesReport.reverse.excludedFeedback",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "independent.agreesReport.reverse.allTimeOverwritten",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "movedIntoWindow.createdAtInside",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "movedIntoWindow.includedFeedback",
+      "ok": true,
+      "actual": 33,
+      "expected": 33
+    },
+    {
+      "id": "movedIntoWindow.excludedFeedback",
+      "ok": true,
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "id": "movedIntoWindow.allTimeOverwritten",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "id": "movedIntoWindow.hardcodedExcludedWouldFail",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "movedIntoWindow.hardcodedOverwrittenStillMatches",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "movedIntoWindow.redAssertionFails",
       "ok": true,
       "actual": true,
       "expected": true
