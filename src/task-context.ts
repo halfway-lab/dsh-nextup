@@ -7,8 +7,7 @@
  * @module dsh-nextup/task-context
  */
 
-import { sanitizeSuggestion, TEXT_WITHHELD } from './sanitize.ts'
-import { withholdOnUnclosedQuote } from './transcript.ts'
+import { sanitizeSuggestion, TEXT_WITHHELD, withholdOnUnclosedQuote } from './sanitize.ts'
 import type { NextUpTaskContext } from './types.ts'
 
 /** Hard bounds for one board-supplied task context. */

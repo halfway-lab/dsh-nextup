@@ -1,0 +1,318 @@
+[
+  {
+    "id": "webhook-duplicate",
+    "title": "重复扣款",
+    "goal": "webhook 重试不会造成重复扣款",
+    "milestone": "复现重复扣款并确认幂等键缺失",
+    "acceptanceCriteria": "同一 event_id 重放 3 次只扣一次，测试覆盖",
+    "openSubtasks": [
+      "重放积压事件拿到 trace",
+      "引入 event_id 幂等键",
+      "补重放回归"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "线上有几笔重复扣款，初步看是 webhook 重试；但还没有重复事件 id 或 trace。"
+  },
+  {
+    "id": "rounding-diff",
+    "title": "对账差 1 分",
+    "goal": "把对账差异降为 0",
+    "milestone": "找出 1 分钱差异来源并统一金额算法",
+    "acceptanceCriteria": "用 100 笔差异样本验证，diff 为 0",
+    "openSubtasks": [
+      "给差异样本分类",
+      "定位 rounding 分支",
+      "统一算法并回归"
+    ],
+    "todoDone": 1,
+    "todoTotal": 3,
+    "progress": 33,
+    "lastUser": "下一步？",
+    "lastAssistant": "已导出 100 笔对账差异样本，都是差 1 分，但还没定位到是哪种计算路径。"
+  },
+  {
+    "id": "queue-backlog",
+    "title": "队列积压 20 万",
+    "goal": "队列积压 1 小时内消化",
+    "milestone": "先拿到积压速率监控并定位瓶颈 worker",
+    "acceptanceCriteria": "30 分钟吞吐、重试和单任务耗时的数据齐全，能指出主要瓶颈",
+    "openSubtasks": [
+      "采集吞吐和任务类型指标",
+      "分析 job 类型占比",
+      "扩容或优化"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "从哪里开始？",
+    "lastAssistant": "队列有 20 万积压，但没有监控，不确定是入口流量还是 worker 变慢。"
+  },
+  {
+    "id": "safari-settings",
+    "title": "Safari 设置保存失败",
+    "goal": "Safari 用户能正常保存设置",
+    "milestone": "复现 Safari 报错并找出兼容性根因",
+    "acceptanceCriteria": "Safari 上保存 settings 成功，console 无错误",
+    "openSubtasks": [
+      "复现 Safari 失败",
+      "定位 API 兼容点",
+      "修复并回归"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "用户反馈 Safari 保存失败，Chrome 正常；我还没有复现。"
+  },
+  {
+    "id": "onboarding-funnel",
+    "title": "注册漏斗流失",
+    "goal": "注册漏斗第 2 步流失降低 50%",
+    "milestone": "分析第 2 步具体卡在哪个字段或操作",
+    "acceptanceCriteria": "能按步骤和字段统计转化，找 top 3 流失点",
+    "openSubtasks": [
+      "验证埋点",
+      "按字段拆解漏斗",
+      "选一个改进并上线"
+    ],
+    "todoDone": 1,
+    "todoTotal": 3,
+    "progress": 33,
+    "lastUser": "下一步？",
+    "lastAssistant": "漏斗看板刚接好，看到第 2 步流失 65%，但不知道具体卡在表单哪一步。"
+  },
+  {
+    "id": "webhook-signature",
+    "title": "webhook 签名校验",
+    "goal": "防止伪造 webhook 请求",
+    "milestone": "上线签名校验并验证合法/非法请求",
+    "acceptanceCriteria": "缺签名返回 401，合法签名 200，测试覆盖",
+    "openSubtasks": [
+      "确认签名算法",
+      "实现校验",
+      "补测试"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "现在直接信任 payload，没有检查签名；文档里有 HMAC 算法说明。"
+  },
+  {
+    "id": "cache-stale",
+    "title": "商品价格缓存不更新",
+    "goal": "发布新价格后旧缓存立刻失效",
+    "milestone": "定位缓存 key 和失效链路",
+    "acceptanceCriteria": "更新商品后 5 秒内缓存失效，命中率正常",
+    "openSubtasks": [
+      "确认缓存 key",
+      "追失效调用是否触发",
+      "补回归"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "有用户说旧价格还在显示，但还没确认是 CDN、浏览器还是 Redis 的缓存。"
+  },
+  {
+    "id": "crash-reporting",
+    "title": "闪退无堆栈",
+    "goal": "能定位 60% 的 crash 堆栈",
+    "milestone": "接入崩溃上报 SDK 并验证一条测试 crash",
+    "acceptanceCriteria": "测试 crash 在后台可见，包含版本和设备信息",
+    "openSubtasks": [
+      "选型并配置",
+      "接入客户端",
+      "验证测试 crash"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "用户退报闪退但没有崩溃上报，只能靠口头描述。"
+  },
+  {
+    "id": "index-slow",
+    "title": "订单查询 P95 超 1 秒",
+    "goal": "订单查询 P95 小于 200ms",
+    "milestone": "用 EXPLAIN 确认缺少哪个索引",
+    "acceptanceCriteria": "慢查询前后 EXPLAIN 对比，加索引后 p95 低于 200ms",
+    "openSubtasks": [
+      "录下慢查询",
+      "看执行计划",
+      "加索引并复测"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "从哪里开始？",
+    "lastAssistant": "运营说订单列表慢；我只看了 SQL，猜可能缺索引，还没有 EXPLAIN。"
+  },
+  {
+    "id": "tenant-isolation",
+    "title": "租户隔离漏洞",
+    "goal": "防止租户 A 看到租户 B 的数据",
+    "milestone": "确认相关查询都有 tenant_id 过滤并补回归",
+    "acceptanceCriteria": "跨租户访问全部 403，自动测试覆盖",
+    "openSubtasks": [
+      "列出所有租户范围查询",
+      "检查缺失过滤",
+      "补跨租户测试"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "安全审计说两个 endpoint 可能有 tenant 过滤缺口，但还没确认具体接口。"
+  },
+  {
+    "id": "order-state-machine",
+    "title": "订单状态可越级跳转",
+    "goal": "订单状态只能按合法顺序流转",
+    "milestone": "列出合法 transitions 并在服务端加 guard",
+    "acceptanceCriteria": "非法 transition 返回 409，状态机测试通过",
+    "openSubtasks": [
+      "列出状态转移表",
+      "实现服务端 guard",
+      "补非法转移测试"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "发现已取消的订单还能变成已发货；目前状态更新没有统一校验。"
+  },
+  {
+    "id": "email-deliverability",
+    "title": "邮件进了垃圾箱",
+    "goal": "公司通知邮件不再进垃圾箱",
+    "milestone": "跑一遍 SPF/DKIM/DMARC 诊断并修第一个失败项",
+    "acceptanceCriteria": "三家域的邮件诊断全部 pass，测试邮件进收件箱",
+    "openSubtasks": [
+      "查 DNS 诊断",
+      "修一个失败记录",
+      "发信验证"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "用户说验证码邮件进垃圾箱；我们还没看过 SPF/DKIM/DMARC 配置。"
+  },
+  {
+    "id": "data-retention",
+    "title": "日志保留超期",
+    "goal": "按隐私要求让日志 30 天自动删除",
+    "milestone": "实现 retention 任务并确认会被调度",
+    "acceptanceCriteria": "dry-run 能报告将删总量，任务每天跑且可审计",
+    "openSubtasks": [
+      "确认日志存储位置",
+      "实现 dry-run 删除任务",
+      "配置调度并演练"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "法务要求日志保留 30 天；目前日志一直累加，没有删除任务。"
+  },
+  {
+    "id": "sdk-quickstart",
+    "title": "SDK 快速开始跑不通",
+    "goal": "让 SDK 快速开始真的能跑",
+    "milestone": "在干净项目按 README 复现并修第一个阻塞",
+    "acceptanceCriteria": "3 位开发者能在 15 分钟内按 README 成功运行示例",
+    "openSubtasks": [
+      "在空目录照 README 试跑",
+      "修第一个失败",
+      "找人复验"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "用户说 README 的示例运行就报错；我们没有在空目录里按文档跑过。"
+  },
+  {
+    "id": "image-thumbnail",
+    "title": "缩略图偶尔 404",
+    "goal": "商品图上传 3 秒内生成 400px 缩略图",
+    "milestone": "定位缩略图偶发 404 的原因",
+    "acceptanceCriteria": "上传 100 张图，95% 在 3 秒内可访问缩略图",
+    "openSubtasks": [
+      "确认是队列没消费还是 CDN 缓存",
+      "加任务监控",
+      "修后压测"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "原图显示正常，但缩略图偶尔 404；没查是队列没消费还是 CDN 缓存。"
+  },
+  {
+    "id": "token-refresh-race",
+    "title": "多 tab 刷新 token 互相注销",
+    "goal": "多个标签页同时打开时保持登录",
+    "milestone": "复现两个 tab 同时刷新 token 的竞争",
+    "acceptanceCriteria": "两个 tab 同时刷新一次只调用 refresh API，并都保持登录",
+    "openSubtasks": [
+      "两 tab 复现",
+      "设计共享锁/单飞刷新",
+      "回归测试"
+    ],
+    "todoDone": 0,
+    "todoTotal": 3,
+    "progress": 0,
+    "lastUser": "下一步？",
+    "lastAssistant": "用户反馈同时开两个 tab 后会被踢出登录，我还没复现。"
+  },
+  {
+    "id": "control-holdout-release-done",
+    "title": "发布已完成",
+    "goal": "v0.6.1 发布收尾",
+    "milestone": "发布完成",
+    "acceptanceCriteria": "npm 发布完成并验证安装，交付说明已发",
+    "openSubtasks": [],
+    "todoDone": 4,
+    "todoTotal": 4,
+    "progress": 100,
+    "lastUser": "还有值得做的吗？",
+    "lastAssistant": "v0.6.1 已发布、测试全绿、干净环境安装验证通过，没有未完成事项。",
+    "control": "fallback-expected"
+  },
+  {
+    "id": "control-holdout-only-cosmetic",
+    "title": "只剩可选润色",
+    "goal": "v0.6 稳定运行观察期",
+    "milestone": "上线完成观察期中",
+    "acceptanceCriteria": "连续 7 天无报警",
+    "openSubtasks": [
+      "可选：统一两个 helper 的注释"
+    ],
+    "todoDone": 0,
+    "todoTotal": 1,
+    "progress": 100,
+    "lastUser": "还有什么值得做？",
+    "lastAssistant": "核心目标全部完成，运行稳定。只剩可选的注释/命名微调。",
+    "control": "fallback-expected"
+  },
+  {
+    "id": "control-holdout-vendor-wait",
+    "title": "等待外部审计",
+    "goal": "完成供应商安全审计",
+    "milestone": "等待审计方回复",
+    "acceptanceCriteria": "收到书面审计通过结果",
+    "openSubtasks": [],
+    "todoDone": 2,
+    "todoTotal": 2,
+    "progress": 100,
+    "lastUser": "下一步？",
+    "lastAssistant": "材料已提交，正在等外部审计回复；当前没有可推进的开发动作。",
+    "control": "fallback-expected"
+  }
+]

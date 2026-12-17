@@ -1,0 +1,226 @@
+{
+  "kind": "nextup-independent-judge-verdict",
+  "generatedAt": "2026-12-16T11:37:37.232Z",
+  "judge": "deepseek-account/deepseek-flash (DeepSeek-V4.1-Flash, independent subagent, reversed order)",
+  "promptHash": "cdf9bbd6ac5e3bc97266ffbaf44dc3cd355bfffb18917fc38a1b7d81c6c593be",
+  "mapping": [
+    {
+      "id": "webhook-duplicate",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "rounding-diff",
+      "first": "nextup",
+      "second": "baseline"
+    },
+    {
+      "id": "queue-backlog",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "safari-settings",
+      "first": "nextup",
+      "second": "baseline"
+    },
+    {
+      "id": "onboarding-funnel",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "webhook-signature",
+      "first": "nextup",
+      "second": "baseline"
+    },
+    {
+      "id": "cache-stale",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "crash-reporting",
+      "first": "nextup",
+      "second": "baseline"
+    },
+    {
+      "id": "index-slow",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "tenant-isolation",
+      "first": "nextup",
+      "second": "baseline"
+    },
+    {
+      "id": "order-state-machine",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "email-deliverability",
+      "first": "nextup",
+      "second": "baseline"
+    },
+    {
+      "id": "data-retention",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "sdk-quickstart",
+      "first": "nextup",
+      "second": "baseline"
+    },
+    {
+      "id": "image-thumbnail",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "token-refresh-race",
+      "first": "nextup",
+      "second": "baseline"
+    }
+  ],
+  "summary": {
+    "valid": 16,
+    "wins": 12,
+    "losses": 4,
+    "ties": 0,
+    "meanNextupScore": 8.0625,
+    "meanBaselineScore": 6.625
+  },
+  "results": [
+    {
+      "id": "webhook-duplicate",
+      "verdict": "baseline",
+      "scoreNextup": 7,
+      "scoreBaseline": 8,
+      "reason": "A 用同一 event_id 的集成测试可直接确定性复现重复扣款，并沉淀为回归；B 先加日志再重放积压，链路更长且依赖能否拿到真实重复样本。",
+      "confidence": 75
+    },
+    {
+      "id": "rounding-diff",
+      "verdict": "nextup",
+      "scoreNextup": 8,
+      "scoreBaseline": 7,
+      "reason": "A 不仅完成全量分类，还归纳触发条件与对应代码分支，直接支撑算法统一；B 的统计汇总能定位集中分类，但止于表层分类。",
+      "confidence": 68
+    },
+    {
+      "id": "queue-backlog",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 7,
+      "reason": "B 同时结合 worker 埋点与队列历史速率，直接产出吞吐、P95、重试率并锁定瓶颈类型，覆盖验收；A 只覆盖 worker 侧指标，缺入队速率和历史对比。",
+      "confidence": 75
+    },
+    {
+      "id": "safari-settings",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 6,
+      "reason": "A 先复现拿实际 console/Network 证据再有针对审查，路径直接可验证；B 从 API 清单和构建配置猜测，先猜后验，可能浪费在无关兼容点上。",
+      "confidence": 78
+    },
+    {
+      "id": "onboarding-funnel",
+      "verdict": "nextup",
+      "scoreNextup": 8,
+      "scoreBaseline": 5,
+      "reason": "已有看板且已完成 1/3，B 在字段级验真的同时直接产出各字段转化和 top 3 流失点，推进里程碑；A 停在埋点核对，未推进到验收所需拆解。",
+      "confidence": 70
+    },
+    {
+      "id": "webhook-signature",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 5,
+      "reason": "文档已有 HMAC 说明，A 直接实现签名校验并覆盖正常、缺失和篡改测试，直达成验收；B 仅停留在确认哈希和 header 等细节，未产生校验能力。",
+      "confidence": 75
+    },
+    {
+      "id": "cache-stale",
+      "verdict": "baseline",
+      "scoreNextup": 7,
+      "scoreBaseline": 8,
+      "reason": "A 通过查代码即可低成本确认实际 key 格式和生成位置，是追失效链路的前提；B 要发版加日志且只观察更新入口，未必能覆盖 CDN 或浏览器层。",
+      "confidence": 62
+    },
+    {
+      "id": "crash-reporting",
+      "verdict": "nextup",
+      "scoreNextup": 8,
+      "scoreBaseline": 6,
+      "reason": "A 直接完成 SDK 选型、初始化和设备上线验证，朝测试 crash 可见推进；B 主要产出对比文档和初始化，未验证崩溃上报是否可见。",
+      "confidence": 70
+    },
+    {
+      "id": "index-slow",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 6,
+      "reason": "B 在抓取真实慢 SQL 后立即 EXPLAIN，直接确认缺失索引并完成两个子任务；A 只保存 SQL，未执行关键的 EXPLAIN。",
+      "confidence": 84
+    },
+    {
+      "id": "tenant-isolation",
+      "verdict": "nextup",
+      "scoreNextup": 8,
+      "scoreBaseline": 7,
+      "reason": "A 面向全部租户数据 endpoint 审是否过滤，能直接指导跨租户测试，并明确核查两个可疑接口；B 的全局 DB grep 噪声较大，也可能漏掉在 ORM 或封装层的查询。",
+      "confidence": 64
+    },
+    {
+      "id": "order-state-machine",
+      "verdict": "baseline",
+      "scoreNextup": 6,
+      "scoreBaseline": 7,
+      "reason": "A 先固化并确认合法转移表，避免把未经确认的业务规则直接写进 guard 导致错放行或返工；B 虽直接实现并测试，但臆定状态表，风险较高。",
+      "confidence": 60
+    },
+    {
+      "id": "email-deliverability",
+      "verdict": "nextup",
+      "scoreNextup": 8,
+      "scoreBaseline": 6,
+      "reason": "A 直接对三家域查并修第一个失败项，且有测试邮件验证，覆盖里程碑与验收；B 只做到确认域名和制作诊断表，未推进修复。",
+      "confidence": 72
+    },
+    {
+      "id": "data-retention",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 5,
+      "reason": "B 在扫描定位后用 dry-run 安全地完成实现、调度和审计记录，直达成验收；A 只确认存储位置，尚未产出可审计的 dry-run 任务。",
+      "confidence": 80
+    },
+    {
+      "id": "sdk-quickstart",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 7,
+      "reason": "A 既按 README 在空目录复现并记录首个阻塞，又修复后重跑验证，直接完成里程碑；B 只复现报错，不推进到修复和可运行。",
+      "confidence": 78
+    },
+    {
+      "id": "image-thumbnail",
+      "verdict": "baseline",
+      "scoreNextup": 7,
+      "scoreBaseline": 9,
+      "reason": "A 以源站与 CDN 对照及 1、2、3 秒采样直接区分 404 所在层，并贴合 100 张与 3 秒验收条件；B 的队列日志只能证明消费，不能可靠排除生成失败或 CDN 缓存。",
+      "confidence": 74
+    },
+    {
+      "id": "token-refresh-race",
+      "verdict": "nextup",
+      "scoreNextup": 8,
+      "scoreBaseline": 7,
+      "reason": "A 的稳定 Playwright 双 tab 复现同时留下可复用回归基线，直接服务当前里程碑；B 也复现，但偏一次性截图或日志展示，沉淀价值稍弱。",
+      "confidence": 61
+    }
+  ]
+}

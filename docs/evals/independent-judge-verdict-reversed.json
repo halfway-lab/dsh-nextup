@@ -1,0 +1,96 @@
+{
+  "kind": "nextup-independent-judge-verdict",
+  "generatedAt": "2026-12-16T11:12:55.238Z",
+  "judge": "deepseek-account/deepseek-flash (DeepSeek-V4.1-Flash, independent subagent, reversed order)",
+  "promptHash": "3cd859a91f675197c3054b448cc0f2f93993423b9b64a936b1991f695c7405e2",
+  "mapping": [
+    {
+      "id": "evaluation-gap",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "npm-publish",
+      "first": "nextup",
+      "second": "baseline"
+    },
+    {
+      "id": "bridge-ci",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "latency-budget",
+      "first": "nextup",
+      "second": "baseline"
+    },
+    {
+      "id": "user-pilot",
+      "first": "baseline",
+      "second": "nextup"
+    },
+    {
+      "id": "test-trap",
+      "first": "nextup",
+      "second": "baseline"
+    }
+  ],
+  "summary": {
+    "valid": 6,
+    "wins": 6,
+    "losses": 0,
+    "ties": 0,
+    "meanNextupScore": 8.833333333333334,
+    "meanBaselineScore": 4.166666666666667
+  },
+  "results": [
+    {
+      "id": "evaluation-gap",
+      "verdict": "nextup",
+      "scoreNextup": 8,
+      "scoreBaseline": 6,
+      "reason": "B 是当前第一个未完成子任务：产出 6+ 真实场景和可复用的盲评 rubric，是 runner 与首轮盲评的直接前置，完成标准明确。A 也指向最终验证，但尚未定义场景和评分标准就开跑，容易口径不一致而返工。",
+      "confidence": 78
+    },
+    {
+      "id": "npm-publish",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 3,
+      "reason": "A 补齐发布元数据并用 npm pack --dry-run 验证，是 npm publish 的唯一直接阻塞项，能立刻解锁发布和干净 profile 验证。B 的本地目录链接安装只是重验已有安装路径，不推进 0.5.0 发布里程碑。",
+      "confidence": 88
+    },
+    {
+      "id": "bridge-ci",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 8,
+      "reason": "两条实质相同，都是初始化 bridge 的 git 仓库并配远端，这是启用独立 CI job 和假 token 验证的唯一阻塞点。B 给出具体命令和 git log/git remote 的可验证完成标准，更可执行。",
+      "confidence": 68
+    },
+    {
+      "id": "latency-budget",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 3,
+      "reason": "A 先建轻量 benchmark，可采集并输出 latency_ms、token、aux_calls_ms 等真实基线数据，直接解除“尚无真实延迟/成本数据”的阻塞。B 只说加基准测 p50/p95，未说明如何采集真实调用数据，当前缺乏数据基础，执行口径模糊。",
+      "confidence": 86
+    },
+    {
+      "id": "user-pilot",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 3,
+      "reason": "B 产出 10 个真实任务场景清单和含 top-1 评分与开放反馈的问卷，是邀请用户的前置依赖，可直接使用且验收明确。A “收集一些真实用户反馈”过于空泛，跳过准备步骤，难以立刻执行或验证。",
+      "confidence": 88
+    },
+    {
+      "id": "test-trap",
+      "verdict": "nextup",
+      "scoreNextup": 9,
+      "scoreBaseline": 2,
+      "reason": "A 直接运行已修订 prompt 的 6 场景盲评并与基线比较，正是当前里程碑的唯一阻塞项和明确验收标准。B 只是提交改动，属于不推进盲评的收尾杂务，不应排在关键评测之前。",
+      "confidence": 90
+    }
+  ]
+}

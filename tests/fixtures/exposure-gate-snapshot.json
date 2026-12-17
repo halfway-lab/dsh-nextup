@@ -1,0 +1,1630 @@
+{
+  "kind": "nextup-exposure-gate-snapshot",
+  "capturedAt": "2026-12-16T15:47:56.304Z",
+  "note": "Frozen aggregate of the local NextUp store at capture time. Tests assert this fixed data; never regenerate it during pnpm check. Live pnpm verify:exposure counters are intentionally not quoted as evidence. Negative fixtures are intentional mutations asserting the gate fails with named attribution reasons; they must not be removed to make a check green.",
+  "provenance": "pnpm vitest run tests/verify-exposure-gate.spec.ts (fixed snapshot)",
+  "report": {
+    "filesRead": 17,
+    "validRows": 17,
+    "invalidFiles": [],
+    "exposureFilesRead": 64,
+    "validExposures": 64,
+    "invalidExposureFiles": [],
+    "summary": {
+      "rows": 17,
+      "suggestionGroups": 17,
+      "bySignal": {
+        "accepted": 17,
+        "dismissed": 0,
+        "worth_it": 0,
+        "not_worth_it": 0
+      },
+      "explicitWorthIt": {
+        "worthIt": 0,
+        "notWorthIt": 0,
+        "rate": null
+      },
+      "dismissedGroups": 0,
+      "acceptedCandidateIndexes": {
+        "0": 17
+      },
+      "acceptedByLeverageBucket": {
+        "70-89": 16,
+        "90-100": 1
+      },
+      "explicitWorthByLeverageBucket": {
+        "unscored": {
+          "worthIt": 0,
+          "notWorthIt": 0,
+          "rate": null
+        },
+        "0-39": {
+          "worthIt": 0,
+          "notWorthIt": 0,
+          "rate": null
+        },
+        "40-69": {
+          "worthIt": 0,
+          "notWorthIt": 0,
+          "rate": null
+        },
+        "70-89": {
+          "worthIt": 0,
+          "notWorthIt": 0,
+          "rate": null
+        },
+        "90-100": {
+          "worthIt": 0,
+          "notWorthIt": 0,
+          "rate": null
+        }
+      },
+      "exposure": {
+        "exposed": 64,
+        "accepted": 10,
+        "acceptedRate": 0.15625,
+        "exposedSuggestionGroups": 29,
+        "byLeverageBucket": {
+          "unscored": {
+            "exposed": 50,
+            "accepted": 0,
+            "acceptedRate": 0
+          },
+          "0-39": {
+            "exposed": 0,
+            "accepted": 0,
+            "acceptedRate": null
+          },
+          "40-69": {
+            "exposed": 0,
+            "accepted": 0,
+            "acceptedRate": null
+          },
+          "70-89": {
+            "exposed": 12,
+            "accepted": 9,
+            "acceptedRate": 0.75
+          },
+          "90-100": {
+            "exposed": 2,
+            "accepted": 1,
+            "acceptedRate": 0.5
+          }
+        },
+        "byCategory": {
+          "content": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0
+          },
+          "correctness": {
+            "exposed": 20,
+            "accepted": 6,
+            "acceptedRate": 0.3
+          },
+          "followup": {
+            "exposed": 21,
+            "accepted": 0,
+            "acceptedRate": 0
+          },
+          "general": {
+            "exposed": 1,
+            "accepted": 0,
+            "acceptedRate": 0
+          },
+          "maintainability": {
+            "exposed": 5,
+            "accepted": 0,
+            "acceptedRate": 0
+          },
+          "performance": {
+            "exposed": 1,
+            "accepted": 1,
+            "acceptedRate": 1
+          },
+          "security": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0
+          },
+          "stability": {
+            "exposed": 7,
+            "accepted": 3,
+            "acceptedRate": 0.42857142857142855
+          },
+          "tests": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0
+          }
+        },
+        "acceptedSignals": 17,
+        "unbackedAccepted": 7,
+        "legacyAccepted": 7,
+        "legacyExcluded": {
+          "exposed": 64,
+          "accepted": 10,
+          "acceptedRate": 0.15625,
+          "exposedSuggestionGroups": 29
+        },
+        "overall": {
+          "accepted": 10,
+          "exposed": 64,
+          "acceptedRate": 0.15625,
+          "exposedSuggestionGroups": 29,
+          "acceptedSignals": 17,
+          "unbackedAccepted": 7
+        },
+        "bySession": {
+          "32541c2e-01cc-4c77-bec3-91fc5d88585f": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "41e95559-55e3-4515-8a8b-881a238fd84e": {
+            "exposed": 2,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "64a1f219-3d1d-4ba5-835b-590e531bb4e5": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "857af85a-f2d2-45e0-add0-b3d98d36d2ad": {
+            "exposed": 1,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "bef75ffc-f24b-4fef-8ad7-33cc73cb44a1": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "d9e97f79-6e2e-4410-a104-7557cb2efe7f": {
+            "exposed": 2,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "ebcf7a21-9b63-4992-8a3e-901c19016610": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-008bc6e3-1340-4f88-b595-9a85d3ee14c6": {
+            "exposed": 2,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-0688fd74-3f56-45ab-9692-e6c4c4e6ca7e": {
+            "exposed": 4,
+            "accepted": 1,
+            "acceptedRate": 0.25,
+            "exposedSuggestionGroups": 2,
+            "acceptedSignals": 1,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-45ca26e2-0e25-4257-b0b2-65f0f7e11fc6": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-51f78a9e-0a22-4424-be09-300928dd9e31": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-6cfc2384-7564-4d55-914b-796aad513ec5": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-720f6d3f-ca00-4c41-9616-a195ecd9cfd1": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-7a377d01-d212-4b4d-a40f-4196ef4b322e": {
+            "exposed": 4,
+            "accepted": 2,
+            "acceptedRate": 0.5,
+            "exposedSuggestionGroups": 3,
+            "acceptedSignals": 2,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-aa801e1d-e034-4074-955b-04b1fad4f96f": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-ad90c1a2-cc17-433e-9973-74e40a0d10d2": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-b205d4a1-c635-42de-8fce-58bc2c492133": {
+            "exposed": 5,
+            "accepted": 1,
+            "acceptedRate": 0.2,
+            "exposedSuggestionGroups": 3,
+            "acceptedSignals": 6,
+            "unbackedAccepted": 5,
+            "hasExposure": true
+          },
+          "session-c04a8c98-c605-48a2-bb52-b5869fe1db45": {
+            "exposed": 3,
+            "accepted": 0,
+            "acceptedRate": 0,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 0,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          },
+          "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a": {
+            "exposed": 9,
+            "accepted": 5,
+            "acceptedRate": 0.5555555555555556,
+            "exposedSuggestionGroups": 5,
+            "acceptedSignals": 7,
+            "unbackedAccepted": 2,
+            "hasExposure": true
+          },
+          "session-d61765fd-3bba-4076-aaf1-9ba061d635c1": {
+            "exposed": 2,
+            "accepted": 1,
+            "acceptedRate": 0.5,
+            "exposedSuggestionGroups": 1,
+            "acceptedSignals": 1,
+            "unbackedAccepted": 0,
+            "hasExposure": true
+          }
+        }
+      }
+    }
+  },
+  "diagnosis": {
+    "acceptedSignals": 17,
+    "matchedAccepted": 10,
+    "unbackedAccepted": 7,
+    "recoverable": 0,
+    "unrecoverable": 7,
+    "byCause": {
+      "recoverable": 0,
+      "overwritten": 7,
+      "missing-suggestion-record": 0,
+      "candidate-not-found": 0,
+      "other": 0
+    },
+    "entries": [
+      {
+        "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+        "turn": 8,
+        "baseSeq": 3296,
+        "candidateIndex": 0,
+        "cause": "overwritten"
+      },
+      {
+        "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+        "turn": 7,
+        "baseSeq": 2867,
+        "candidateIndex": 0,
+        "cause": "overwritten"
+      },
+      {
+        "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+        "turn": 108,
+        "baseSeq": 15670,
+        "candidateIndex": 0,
+        "cause": "overwritten"
+      },
+      {
+        "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+        "turn": 12,
+        "baseSeq": 4260,
+        "candidateIndex": 0,
+        "cause": "overwritten"
+      },
+      {
+        "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+        "turn": 9,
+        "baseSeq": 3354,
+        "candidateIndex": 0,
+        "cause": "overwritten"
+      },
+      {
+        "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+        "turn": 11,
+        "baseSeq": 3645,
+        "candidateIndex": 0,
+        "cause": "overwritten"
+      },
+      {
+        "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+        "turn": 106,
+        "baseSeq": 15000,
+        "candidateIndex": 0,
+        "cause": "overwritten"
+      }
+    ]
+  },
+  "negativeFixtures": [
+    {
+      "name": "recoverable",
+      "description": "same snapshot with one accepted row still recoverable: the backfill was not run",
+      "expectedFailure": "still recoverable from a stored suggestion",
+      "report": {
+        "filesRead": 17,
+        "validRows": 17,
+        "invalidFiles": [],
+        "exposureFilesRead": 64,
+        "validExposures": 64,
+        "invalidExposureFiles": [],
+        "summary": {
+          "rows": 17,
+          "suggestionGroups": 17,
+          "bySignal": {
+            "accepted": 17,
+            "dismissed": 0,
+            "worth_it": 0,
+            "not_worth_it": 0
+          },
+          "explicitWorthIt": {
+            "worthIt": 0,
+            "notWorthIt": 0,
+            "rate": null
+          },
+          "dismissedGroups": 0,
+          "acceptedCandidateIndexes": {
+            "0": 17
+          },
+          "acceptedByLeverageBucket": {
+            "70-89": 16,
+            "90-100": 1
+          },
+          "explicitWorthByLeverageBucket": {
+            "unscored": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "0-39": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "40-69": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "70-89": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "90-100": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            }
+          },
+          "exposure": {
+            "exposed": 64,
+            "accepted": 10,
+            "acceptedRate": 0.15625,
+            "exposedSuggestionGroups": 29,
+            "byLeverageBucket": {
+              "unscored": {
+                "exposed": 50,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "0-39": {
+                "exposed": 0,
+                "accepted": 0,
+                "acceptedRate": null
+              },
+              "40-69": {
+                "exposed": 0,
+                "accepted": 0,
+                "acceptedRate": null
+              },
+              "70-89": {
+                "exposed": 12,
+                "accepted": 9,
+                "acceptedRate": 0.75
+              },
+              "90-100": {
+                "exposed": 2,
+                "accepted": 1,
+                "acceptedRate": 0.5
+              }
+            },
+            "byCategory": {
+              "content": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "correctness": {
+                "exposed": 20,
+                "accepted": 6,
+                "acceptedRate": 0.3
+              },
+              "followup": {
+                "exposed": 21,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "general": {
+                "exposed": 1,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "maintainability": {
+                "exposed": 5,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "performance": {
+                "exposed": 1,
+                "accepted": 1,
+                "acceptedRate": 1
+              },
+              "security": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "stability": {
+                "exposed": 7,
+                "accepted": 3,
+                "acceptedRate": 0.42857142857142855
+              },
+              "tests": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0
+              }
+            },
+            "acceptedSignals": 17,
+            "unbackedAccepted": 7,
+            "legacyAccepted": 7,
+            "legacyExcluded": {
+              "exposed": 64,
+              "accepted": 10,
+              "acceptedRate": 0.15625,
+              "exposedSuggestionGroups": 29
+            },
+            "overall": {
+              "accepted": 10,
+              "exposed": 64,
+              "acceptedRate": 0.15625,
+              "exposedSuggestionGroups": 29,
+              "acceptedSignals": 17,
+              "unbackedAccepted": 7
+            },
+            "bySession": {
+              "32541c2e-01cc-4c77-bec3-91fc5d88585f": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "41e95559-55e3-4515-8a8b-881a238fd84e": {
+                "exposed": 2,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "64a1f219-3d1d-4ba5-835b-590e531bb4e5": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "857af85a-f2d2-45e0-add0-b3d98d36d2ad": {
+                "exposed": 1,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "bef75ffc-f24b-4fef-8ad7-33cc73cb44a1": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "d9e97f79-6e2e-4410-a104-7557cb2efe7f": {
+                "exposed": 2,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "ebcf7a21-9b63-4992-8a3e-901c19016610": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-008bc6e3-1340-4f88-b595-9a85d3ee14c6": {
+                "exposed": 2,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-0688fd74-3f56-45ab-9692-e6c4c4e6ca7e": {
+                "exposed": 4,
+                "accepted": 1,
+                "acceptedRate": 0.25,
+                "exposedSuggestionGroups": 2,
+                "acceptedSignals": 1,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-45ca26e2-0e25-4257-b0b2-65f0f7e11fc6": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-51f78a9e-0a22-4424-be09-300928dd9e31": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-6cfc2384-7564-4d55-914b-796aad513ec5": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-720f6d3f-ca00-4c41-9616-a195ecd9cfd1": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-7a377d01-d212-4b4d-a40f-4196ef4b322e": {
+                "exposed": 4,
+                "accepted": 2,
+                "acceptedRate": 0.5,
+                "exposedSuggestionGroups": 3,
+                "acceptedSignals": 2,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-aa801e1d-e034-4074-955b-04b1fad4f96f": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-ad90c1a2-cc17-433e-9973-74e40a0d10d2": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-b205d4a1-c635-42de-8fce-58bc2c492133": {
+                "exposed": 5,
+                "accepted": 1,
+                "acceptedRate": 0.2,
+                "exposedSuggestionGroups": 3,
+                "acceptedSignals": 6,
+                "unbackedAccepted": 5,
+                "hasExposure": true
+              },
+              "session-c04a8c98-c605-48a2-bb52-b5869fe1db45": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a": {
+                "exposed": 9,
+                "accepted": 5,
+                "acceptedRate": 0.5555555555555556,
+                "exposedSuggestionGroups": 5,
+                "acceptedSignals": 7,
+                "unbackedAccepted": 2,
+                "hasExposure": true
+              },
+              "session-d61765fd-3bba-4076-aaf1-9ba061d635c1": {
+                "exposed": 2,
+                "accepted": 1,
+                "acceptedRate": 0.5,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 1,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              }
+            }
+          }
+        }
+      },
+      "diagnosis": {
+        "acceptedSignals": 17,
+        "matchedAccepted": 10,
+        "unbackedAccepted": 7,
+        "recoverable": 1,
+        "unrecoverable": 6,
+        "byCause": {
+          "recoverable": 1,
+          "overwritten": 6,
+          "missing-suggestion-record": 0,
+          "candidate-not-found": 0,
+          "other": 0
+        },
+        "entries": [
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 8,
+            "baseSeq": 3296,
+            "candidateIndex": 0,
+            "cause": "recoverable"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 7,
+            "baseSeq": 2867,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+            "turn": 108,
+            "baseSeq": 15670,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 12,
+            "baseSeq": 4260,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 9,
+            "baseSeq": 3354,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 11,
+            "baseSeq": 3645,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+            "turn": 106,
+            "baseSeq": 15000,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other",
+      "description": "same snapshot with one accepted row whose source is unattributed (other)",
+      "expectedFailure": "unattributed source (cause=other)",
+      "report": {
+        "filesRead": 17,
+        "validRows": 17,
+        "invalidFiles": [],
+        "exposureFilesRead": 64,
+        "validExposures": 64,
+        "invalidExposureFiles": [],
+        "summary": {
+          "rows": 17,
+          "suggestionGroups": 17,
+          "bySignal": {
+            "accepted": 17,
+            "dismissed": 0,
+            "worth_it": 0,
+            "not_worth_it": 0
+          },
+          "explicitWorthIt": {
+            "worthIt": 0,
+            "notWorthIt": 0,
+            "rate": null
+          },
+          "dismissedGroups": 0,
+          "acceptedCandidateIndexes": {
+            "0": 17
+          },
+          "acceptedByLeverageBucket": {
+            "70-89": 16,
+            "90-100": 1
+          },
+          "explicitWorthByLeverageBucket": {
+            "unscored": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "0-39": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "40-69": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "70-89": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "90-100": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            }
+          },
+          "exposure": {
+            "exposed": 64,
+            "accepted": 10,
+            "acceptedRate": 0.15625,
+            "exposedSuggestionGroups": 29,
+            "byLeverageBucket": {
+              "unscored": {
+                "exposed": 50,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "0-39": {
+                "exposed": 0,
+                "accepted": 0,
+                "acceptedRate": null
+              },
+              "40-69": {
+                "exposed": 0,
+                "accepted": 0,
+                "acceptedRate": null
+              },
+              "70-89": {
+                "exposed": 12,
+                "accepted": 9,
+                "acceptedRate": 0.75
+              },
+              "90-100": {
+                "exposed": 2,
+                "accepted": 1,
+                "acceptedRate": 0.5
+              }
+            },
+            "byCategory": {
+              "content": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "correctness": {
+                "exposed": 20,
+                "accepted": 6,
+                "acceptedRate": 0.3
+              },
+              "followup": {
+                "exposed": 21,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "general": {
+                "exposed": 1,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "maintainability": {
+                "exposed": 5,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "performance": {
+                "exposed": 1,
+                "accepted": 1,
+                "acceptedRate": 1
+              },
+              "security": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "stability": {
+                "exposed": 7,
+                "accepted": 3,
+                "acceptedRate": 0.42857142857142855
+              },
+              "tests": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0
+              }
+            },
+            "acceptedSignals": 17,
+            "unbackedAccepted": 7,
+            "legacyAccepted": 7,
+            "legacyExcluded": {
+              "exposed": 64,
+              "accepted": 10,
+              "acceptedRate": 0.15625,
+              "exposedSuggestionGroups": 29
+            },
+            "overall": {
+              "accepted": 10,
+              "exposed": 64,
+              "acceptedRate": 0.15625,
+              "exposedSuggestionGroups": 29,
+              "acceptedSignals": 17,
+              "unbackedAccepted": 7
+            },
+            "bySession": {
+              "32541c2e-01cc-4c77-bec3-91fc5d88585f": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "41e95559-55e3-4515-8a8b-881a238fd84e": {
+                "exposed": 2,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "64a1f219-3d1d-4ba5-835b-590e531bb4e5": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "857af85a-f2d2-45e0-add0-b3d98d36d2ad": {
+                "exposed": 1,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "bef75ffc-f24b-4fef-8ad7-33cc73cb44a1": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "d9e97f79-6e2e-4410-a104-7557cb2efe7f": {
+                "exposed": 2,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "ebcf7a21-9b63-4992-8a3e-901c19016610": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-008bc6e3-1340-4f88-b595-9a85d3ee14c6": {
+                "exposed": 2,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-0688fd74-3f56-45ab-9692-e6c4c4e6ca7e": {
+                "exposed": 4,
+                "accepted": 1,
+                "acceptedRate": 0.25,
+                "exposedSuggestionGroups": 2,
+                "acceptedSignals": 1,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-45ca26e2-0e25-4257-b0b2-65f0f7e11fc6": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-51f78a9e-0a22-4424-be09-300928dd9e31": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-6cfc2384-7564-4d55-914b-796aad513ec5": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-720f6d3f-ca00-4c41-9616-a195ecd9cfd1": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-7a377d01-d212-4b4d-a40f-4196ef4b322e": {
+                "exposed": 4,
+                "accepted": 2,
+                "acceptedRate": 0.5,
+                "exposedSuggestionGroups": 3,
+                "acceptedSignals": 2,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-aa801e1d-e034-4074-955b-04b1fad4f96f": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-ad90c1a2-cc17-433e-9973-74e40a0d10d2": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-b205d4a1-c635-42de-8fce-58bc2c492133": {
+                "exposed": 5,
+                "accepted": 1,
+                "acceptedRate": 0.2,
+                "exposedSuggestionGroups": 3,
+                "acceptedSignals": 6,
+                "unbackedAccepted": 5,
+                "hasExposure": true
+              },
+              "session-c04a8c98-c605-48a2-bb52-b5869fe1db45": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a": {
+                "exposed": 9,
+                "accepted": 5,
+                "acceptedRate": 0.5555555555555556,
+                "exposedSuggestionGroups": 5,
+                "acceptedSignals": 7,
+                "unbackedAccepted": 2,
+                "hasExposure": true
+              },
+              "session-d61765fd-3bba-4076-aaf1-9ba061d635c1": {
+                "exposed": 2,
+                "accepted": 1,
+                "acceptedRate": 0.5,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 1,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              }
+            }
+          }
+        }
+      },
+      "diagnosis": {
+        "acceptedSignals": 17,
+        "matchedAccepted": 10,
+        "unbackedAccepted": 7,
+        "recoverable": 0,
+        "unrecoverable": 7,
+        "byCause": {
+          "recoverable": 0,
+          "overwritten": 6,
+          "missing-suggestion-record": 0,
+          "candidate-not-found": 0,
+          "other": 1
+        },
+        "entries": [
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 8,
+            "baseSeq": 3296,
+            "candidateIndex": 0,
+            "cause": "other"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 7,
+            "baseSeq": 2867,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+            "turn": 108,
+            "baseSeq": 15670,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 12,
+            "baseSeq": 4260,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 9,
+            "baseSeq": 3354,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 11,
+            "baseSeq": 3645,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+            "turn": 106,
+            "baseSeq": 15000,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          }
+        ]
+      }
+    },
+    {
+      "name": "legacyAccepted-missing",
+      "description": "same snapshot with the legacyAccepted field removed (silent gap)",
+      "expectedFailure": "summary.exposure.legacyAccepted is missing",
+      "report": {
+        "filesRead": 17,
+        "validRows": 17,
+        "invalidFiles": [],
+        "exposureFilesRead": 64,
+        "validExposures": 64,
+        "invalidExposureFiles": [],
+        "summary": {
+          "rows": 17,
+          "suggestionGroups": 17,
+          "bySignal": {
+            "accepted": 17,
+            "dismissed": 0,
+            "worth_it": 0,
+            "not_worth_it": 0
+          },
+          "explicitWorthIt": {
+            "worthIt": 0,
+            "notWorthIt": 0,
+            "rate": null
+          },
+          "dismissedGroups": 0,
+          "acceptedCandidateIndexes": {
+            "0": 17
+          },
+          "acceptedByLeverageBucket": {
+            "70-89": 16,
+            "90-100": 1
+          },
+          "explicitWorthByLeverageBucket": {
+            "unscored": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "0-39": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "40-69": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "70-89": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            },
+            "90-100": {
+              "worthIt": 0,
+              "notWorthIt": 0,
+              "rate": null
+            }
+          },
+          "exposure": {
+            "exposed": 64,
+            "accepted": 10,
+            "acceptedRate": 0.15625,
+            "exposedSuggestionGroups": 29,
+            "byLeverageBucket": {
+              "unscored": {
+                "exposed": 50,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "0-39": {
+                "exposed": 0,
+                "accepted": 0,
+                "acceptedRate": null
+              },
+              "40-69": {
+                "exposed": 0,
+                "accepted": 0,
+                "acceptedRate": null
+              },
+              "70-89": {
+                "exposed": 12,
+                "accepted": 9,
+                "acceptedRate": 0.75
+              },
+              "90-100": {
+                "exposed": 2,
+                "accepted": 1,
+                "acceptedRate": 0.5
+              }
+            },
+            "byCategory": {
+              "content": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "correctness": {
+                "exposed": 20,
+                "accepted": 6,
+                "acceptedRate": 0.3
+              },
+              "followup": {
+                "exposed": 21,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "general": {
+                "exposed": 1,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "maintainability": {
+                "exposed": 5,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "performance": {
+                "exposed": 1,
+                "accepted": 1,
+                "acceptedRate": 1
+              },
+              "security": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0
+              },
+              "stability": {
+                "exposed": 7,
+                "accepted": 3,
+                "acceptedRate": 0.42857142857142855
+              },
+              "tests": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0
+              }
+            },
+            "acceptedSignals": 17,
+            "unbackedAccepted": 7,
+            "legacyExcluded": {
+              "exposed": 64,
+              "accepted": 10,
+              "acceptedRate": 0.15625,
+              "exposedSuggestionGroups": 29
+            },
+            "overall": {
+              "accepted": 10,
+              "exposed": 64,
+              "acceptedRate": 0.15625,
+              "exposedSuggestionGroups": 29,
+              "acceptedSignals": 17,
+              "unbackedAccepted": 7
+            },
+            "bySession": {
+              "32541c2e-01cc-4c77-bec3-91fc5d88585f": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "41e95559-55e3-4515-8a8b-881a238fd84e": {
+                "exposed": 2,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "64a1f219-3d1d-4ba5-835b-590e531bb4e5": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "857af85a-f2d2-45e0-add0-b3d98d36d2ad": {
+                "exposed": 1,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "bef75ffc-f24b-4fef-8ad7-33cc73cb44a1": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "d9e97f79-6e2e-4410-a104-7557cb2efe7f": {
+                "exposed": 2,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "ebcf7a21-9b63-4992-8a3e-901c19016610": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-008bc6e3-1340-4f88-b595-9a85d3ee14c6": {
+                "exposed": 2,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-0688fd74-3f56-45ab-9692-e6c4c4e6ca7e": {
+                "exposed": 4,
+                "accepted": 1,
+                "acceptedRate": 0.25,
+                "exposedSuggestionGroups": 2,
+                "acceptedSignals": 1,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-45ca26e2-0e25-4257-b0b2-65f0f7e11fc6": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-51f78a9e-0a22-4424-be09-300928dd9e31": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-6cfc2384-7564-4d55-914b-796aad513ec5": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-720f6d3f-ca00-4c41-9616-a195ecd9cfd1": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-7a377d01-d212-4b4d-a40f-4196ef4b322e": {
+                "exposed": 4,
+                "accepted": 2,
+                "acceptedRate": 0.5,
+                "exposedSuggestionGroups": 3,
+                "acceptedSignals": 2,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-aa801e1d-e034-4074-955b-04b1fad4f96f": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-ad90c1a2-cc17-433e-9973-74e40a0d10d2": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-b205d4a1-c635-42de-8fce-58bc2c492133": {
+                "exposed": 5,
+                "accepted": 1,
+                "acceptedRate": 0.2,
+                "exposedSuggestionGroups": 3,
+                "acceptedSignals": 6,
+                "unbackedAccepted": 5,
+                "hasExposure": true
+              },
+              "session-c04a8c98-c605-48a2-bb52-b5869fe1db45": {
+                "exposed": 3,
+                "accepted": 0,
+                "acceptedRate": 0,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 0,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              },
+              "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a": {
+                "exposed": 9,
+                "accepted": 5,
+                "acceptedRate": 0.5555555555555556,
+                "exposedSuggestionGroups": 5,
+                "acceptedSignals": 7,
+                "unbackedAccepted": 2,
+                "hasExposure": true
+              },
+              "session-d61765fd-3bba-4076-aaf1-9ba061d635c1": {
+                "exposed": 2,
+                "accepted": 1,
+                "acceptedRate": 0.5,
+                "exposedSuggestionGroups": 1,
+                "acceptedSignals": 1,
+                "unbackedAccepted": 0,
+                "hasExposure": true
+              }
+            }
+          }
+        }
+      },
+      "diagnosis": {
+        "acceptedSignals": 17,
+        "matchedAccepted": 10,
+        "unbackedAccepted": 7,
+        "recoverable": 0,
+        "unrecoverable": 7,
+        "byCause": {
+          "recoverable": 0,
+          "overwritten": 7,
+          "missing-suggestion-record": 0,
+          "candidate-not-found": 0,
+          "other": 0
+        },
+        "entries": [
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 8,
+            "baseSeq": 3296,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 7,
+            "baseSeq": 2867,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+            "turn": 108,
+            "baseSeq": 15670,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 12,
+            "baseSeq": 4260,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 9,
+            "baseSeq": 3354,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+            "turn": 11,
+            "baseSeq": 3645,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          },
+          {
+            "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+            "turn": 106,
+            "baseSeq": 15000,
+            "candidateIndex": 0,
+            "cause": "overwritten"
+          }
+        ]
+      }
+    }
+  ]
+}

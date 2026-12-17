@@ -27,8 +27,14 @@ import {
   systemPrompt,
 } from '../src/generate.ts'
 import { NEXTUP_DOMAIN_NAME } from '../src/records.ts'
-import { NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH } from '../src/rpc-contract.ts'
-import type { NextUpStorageRecord } from '../src/domain.ts'
+import { summarizeNextUpFeedback } from '../src/feedback.ts'
+import {
+  NEXTUP_FEEDBACK_ROUTE_PATH,
+  NEXTUP_GENERATE_ROUTE_PATH,
+  NEXTUP_ROUTE_METHOD,
+  NEXTUP_ROUTE_PATH,
+} from '../src/rpc-contract.ts'
+import type { NextUpFeedbackRecord, NextUpStorageRecord } from '../src/domain.ts'
 import type { NextUpSuggestion, NextUpTranscriptState } from '../src/types.ts'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE } from '../src/transcript.ts'
 import { createBenchSession, createFakeDomain, createFixtureSession, installFakeStorage, mountSessionBench } from './storage.ts'
@@ -381,10 +387,64 @@ describe('suggestionLanguage', () => {
     expect(suggestionLanguage([{ role: 'user', text: 'run it' }], history)).toBe('简体中文')
   })
 
-  it('switches to English once the recent user messages are no longer Chinese', () => {
+  it('keeps Chinese for an English quotation inside a long Chinese conversation', () => {
+    const history = [
+      { role: 'user' as const, text: '先看下这个迁移脚本' },
+      { role: 'assistant' as const, text: '已经检查完，下面列出几个问题。' },
+      { role: 'assistant' as const, text: '我继续处理了其余部分，全部使用中文回复。' },
+      { role: 'assistant' as const, text: '这里是剩余说明。' },
+    ]
+    const pairs = [
+      { role: 'user' as const, text: 'The fallback-control miss (control-holdout-vendor-wait scored as non-fallback) is still an open defect in the shipped prompt.' },
+      { role: 'assistant' as const, text: '已按你的要求处理，相关文档已更新。' },
+    ]
+    expect(suggestionLanguage(pairs, history)).toBe('简体中文')
+  })
+
+  it('stays English for a single English message with no Chinese context', () => {
+    expect(suggestionLanguage([
+      { role: 'user', text: 'The fallback-control miss is still an open defect.' },
+      { role: 'assistant', text: 'I have updated the ledger accordingly.' },
+    ])).toBe('English')
+  })
+
+  it('short-circuits to Chinese from exactly two Chinese users in the four-user window', () => {
+    const englishAssistant = (count: number) => Array.from(
+      { length: count },
+      (_, index) => ({ role: 'assistant' as const, text: 'English filler ' + String(index) }),
+    )
+    const history = [
+      { role: 'user' as const, text: '第一个中文问题' },
+      ...englishAssistant(4),
+      { role: 'user' as const, text: 'second English question' },
+      ...englishAssistant(4),
+      { role: 'user' as const, text: '第二个中文问题' },
+      ...englishAssistant(8),
+    ]
+    // The eight messages before the latest user are all English, so only
+    // the four-user-message window can select Chinese here.
+    expect(history.slice(-8).every(message => !/[一-龥]/.test(message.text))).toBe(true)
+    const englishQuote = 'The fallback-control miss is still an open defect in the shipped prompt.'
+    const fourUserWindow = [...history.filter(message => message.role === 'user'), { role: 'user' as const, text: englishQuote }].slice(-4)
+    expect(fourUserWindow.filter(message => /[一-龥]/.test(message.text))).toHaveLength(2)
+    for (const text of [englishQuote, '', '/usr/local/bin/node']) {
+      expect(suggestionLanguage([{ role: 'user', text }], history)).toBe('简体中文')
+    }
+    expect(suggestionLanguage([{ role: 'user', text: '' }])).toBe('English')
+    expect(suggestionLanguage([{ role: 'user', text: '/usr/local/bin/node' }])).toBe('English')
+  })
+  it('switches to English once the bounded Chinese context has rolled out', () => {
     const history = [
       { role: 'user' as const, text: '旧的中文提问' },
       { role: 'assistant' as const, text: '旧的中文回答' },
+      { role: 'user' as const, text: 'Switch to English from here.' },
+      { role: 'assistant' as const, text: 'Sure, I will reply in English.' },
+      { role: 'user' as const, text: 'Please run the tests.' },
+      { role: 'assistant' as const, text: 'The tests passed.' },
+      { role: 'user' as const, text: 'Now update the docs.' },
+      { role: 'assistant' as const, text: 'The docs are updated.' },
+      { role: 'user' as const, text: 'Thanks.' },
+      { role: 'assistant' as const, text: 'You are welcome.' },
     ]
     expect(suggestionLanguage([{ role: 'user', text: 'now write tests' }], history)).toBe('English')
   })
@@ -1844,6 +1904,7 @@ describe('NextUp task context in the mixed prompt', () => {
     appendTurn(session, 2, '下一步', '已完成')
     await settle()
     expect(requestText(adapter.requests[1])).not.toContain('[Task Context]')
+    expect(requestText(adapter.requests[1])).not.toContain('[Board Progress]')
   })
 
   it('uses task context from a manual generation request', async () => {
@@ -1862,5 +1923,325 @@ describe('NextUp task context in the mixed prompt', () => {
     expect(adapter.requests).toHaveLength(2)
     expect(requestText(adapter.requests[1])).toContain('[Task Context]')
     expect(requestText(adapter.requests[1])).toContain('Current milestone: Wire context into generation')
+  })
+})
+describe('NextUp feedback calibration context', () => {
+  const FEEDBACK: NextUpFeedbackRecord = {
+    version: 1, sessionId: 'other-session', turn: 2, baseSeq: 4, signal: 'worth_it', candidateIndex: 0,
+    candidateText: 'Fix the blocking path', kind: 'proactive', category: 'correctness', leverage: 90, createdAt: 1,
+  }
+  function requestText(request: GenerateOptions | undefined): string {
+    return request?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ') ?? ''
+  }
+
+  it('includes a feedback calibration block in automatic mixed generation when feedback rows exist', async () => {
+    const { ctx, domain } = await bench({ ...CONFIG, mode: 'mixed' })
+    domain.feedbackRecords.set('feedback-calibration-auto', FEEDBACK)
+    const adapter = new ImmediateAdapter('A[correctness][L90]: Fix the blocking path; Done when: replay passes.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('feedback-calibration-auto'))
+    appendTurn(session, 1, '修一下这个 bug', '修好了')
+    await settle()
+    expect(adapter.requests).toHaveLength(1)
+    const framed = requestText(adapter.requests[0])
+    expect(framed).toContain('[Feedback Calibration]')
+    expect(framed).toContain('rows: 1; suggestion groups: 1')
+    expect(framed).toContain('explicit worth_it: 1/1 (100%)')
+    expect(adapter.requests[0]?.system).toContain('弱先验参考')
+  })
+
+  it('reads feedback before manual mixed generation and leaves zero-feedback prompts unchanged', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed' })
+    const adapter = new ImmediateAdapter('A[correctness][L90]: Fix the blocking path; Done when: replay passes.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('feedback-calibration-manual'))
+    appendTurn(session, 1, '修一下这个 bug', '修好了')
+    await settle()
+    expect(adapter.requests).toHaveLength(1)
+    expect(requestText(adapter.requests[0])).not.toContain('[Feedback Calibration]')
+
+    domain.feedbackRecords.set('feedback-calibration-manual', FEEDBACK)
+    const response = await manual(routes, { sessionId: session.id })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ status: 'generated' })
+    expect(adapter.requests).toHaveLength(2)
+    expect(requestText(adapter.requests[1])).toContain('[Feedback Calibration]')
+    expect(requestText(adapter.requests[1])).toContain('rows: 1; suggestion groups: 1')
+  })
+
+  it('does not add feedback calibration to followup mode', async () => {
+    const { ctx, domain } = await bench({ ...CONFIG, mode: 'followup' })
+    domain.feedbackRecords.set('feedback-calibration-followup', FEEDBACK)
+    const adapter = new ImmediateAdapter('继续修复登录页')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('feedback-calibration-followup'))
+    appendTurn(session, 1, '修一下这个 bug', '修好了')
+    await settle()
+    expect(adapter.requests).toHaveLength(1)
+    expect(requestText(adapter.requests[0])).not.toContain('[Feedback Calibration]')
+  })
+})
+
+describe('NextUp board progress ledger', () => {
+  const BEFORE = {
+    title: 'Ship the board ledger', goal: 'Make next steps goal-driven', milestone: 'Record the first snapshot',
+    acceptanceCriteria: 'A changed snapshot is retained', openSubtasks: ['Add parser', 'Add prompt test'],
+    todoDone: 1, todoTotal: 3, progress: 40,
+  }
+  const AFTER = {
+    ...BEFORE, milestone: 'Feed the delta into the prompt', acceptanceCriteria: 'A changed snapshot is retained and shown',
+    openSubtasks: ['Add prompt test', 'Add README'], todoDone: 2, todoTotal: 3, progress: 60,
+  }
+  function requestText(request: GenerateOptions | undefined): string {
+    return request?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ') ?? ''
+  }
+
+  it('persists changed Task Context snapshots and feeds the Board Progress delta into mixed generation', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 2, maxInputBytes: 5000 })
+    const adapter = new ImmediateAdapter('A[correctness][L90]: Continue the current milestone; Done when: replay passes.')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('progress-ledger-host'))
+
+    await readRoute(routes, session.id, { taskContext: BEFORE })
+    expect(domain.progressRecords.size).toBe(1)
+    expect([...domain.progressRecords.values()][0]?.observations).toHaveLength(1)
+    await readRoute(routes, session.id, { taskContext: BEFORE })
+    expect([...domain.progressRecords.values()][0]?.observations).toHaveLength(1)
+
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    expect(adapter.requests).toHaveLength(1)
+    expect(requestText(adapter.requests[0])).not.toContain('[Board Progress]')
+
+    await readRoute(routes, session.id, { taskContext: AFTER })
+    const stored = [...domain.progressRecords.values()][0]
+    expect(stored?.observations).toHaveLength(2)
+    expect(stored?.observations[1]?.change).toMatchObject({
+      progressFrom: 40, progressTo: 60, todoDoneFrom: 1, todoDoneTo: 2,
+      removedOpenSubtasks: ['Add parser'], addedOpenSubtasks: ['Add README'],
+    })
+    expect(domain.progressPuts).toBe(2)
+
+    const response = await manual(routes, { sessionId: session.id })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ status: 'generated' })
+    expect(adapter.requests).toHaveLength(2)
+    const prompt = requestText(adapter.requests[1])
+    expect(prompt).toContain('[Board Progress]')
+    expect(prompt).toContain('Board progress: 40% → 60%')
+    expect(prompt).toContain('Todo progress: 1 → 2')
+    expect(prompt).toContain('no longer open: "Add parser"')
+    expect(prompt).toContain('milestone: Record the first snapshot → Feed the delta into the prompt')
+    expect(adapter.requests[1]?.system).toContain('若提供了 [Board Progress]')
+  })
+
+  it('does not feed Board Progress into followup mode but still records the ledger', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'followup' })
+    const adapter = new ImmediateAdapter('继续下一步')
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('progress-ledger-followup'))
+    await readRoute(routes, session.id, { taskContext: BEFORE })
+    await readRoute(routes, session.id, { taskContext: AFTER })
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    expect(domain.progressRecords.size).toBe(1)
+    expect(adapter.requests).toHaveLength(1)
+    expect(requestText(adapter.requests[0])).not.toContain('[Board Progress]')
+  })
+})
+
+describe('NextUp exposure denominator', () => {
+  const RAW = 'A[correctness][L90]: Fix the blocking path; Done when: replay passes.\nA[tests][L20]: Add a regression test for the replay path; Done when: it fails before the fix.\nF: continue'
+  function requestText(request: GenerateOptions | undefined): string {
+    return request?.messages[0]?.content
+      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
+      .map(block => block.text)
+      .join(' ') ?? ''
+  }
+
+  it('writes every generated candidate as an exposure row with rank/category/leverage', async () => {
+    const { ctx, domain } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 3, maxSuggestionChars: 360 })
+    const adapter = new ImmediateAdapter(RAW)
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('exposure-auto'))
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+
+    expect(adapter.requests).toHaveLength(1)
+    const stored = storedRecord(domain, session.id)!
+    const rows = [...domain.exposureRecords.values()].sort((a, b) => a.rank - b.rank)
+    expect(rows).toHaveLength(stored.suggestions.length)
+    expect(rows).toHaveLength(3)
+    expect(rows.map(row => [row.rank, row.candidateIndex, row.category, row.leverage, row.selectable])).toEqual([
+      [0, 0, 'correctness', 90, true],
+      [1, 1, 'tests', 20, true],
+      [2, 2, null, null, true],
+    ])
+    expect(rows.map(row => row.candidateText)).toEqual(['Fix the blocking path; Done when: replay passes.',
+      'Add a regression test for the replay path; Done when: it fails before the fix.', 'continue'])
+    expect(rows.every(row => row.turn === stored.turn && row.baseSeq === stored.baseSeq && row.sessionId === session.id)).toBe(true)
+    expect(domain.exposurePuts).toBe(3)
+    expect(summarizeNextUpFeedback([], rows).exposure).toMatchObject({ exposed: 3, accepted: 0, acceptedRate: 0 })
+  })
+
+  it('reports accepted/exposed rate in the next prompt after the top candidate is accepted', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 3 })
+    const adapter = new ImmediateAdapter(RAW)
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('exposure-accepted'))
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    const stored = storedRecord(domain, session.id)!
+    const response = await nextUpFeedback(routes, {
+      sessionId: session.id, turn: stored.turn, baseSeq: stored.baseSeq, candidateIndex: 0, signal: 'accepted',
+    })
+    expect(response.status).toBe(200)
+
+    const summary = summarizeNextUpFeedback([...domain.feedbackRecords.values()], [...domain.exposureRecords.values()])
+    expect(summary.exposure).toMatchObject({ exposed: 3, accepted: 1, acceptedRate: 1 / 3, exposedSuggestionGroups: 1 })
+    expect(summary.exposure.byLeverageBucket['90-100']).toEqual({ exposed: 1, accepted: 1, acceptedRate: 1 })
+    expect(summary.exposure.byLeverageBucket['0-39']).toEqual({ exposed: 1, accepted: 0, acceptedRate: 0 })
+    expect(summary.exposure.byCategory.correctness).toEqual({ exposed: 1, accepted: 1, acceptedRate: 1 })
+
+    const regenerated = await manual(routes, { sessionId: session.id })
+    expect(regenerated.status).toBe(200)
+    expect(await regenerated.json()).toMatchObject({ status: 'generated' })
+    expect(adapter.requests).toHaveLength(2)
+    expect(requestText(adapter.requests[1])).toContain('accepted/exposed: 1/3 (33%)')
+    expect(requestText(adapter.requests[1])).toContain('accepted/exposed by leverage bucket: unscored: 0/1, 0-39: 0/1, 90-100: 1/1')
+    expect(requestText(adapter.requests[1])).toContain('accepted/exposed by category: correctness: 1/1, followup: 0/1, tests: 0/1')
+    expect(domain.exposureRecords.size).toBe(3)
+  })
+
+  it('keeps a previous turn matched after later suggestion records overwrite the session record', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 3, maxSuggestionChars: 360 })
+    const adapter = new ImmediateAdapter(RAW)
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('exposure-record-overwrite'))
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    let stored = storedRecord(domain, session.id)!
+    const firstBaseSeq = stored.baseSeq
+    expect((await nextUpFeedback(routes, {
+      sessionId: session.id, turn: stored.turn, baseSeq: stored.baseSeq, candidateIndex: 0, signal: 'accepted',
+    })).status).toBe(200)
+    expect(domain.exposureRecords.size).toBe(3)
+
+    appendTurn(session, 2, '下一步', '已完成')
+    await settle()
+    expect(adapter.requests).toHaveLength(2)
+    stored = storedRecord(domain, session.id)!
+    expect(stored.turn).toBe(2)
+    expect(stored.baseSeq).not.toBe(firstBaseSeq)
+    expect(domain.exposureRecords.size).toBe(6)
+    let summary = summarizeNextUpFeedback([...domain.feedbackRecords.values()], [...domain.exposureRecords.values()])
+    expect(summary.exposure).toMatchObject({ accepted: 1, exposed: 6, acceptedRate: 1 / 6 })
+    expect(summary.exposure.bySession[session.id]).toMatchObject({ accepted: 1, acceptedSignals: 1, unbackedAccepted: 0 })
+
+    expect((await nextUpFeedback(routes, {
+      sessionId: session.id, turn: stored.turn, baseSeq: stored.baseSeq, candidateIndex: 0, signal: 'accepted',
+    })).status).toBe(200)
+    appendTurn(session, 3, '继续推进', '完成')
+    await settle()
+    expect(adapter.requests).toHaveLength(3)
+    expect(storedRecord(domain, session.id)?.turn).toBe(3)
+    summary = summarizeNextUpFeedback([...domain.feedbackRecords.values()], [...domain.exposureRecords.values()])
+    expect(summary.exposure).toMatchObject({
+      accepted: 2, exposed: 9, acceptedRate: 2 / 9, acceptedSignals: 2, unbackedAccepted: 0, legacyAccepted: 0,
+    })
+    expect(summary.exposure.overall.acceptedRate).toBe(2 / 9)
+  })
+
+  it('replaces the same group\'s exposure set on manual regeneration instead of stacking duplicates', async () => {
+    const { ctx, domain, routes } = await bench({ ...CONFIG, mode: 'mixed', maxCandidates: 3 })
+    const adapter = new ImmediateAdapter(RAW)
+    ctx.llm.registerAdapter(['main'], adapter)
+    const session = await createBenchSession(ctx, SessionId('exposure-manual'))
+    appendTurn(session, 1, '继续推进', '已更新')
+    await settle()
+    expect(domain.exposureRecords.size).toBe(3)
+    domain.exposureRecords.clear()
+    const response = await manual(routes, { sessionId: session.id })
+    expect(response.status).toBe(200)
+    expect(domain.exposureRecords.size).toBe(3)
+    expect([...domain.exposureRecords.values()].map(row => row.rank).sort()).toEqual([0, 1, 2])
+  })
+})
+
+async function nextUpFeedback(routes: FetchRouteStandin, body: unknown): Promise<Response> {
+  return routes.routes.get(NEXTUP_FEEDBACK_ROUTE_PATH)!.fetch(new Request('http://localhost' + NEXTUP_FEEDBACK_ROUTE_PATH, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  }))
+}
+describe('NextUp real-user feedback route', () => {
+  const RECORD: NextUpStorageRecord = {
+    version: 2, turn: 2, baseSeq: 5, acceptKey: 'Tab',
+    suggestions: [
+      { text: '低杠杆候选', truncated: false, kind: 'proactive', category: 'tests', leverage: 10 },
+      { text: '高杠杆候选', truncated: false, kind: 'proactive', category: 'correctness', leverage: 90 },
+      { text: '下一句 follow up', truncated: false, kind: 'followup' },
+    ],
+  }
+  const VALID = { sessionId: 'feedback-invalid', turn: 2, baseSeq: 5, candidateIndex: 0, signal: 'accepted' }
+  it('records against the displayed leverage-ranked candidate and ignores client text', async () => {
+    const { domain, routes } = await bench()
+    seedStored(domain, 'feedback-session', RECORD)
+    const response = await nextUpFeedback(routes, {
+      sessionId: 'feedback-session', turn: 2, baseSeq: 5, candidateIndex: 0, signal: 'worth_it',
+      candidateText: '伪造文本', leverage: 1,
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ status: 'recorded' })
+    expect(domain.feedbackRecords.size).toBe(1)
+    const entry = [...domain.feedbackRecords.values()][0]!
+    expect(entry).toMatchObject({
+      sessionId: 'feedback-session', turn: 2, baseSeq: 5, signal: 'worth_it',
+      candidateIndex: 0, candidateText: '高杠杆候选', kind: 'proactive',
+      category: 'correctness', leverage: 90,
+    })
+    expect(domain.records.get('feedback-session')?.suggestions).toHaveLength(3)
+    expect(domain.puts).toBe(0)
+  })
+  it('rejects malformed, out-of-range and stale feedback without writing rows', async () => {
+    const { domain, routes } = await bench()
+    seedStored(domain, 'feedback-invalid', RECORD)
+    expect((await nextUpFeedback(routes, '{')).status).toBe(400)
+    for (const body of [
+      { ...VALID, candidateIndex: 99 },
+      { ...VALID, candidateIndex: null },
+      { ...VALID, candidateIndex: 0, signal: 'dismissed' },
+      { ...VALID, signal: 'bogus' },
+    ]) expect((await nextUpFeedback(routes, body)).status).toBe(400)
+    expect((await nextUpFeedback(routes, { ...VALID, turn: 3 })).status).toBe(409)
+    expect((await nextUpFeedback(routes, { ...VALID, baseSeq: 6 })).status).toBe(409)
+    expect((await nextUpFeedback(routes, { ...VALID, sessionId: 'unknown' })).status).toBe(409)
+    expect(domain.feedbackRecords.size).toBe(0)
+  })
+  it('accepts dismissal, deduplicates repeated signals and uses one row per signal', async () => {
+    const { domain, routes } = await bench()
+    seedStored(domain, 'feedback-dedupe', RECORD)
+    const accepted = { sessionId: 'feedback-dedupe', turn: 2, baseSeq: 5, candidateIndex: 1, signal: 'accepted' }
+    expect((await nextUpFeedback(routes, accepted)).status).toBe(200)
+    expect((await nextUpFeedback(routes, accepted)).status).toBe(200)
+    expect(domain.feedbackRecords.size).toBe(1)
+    expect((await nextUpFeedback(routes, { ...accepted, signal: 'worth_it' })).status).toBe(200)
+    expect(domain.feedbackRecords.size).toBe(2)
+    const dismissed = await nextUpFeedback(routes, {
+      sessionId: 'feedback-dedupe', turn: 2, baseSeq: 5, candidateIndex: null, signal: 'dismissed',
+    })
+    expect(dismissed.status).toBe(200)
+    expect(domain.feedbackRecords.size).toBe(3)
+    const rows = [...domain.feedbackRecords.values()]
+    expect(rows.find(row => row.signal === 'dismissed'))
+      .toMatchObject({ candidateIndex: null, candidateText: null, leverage: null })
+    expect(rows.find(row => row.signal === 'accepted'))
+      .toMatchObject({ candidateIndex: 1, candidateText: '低杠杆候选', leverage: 10 })
   })
 })

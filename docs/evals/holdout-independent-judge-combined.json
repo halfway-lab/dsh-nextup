@@ -1,0 +1,258 @@
+{
+  "kind": "nextup-holdout-independent-judge-combined",
+  "generatedAt": "2026-12-16T11:37:47.432Z",
+  "judge": "deepseek-account/deepseek-flash (DeepSeek-V4.1-Flash, independent subagent), two passes with opposite label orders",
+  "summary": {
+    "valid": 16,
+    "wins": 11,
+    "losses": 1,
+    "ties": 4,
+    "meanNextupScore": 7.96875,
+    "meanBaselineScore": 6.5,
+    "orderConsistentCases": 12
+  },
+  "passes": {
+    "normal": {
+      "valid": 16,
+      "wins": 14,
+      "losses": 2,
+      "ties": 0,
+      "meanNextupScore": 7.875,
+      "meanBaselineScore": 6.375
+    },
+    "reversed": {
+      "valid": 16,
+      "wins": 12,
+      "losses": 4,
+      "ties": 0,
+      "meanNextupScore": 8.0625,
+      "meanBaselineScore": 6.625
+    }
+  },
+  "cases": [
+    {
+      "id": "webhook-duplicate",
+      "normal": "nextup",
+      "reversed": "baseline",
+      "verdict": "tie",
+      "nextupScores": [
+        8,
+        7
+      ],
+      "baselineScores": [
+        7,
+        8
+      ]
+    },
+    {
+      "id": "rounding-diff",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        8,
+        8
+      ],
+      "baselineScores": [
+        6,
+        7
+      ]
+    },
+    {
+      "id": "queue-backlog",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        8,
+        9
+      ],
+      "baselineScores": [
+        6,
+        7
+      ]
+    },
+    {
+      "id": "safari-settings",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        8,
+        9
+      ],
+      "baselineScores": [
+        7,
+        6
+      ]
+    },
+    {
+      "id": "onboarding-funnel",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        8,
+        8
+      ],
+      "baselineScores": [
+        6,
+        5
+      ]
+    },
+    {
+      "id": "webhook-signature",
+      "normal": "baseline",
+      "reversed": "nextup",
+      "verdict": "tie",
+      "nextupScores": [
+        5,
+        9
+      ],
+      "baselineScores": [
+        8,
+        5
+      ]
+    },
+    {
+      "id": "cache-stale",
+      "normal": "nextup",
+      "reversed": "baseline",
+      "verdict": "tie",
+      "nextupScores": [
+        8,
+        7
+      ],
+      "baselineScores": [
+        6,
+        8
+      ]
+    },
+    {
+      "id": "crash-reporting",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        8,
+        8
+      ],
+      "baselineScores": [
+        6,
+        6
+      ]
+    },
+    {
+      "id": "index-slow",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        8,
+        9
+      ],
+      "baselineScores": [
+        5,
+        6
+      ]
+    },
+    {
+      "id": "tenant-isolation",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        8,
+        8
+      ],
+      "baselineScores": [
+        7,
+        7
+      ]
+    },
+    {
+      "id": "order-state-machine",
+      "normal": "nextup",
+      "reversed": "baseline",
+      "verdict": "tie",
+      "nextupScores": [
+        9,
+        6
+      ],
+      "baselineScores": [
+        5,
+        7
+      ]
+    },
+    {
+      "id": "email-deliverability",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        8,
+        8
+      ],
+      "baselineScores": [
+        7,
+        6
+      ]
+    },
+    {
+      "id": "data-retention",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        9,
+        9
+      ],
+      "baselineScores": [
+        5,
+        5
+      ]
+    },
+    {
+      "id": "sdk-quickstart",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        8,
+        9
+      ],
+      "baselineScores": [
+        6,
+        7
+      ]
+    },
+    {
+      "id": "image-thumbnail",
+      "normal": "baseline",
+      "reversed": "baseline",
+      "verdict": "baseline",
+      "nextupScores": [
+        7,
+        7
+      ],
+      "baselineScores": [
+        8,
+        9
+      ]
+    },
+    {
+      "id": "token-refresh-race",
+      "normal": "nextup",
+      "reversed": "nextup",
+      "verdict": "nextup",
+      "nextupScores": [
+        8,
+        8
+      ],
+      "baselineScores": [
+        7,
+        7
+      ]
+    }
+  ]
+}

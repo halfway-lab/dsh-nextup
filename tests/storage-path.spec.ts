@@ -55,7 +55,7 @@ describe('the durable suggestion store', () => {
     expect(nextUpDomainSpec.name).toBe('nextup')
     expect(nextUpDomainSpec.version).toBe(1)
     expect(nextUpDomainSpec.invalidRecords).toBe('backup-and-skip')
-    expect(Object.keys(nextUpDomainSpec.tables)).toEqual(['sessions'])
+    expect(Object.keys(nextUpDomainSpec.tables)).toEqual(['sessions', 'feedback', 'exposure', 'progress'])
   })
 
   it('round-trips a suggestion through the store', async () => {
@@ -189,7 +189,7 @@ async function mount(reply = 'run the focused suite', seed?: Record<string, unkn
   ctx.provide('connection', {
     fetch: {
       register(route: { path: string; methods: readonly string[]; fetch: typeof handler }) {
-        expect([NEXTUP_ROUTE_PATH, `${NEXTUP_ROUTE_PATH}/generate`]).toContain(route.path)
+        expect([NEXTUP_ROUTE_PATH, `${NEXTUP_ROUTE_PATH}/generate`, `${NEXTUP_ROUTE_PATH}/feedback`]).toContain(route.path)
         expect(route.methods).toEqual([NEXTUP_ROUTE_METHOD])
         if (route.path === NEXTUP_ROUTE_PATH) handler = route.fetch
         return () => undefined

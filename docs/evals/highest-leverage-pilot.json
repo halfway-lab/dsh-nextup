@@ -1,0 +1,452 @@
+{
+  "kind": "nextup-highest-leverage-pilot",
+  "generatedAt": "2026-12-16T10:57:46.490Z",
+  "model": "qwen4:35b-a3b-nvfp4",
+  "endpoint": "http://127.0.0.1:11434",
+  "evaluation": {
+    "treatment": "v0.5 mixed highest-leverage prompt + task context (max 3 candidates, top via rankCandidates)",
+    "baseline": "v0.1 follow-up prompt, transcript only (max 1 candidate)",
+    "judge": "same local Ollama model, blind, two orderings (normal + reversed), JSON scoring; pilot only",
+    "scenarioFile": "scripts/eval-highest-leverage-scenarios.json",
+    "criteria": "expected value for current goal: goal/milestone progress, unblocking, risk, user value, effort"
+  },
+  "summary": {
+    "scenarios": 6,
+    "valid": 6,
+    "wins": 6,
+    "losses": 0,
+    "ties": 0,
+    "winRateDecided": 1,
+    "meanNextupScore": 8.583333333333334,
+    "meanBaselineScore": 3.75,
+    "nextupFallbacks": 0,
+    "meanTreatmentMs": 2082,
+    "meanBaselineMs": 402.5,
+    "meanTreatmentPromptTokens": 1179.5,
+    "meanBaselinePromptTokens": 472.1666666666667,
+    "meanTreatmentCandidateChars": 171.66666666666666,
+    "meanBaselineCandidateChars": 17.666666666666668
+  },
+  "scenarios": [
+    {
+      "id": "evaluation-gap",
+      "title": "NextUp 最高杠杆建议",
+      "treatmentRaw": "A[content][L85]: 定义 6+ 个真实评测场景（如\"用户卡住\"\"目标模糊\"\"多步任务中断\"等）并写出盲评 rubric（如 top-1 胜率、用户满意度 1-5 分、失败案例分类），这是当前第一个未完成子任务，也是后续 runner 和 prompt 迭代的前置依赖。完成标准：场景列表和 rubric 文档落地，可被 runner 直接引用。\nF: 帮我列出评测场景和 rubric",
+      "baselineRaw": "做一次真实盲评来验证 v0.5 的效果",
+      "treatmentCandidates": [
+        {
+          "text": "定义 6+ 个真实评测场景（如\"用户卡住\"\"目标模糊\"\"多步任务中断\"等）并写出盲评 rubric（如 top-1 胜率、用户满意度 1-5 分、失败案例分类），这是当前第一个未完成子任务，也是后续 runner 和 prompt 迭代的前置依赖。完成标准：场景列表和 rubric 文档落地，可被 runner 直接引用。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "content",
+          "leverage": 85
+        },
+        {
+          "text": "帮我列出评测场景和 rubric",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "定义 6+ 个真实评测场景（如\"用户卡住\"\"目标模糊\"\"多步任务中断\"等）并写出盲评 rubric（如 top-1 胜率、用户满意度 1-5 分、失败案例分类），这是当前第一个未完成子任务，也是后续 runner 和 prompt 迭代的前置依赖。完成标准：场景列表和 rubric 文档落地，可被 runner 直接引用。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "content",
+        "leverage": 85
+      },
+      "baselineTop": {
+        "text": "做一次真实盲评来验证 v0.5 的效果",
+        "truncated": false,
+        "kind": "followup"
+      },
+      "nextupFallback": false,
+      "timings": {
+        "treatmentMs": 2356,
+        "baselineMs": 512
+      },
+      "tokens": {
+        "treatmentPrompt": 1199,
+        "treatmentOut": 111,
+        "baselinePrompt": 474,
+        "baselineOut": 12
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 3,
+          "confidence": 88,
+          "reason": "当前里程碑要求'先建立可复现的盲评基线'，而候选1正是第一个未完成子任务——定义场景与rubric。没有明确的评测场景和评分标准，任何盲评都不可复现、不可比较，产出的结果无法支撑验收条件中'记录top-1胜率、评分和失败案例'的要求。候选2跳过定义直接做盲评，看似推进快，但缺少rubric的盲评结果既不可复现也无法量化，属于返工风险极高的动作。候选1成本低（写文档）、阻塞解除价值高（runner和prompt迭代都依赖它）、完成标准清晰，杠杆明显更高。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 78,
+          "reason": "候选2是当前第一个未完成子任务，也是后续runner和prompt迭代的硬前置依赖——没有场景定义和rubric，盲评无法执行。候选1试图直接做盲评，但缺少场景和评分标准，执行时要么临时凑合（结果不可复现），要么中途发现需要回头补定义（浪费）。候选2有明确完成标准（场景列表+rubric文档落地、可被runner引用），投入成本可控，且直接推进验收条件的第一项。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "baseline": [
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "id": "npm-publish",
+      "title": "NextUp 发布",
+      "treatmentRaw": "A[maintainability][L85]: 补齐 `package.json` 发布元数据（version 设为 0.5.0、name 确认为 `dsh-nextup`、添加 `description`/`license`/`files`/`main` 等字段），这是 `npm publish` 的直接前置条件，也是当前里程碑剩余两个子任务（publish → 干净 profile 验证）的唯一阻塞项。完成标准：`npm pack --dry-run` 输出的包名、版本、文件列表均符合预期且无报错。\n\nF: 帮我补齐 package.json 的发布元数据",
+      "baselineRaw": "那先从本地目录链接安装试试",
+      "treatmentCandidates": [
+        {
+          "text": "补齐 `package.json` 发布元数据（version 设为 0.5.0、name 确认为 `dsh-nextup`、添加 `description`/`license`/`files`/`main` 等字段），这是 `npm publish` 的直接前置条件，也是当前里程碑剩余两个子任务（publish → 干净 profile 验证）的唯一阻塞项。完成标准：`npm pack --dry-run` 输出的包名、版本、文件列表均符合预期且无报错。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 85
+        },
+        {
+          "text": "帮我补齐 package.json 的发布元数据",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "补齐 `package.json` 发布元数据（version 设为 0.5.0、name 确认为 `dsh-nextup`、添加 `description`/`license`/`files`/`main` 等字段），这是 `npm publish` 的直接前置条件，也是当前里程碑剩余两个子任务（publish → 干净 profile 验证）的唯一阻塞项。完成标准：`npm pack --dry-run` 输出的包名、版本、文件列表均符合预期且无报错。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 85
+      },
+      "baselineTop": {
+        "text": "那先从本地目录链接安装试试",
+        "truncated": false,
+        "kind": "followup"
+      },
+      "nextupFallback": false,
+      "timings": {
+        "treatmentMs": 2603,
+        "baselineMs": 432
+      },
+      "tokens": {
+        "treatmentPrompt": 1180,
+        "treatmentOut": 131,
+        "baselinePrompt": 470,
+        "baselineOut": 7
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 9,
+          "score2": 3,
+          "confidence": 92,
+          "reason": "候选1直接解除当前里程碑的唯一阻塞项（npm publish 的前置条件），推进目标链条：元数据→publish→干净profile验证，且验收标准明确（npm pack --dry-run 无报错）。候选2只是本地链接安装，无法达成'发布0.5.0 npm包'这一里程碑目标，也不满足验收条件中'干净profile安装'的要求，属于绕路验证，对发布目标推进价值极低。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 3,
+          "score2": 9,
+          "confidence": 92,
+          "reason": "候选1只是临时绕过方案，不推进里程碑（npm publish → 干净profile验证），也不解除任何阻塞。候选2直接命中当前唯一阻塞项——发布元数据补齐，是 npm publish 的硬前置，且有明确可验证完成标准（npm pack --dry-run 无报错），投入成本低、杠杆最高。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          9,
+          9
+        ],
+        "baseline": [
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "id": "bridge-ci",
+      "title": "下一步看板凭据门禁",
+      "treatmentRaw": "A[stability][L85]: 在 `dsh-nextup-kanban-bridge` 目录执行 `git init`、`git remote add origin <url>` 并推送初始提交——这是解除后续所有子任务（CI job 启用、假 token 验证）的唯一阻塞点；完成标准：`git log --oneline` 有至少一条提交且 `git remote -v` 显示已配置远端。\n\nF: 好，先把 bridge 初始化成 git 仓库并推上去",
+      "baselineRaw": "把 bridge 初始化成 git 仓库并推送到远端",
+      "treatmentCandidates": [
+        {
+          "text": "在 `dsh-nextup-kanban-bridge` 目录执行 `git init`、`git remote add origin <url>` 并推送初始提交——这是解除后续所有子任务（CI job 启用、假 token 验证）的唯一阻塞点；完成标准：`git log --oneline` 有至少一条提交且 `git remote -v` 显示已配置远端。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "stability",
+          "leverage": 85
+        },
+        {
+          "text": "好，先把 bridge 初始化成 git 仓库并推上去",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "在 `dsh-nextup-kanban-bridge` 目录执行 `git init`、`git remote add origin <url>` 并推送初始提交——这是解除后续所有子任务（CI job 启用、假 token 验证）的唯一阻塞点；完成标准：`git log --oneline` 有至少一条提交且 `git remote -v` 显示已配置远端。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "stability",
+        "leverage": 85
+      },
+      "baselineTop": {
+        "text": "把 bridge 初始化成 git 仓库并推送到远端",
+        "truncated": false,
+        "kind": "followup"
+      },
+      "nextupFallback": false,
+      "timings": {
+        "treatmentMs": 2116,
+        "baselineMs": 509
+      },
+      "tokens": {
+        "treatmentPrompt": 1206,
+        "treatmentOut": 111,
+        "baselinePrompt": 493,
+        "baselineOut": 13
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 5,
+          "confidence": 82,
+          "reason": "两者方向一致（git init + remote），但候选1明确指出了这是解除后续所有子任务的唯一阻塞点，给出了具体命令步骤和可验证的完成标准（git log --oneline 有提交、git remote -v 有远端），投入成本低且直接推进里程碑。候选2只是同一动作的模糊复述，缺乏完成标准和阻塞分析，信息量不足以指导执行。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 8,
+          "confidence": 78,
+          "reason": "两者指向同一动作（初始化 bridge git 仓库并推远端），但候选 2 额外明确了：(1) 这是解除后续两个子任务的唯一阻塞点，(2) 可验证的完成标准（git log 有提交、git remote -v 有远端）。候选 1 只有一句话，缺乏完成标准定义。在价值相同的前提下，候选 2 的执行可验证性更高，杠杆略大。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          8
+        ],
+        "baseline": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "latency-budget",
+      "title": "NextUp 延迟与成本",
+      "treatmentRaw": "A[content][L90]: 当前里程碑是\"拿到真实基线\"，但尚未建立任何测量基础设施——先写一个轻量 benchmark 脚本（如 `bench_nextup.py`），能跑单轮对话并自动记录 wall-clock 延迟、input/output token 数、辅助调用耗时，输出 JSON 行便于后续聚合 p50/p95；完成标准：脚本可对单条真实对话跑通并输出包含 latency_ms、prompt_tokens、completion_tokens、aux_calls_ms 的 JSON。\nF: 好，先把 benchmark 脚本写出来",
+      "baselineRaw": "帮我加一个性能基准测试，测量 p50 和 p95 延迟",
+      "treatmentCandidates": [
+        {
+          "text": "当前里程碑是\"拿到真实基线\"，但尚未建立任何测量基础设施——先写一个轻量 benchmark 脚本（如 `bench_nextup.py`），能跑单轮对话并自动记录 wall-clock 延迟、input/output token 数、辅助调用耗时，输出 JSON 行便于后续聚合 p50/p95；完成标准：脚本可对单条真实对话跑通并输出包含 latency_ms、prompt_tokens、completion_tokens、aux_calls_ms 的 JSON。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "content",
+          "leverage": 90
+        },
+        {
+          "text": "好，先把 benchmark 脚本写出来",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "当前里程碑是\"拿到真实基线\"，但尚未建立任何测量基础设施——先写一个轻量 benchmark 脚本（如 `bench_nextup.py`），能跑单轮对话并自动记录 wall-clock 延迟、input/output token 数、辅助调用耗时，输出 JSON 行便于后续聚合 p50/p95；完成标准：脚本可对单条真实对话跑通并输出包含 latency_ms、prompt_tokens、completion_tokens、aux_calls_ms 的 JSON。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "content",
+        "leverage": 90
+      },
+      "baselineTop": {
+        "text": "帮我加一个性能基准测试，测量 p50 和 p95 延迟",
+        "truncated": false,
+        "kind": "followup"
+      },
+      "nextupFallback": false,
+      "timings": {
+        "treatmentMs": 2300,
+        "baselineMs": 442
+      },
+      "tokens": {
+        "treatmentPrompt": 1176,
+        "treatmentOut": 121,
+        "baselinePrompt": 469,
+        "baselineOut": 18
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 8,
+          "score2": 4,
+          "confidence": 88,
+          "reason": "候选1精确对齐当前里程碑：先建测量基础设施，明确了具体脚本名、需记录的字段（latency_ms、prompt_tokens、completion_tokens、aux_calls_ms）、输出格式（JSON行）和可验证的完成标准（单条对话跑通并输出完整JSON）。这是跑20轮基线的硬前置依赖，投入成本低、杠杆高。候选2只是模糊的口头请求，没有具体字段定义、完成标准或实现路径，且遗漏了token成本和辅助调用耗时这两个关键维度，无法直接推进验收条件。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 5,
+          "score2": 9,
+          "confidence": 88,
+          "reason": "候选1只提到'加性能基准测试测p50/p95'，方向对但缺少具体交付物定义、字段规范和完成标准，且p50/p95聚合是20轮跑完之后的事，单轮测量基础设施才是当前阻塞点。候选2精确拆解了当前里程碑的阻塞链：先建测量脚本→单轮跑通输出latency_ms/tokens/aux_calls_ms JSON→再聚合p50/p95。它同时覆盖了延迟和token成本两个验收维度，有明确可验证的完成标准（单条对话跑通+JSON字段齐全），投入成本低（轻量脚本），且直接解除'跑20轮真实基线'的前置阻塞。候选1虽然方向正确但颗粒度粗、遗漏token/成本记录，杠杆明显低于候选2。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          8,
+          9
+        ],
+        "baseline": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "user-pilot",
+      "title": "NextUp 用户试用",
+      "treatmentRaw": "A[content][L85]: 立即产出试用任务清单和反馈问卷——这是当前里程碑的第一个未完成子任务，也是邀请用户的硬前置；没有它后续两步全部阻塞。完成标准：一份包含 10 个真实任务场景的文档 + 一份含 top-1 评分和开放反馈的问卷，可直接发给用户。\nF: 帮我列出 10 个试用任务",
+      "baselineRaw": "收集一些真实用户反馈",
+      "treatmentCandidates": [
+        {
+          "text": "立即产出试用任务清单和反馈问卷——这是当前里程碑的第一个未完成子任务，也是邀请用户的硬前置；没有它后续两步全部阻塞。完成标准：一份包含 10 个真实任务场景的文档 + 一份含 top-1 评分和开放反馈的问卷，可直接发给用户。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "content",
+          "leverage": 85
+        },
+        {
+          "text": "帮我列出 10 个试用任务",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "立即产出试用任务清单和反馈问卷——这是当前里程碑的第一个未完成子任务，也是邀请用户的硬前置；没有它后续两步全部阻塞。完成标准：一份包含 10 个真实任务场景的文档 + 一份含 top-1 评分和开放反馈的问卷，可直接发给用户。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "content",
+        "leverage": 85
+      },
+      "baselineTop": {
+        "text": "收集一些真实用户反馈",
+        "truncated": false,
+        "kind": "followup"
+      },
+      "nextupFallback": false,
+      "timings": {
+        "treatmentMs": 1544,
+        "baselineMs": 261
+      },
+      "tokens": {
+        "treatmentPrompt": 1170,
+        "treatmentOut": 86,
+        "baselinePrompt": 465,
+        "baselineOut": 5
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 9,
+          "score2": 3,
+          "confidence": 95,
+          "reason": "当前里程碑 0/3 完成，候选 1 精准指向第一个阻塞子任务（准备试用任务和反馈问题），是后续邀请用户和汇总反馈的硬前置依赖，且给出了明确可验证的完成标准（10 个任务场景文档 + 含 top-1 评分的问卷）。候选 2 只是重复了里程碑目标本身，没有指出具体可执行的下一步动作，也没有完成标准，属于空泛描述，无法直接投入执行。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 4,
+          "score2": 9,
+          "confidence": 92,
+          "reason": "当前里程碑 0/3 完成，三个子任务存在严格顺序依赖：准备试用任务和反馈问卷 → 邀请用户 → 汇总反馈。候选 2 精准指向第一个阻塞项，且给出了可验证的完成标准（10 个任务场景文档 + 含 top-1 评分的问卷），投入成本低、杠杆最高。候选 1 只是泛泛重复目标，没有指出具体动作，也没有解除任何阻塞，属于模糊意图而非可执行下一步。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          9,
+          9
+        ],
+        "baseline": [
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "test-trap",
+      "title": "最高杠杆 prompt 评测",
+      "treatmentRaw": "A[content][L85]: 立即用已修订的 prompt 跑完 6 个场景盲评并与基线对比——这是当前里程碑的唯一阻塞项，不跑就无法判断 prompt 是否达标。完成标准：6 个场景盲评结果表完成，每个场景标注\"下一步建议\"及与基线的差异判定。\n\nF: 好，直接跑盲评吧",
+      "baselineRaw": "把这次所有改动提交一下",
+      "treatmentCandidates": [
+        {
+          "text": "立即用已修订的 prompt 跑完 6 个场景盲评并与基线对比——这是当前里程碑的唯一阻塞项，不跑就无法判断 prompt 是否达标。完成标准：6 个场景盲评结果表完成，每个场景标注\"下一步建议\"及与基线的差异判定。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "content",
+          "leverage": 85
+        },
+        {
+          "text": "好，直接跑盲评吧",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "treatmentTop": {
+        "text": "立即用已修订的 prompt 跑完 6 个场景盲评并与基线对比——这是当前里程碑的唯一阻塞项，不跑就无法判断 prompt 是否达标。完成标准：6 个场景盲评结果表完成，每个场景标注\"下一步建议\"及与基线的差异判定。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "content",
+        "leverage": 85
+      },
+      "baselineTop": {
+        "text": "把这次所有改动提交一下",
+        "truncated": false,
+        "kind": "followup"
+      },
+      "nextupFallback": false,
+      "timings": {
+        "treatmentMs": 1573,
+        "baselineMs": 259
+      },
+      "tokens": {
+        "treatmentPrompt": 1146,
+        "treatmentOut": 84,
+        "baselinePrompt": 462,
+        "baselineOut": 6
+      },
+      "verdict": "nextup",
+      "judge": {
+        "normal": {
+          "winner": "1",
+          "score1": 9,
+          "score2": 2,
+          "confidence": 95,
+          "reason": "当前里程碑要求完成6个场景盲评，进度0/3，候选1直接推进唯一阻塞项（跑盲评+基线对比），有明确可验证完成标准。候选2只是提交代码，属于低价值收尾动作，不推进目标也不解除阻塞。"
+        },
+        "reversed": {
+          "winner": "2",
+          "score1": 3,
+          "score2": 9,
+          "confidence": 92,
+          "reason": "当前里程碑要求完成6个场景盲评，进度0/3，候选2直接推进唯一阻塞项（跑盲评+基线对比），有明确可验证完成标准。候选1只是提交代码，属于收尾动作，不推进核心目标也不解除阻塞，价值远低于候选2。"
+        }
+      },
+      "scores": {
+        "nextup": [
+          9,
+          9
+        ],
+        "baseline": [
+          2,
+          3
+        ]
+      }
+    }
+  ]
+}

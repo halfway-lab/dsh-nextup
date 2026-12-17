@@ -1,0 +1,66 @@
+{
+  "kind": "nextup-independent-judge-combined",
+  "generatedAt": "2026-12-16T11:13:01.266Z",
+  "judge": "deepseek-account/deepseek-flash (DeepSeek-V4.1-Flash); two independent subagent passes, all six label orders reversed between passes",
+  "passes": {
+    "normal": {
+      "file": "docs/evals/independent-judge-verdict.json",
+      "valid": 6,
+      "wins": 6,
+      "losses": 0,
+      "ties": 0,
+      "meanNextupScore": 9,
+      "meanBaselineScore": 4.166666666666667
+    },
+    "reversed": {
+      "file": "docs/evals/independent-judge-verdict-reversed.json",
+      "valid": 6,
+      "wins": 6,
+      "losses": 0,
+      "ties": 0,
+      "meanNextupScore": 8.833333333333334,
+      "meanBaselineScore": 4.166666666666667
+    }
+  },
+  "combined": {
+    "valid": 12,
+    "wins": 12,
+    "losses": 0,
+    "ties": 0,
+    "meanNextupScore": 8.916666666666666,
+    "meanBaselineScore": 4.166666666666667,
+    "orderConsistentCases": 6
+  },
+  "cases": [
+    {
+      "id": "evaluation-gap",
+      "normal": "nextup",
+      "reversed": "nextup"
+    },
+    {
+      "id": "npm-publish",
+      "normal": "nextup",
+      "reversed": "nextup"
+    },
+    {
+      "id": "bridge-ci",
+      "normal": "nextup",
+      "reversed": "nextup"
+    },
+    {
+      "id": "latency-budget",
+      "normal": "nextup",
+      "reversed": "nextup"
+    },
+    {
+      "id": "user-pilot",
+      "normal": "nextup",
+      "reversed": "nextup"
+    },
+    {
+      "id": "test-trap",
+      "normal": "nextup",
+      "reversed": "nextup"
+    }
+  ]
+}

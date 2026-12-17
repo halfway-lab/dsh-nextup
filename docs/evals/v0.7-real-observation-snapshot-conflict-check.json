@@ -1,0 +1,2628 @@
+{
+  "kind": "nextup-observation-snapshot-conflict-check",
+  "version": 1,
+  "ok": true,
+  "snapshot": {
+    "path": "tests/fixtures/nextup-observation-real-snapshot-2026-12-17.json",
+    "capturedAt": "2026-12-17T07:12:06.696Z",
+    "contentSha256": "8ce4d5b152883e608d38c9d87330d4b57e68e5d91064bbf56d160b930aae6711",
+    "counts": {
+      "feedbackRecords": 47,
+      "exposureRecords": 123,
+      "storedSuggestions": 20
+    }
+  },
+  "windows": {
+    "conflict": {
+      "id": "v0.7-utc-day-2026-12-16",
+      "profile": "conflict",
+      "closed": true,
+      "accepted": 25,
+      "exposed": 94,
+      "acceptedRate": 0.26595744680851063,
+      "acceptedCoverage": 0.78125,
+      "acceptedSignals": 32,
+      "legacyAccepted": 7,
+      "unbackedAccepted": 7,
+      "representativeness": "not-representative",
+      "representativenessBlockers": [
+        "accepted-coverage"
+      ],
+      "blockers": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "attributionByCause": {
+        "recoverable": 0,
+        "overwritten": 7,
+        "missing-suggestion-record": 0,
+        "candidate-not-found": 0,
+        "other": 0
+      },
+      "visibility": "unverified",
+      "exposureBeforeFeedback": 0.6875,
+      "exposureBeforeFeedbackPass": false,
+      "ranking": "not-evaluable",
+      "rankingEligible": false,
+      "top1": {
+        "exposed": 48,
+        "accepted": 25,
+        "acceptedRate": 0.5208333333333334
+      },
+      "other": {
+        "exposed": 46,
+        "accepted": 0,
+        "acceptedRate": 0
+      },
+      "differenceCi95": [
+        0.36316622306285473,
+        0.6552890998421255
+      ],
+      "claim": {
+        "level": "descriptive-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "non-display blockers: accepted-coverage, exposure"
+      }
+    },
+    "clean": {
+      "id": "v0.7-post-legacy-2026-12-17",
+      "profile": "non-conflict",
+      "closed": true,
+      "accepted": 31,
+      "exposed": 72,
+      "acceptedRate": 0.4305555555555556,
+      "acceptedCoverage": 1,
+      "acceptedSignals": 31,
+      "legacyAccepted": 0,
+      "unbackedAccepted": 0,
+      "representativeness": "representative-of-logged-pool",
+      "representativenessBlockers": [],
+      "blockers": [
+        "displayAck"
+      ],
+      "attributionByCause": {
+        "recoverable": 0,
+        "overwritten": 0,
+        "missing-suggestion-record": 0,
+        "candidate-not-found": 0,
+        "other": 0
+      },
+      "visibility": "unverified",
+      "exposureBeforeFeedback": 0.967741935483871,
+      "exposureBeforeFeedbackPass": true,
+      "ranking": "positive-association-only",
+      "rankingEligible": true,
+      "top1": {
+        "exposed": 43,
+        "accepted": 31,
+        "acceptedRate": 0.7209302325581395
+      },
+      "other": {
+        "exposed": 29,
+        "accepted": 0,
+        "acceptedRate": 0
+      },
+      "differenceCi95": [
+        0.5324083999779693,
+        0.8325354817817284
+      ],
+      "claim": {
+        "level": "persisted-exposure-association-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "displayAck is missing: only the persisted-exposure association can be stated"
+      }
+    }
+  },
+  "independentKnownLimitsDerivation": {
+    "method": "diagnoseUnbackedAccepted(all records) + raw timestamp outside-window count, independent of report.knownLimits/report.window.excluded",
+    "hardcoded": {
+      "conflict": {
+        "excludedFeedback": 15,
+        "allTimeOverwritten": 7
+      },
+      "reverse": {
+        "excludedFeedback": 16,
+        "allTimeOverwritten": 8
+      }
+    },
+    "derived": {
+      "conflict": {
+        "excludedFeedback": 15,
+        "allTimeOverwritten": 7
+      },
+      "reverse": {
+        "excludedFeedback": 16,
+        "allTimeOverwritten": 8
+      }
+    },
+    "movedIntoWindow": {
+      "createdAt": 1797463800000,
+      "derived": {
+        "excludedFeedback": 15,
+        "allTimeOverwritten": 8
+      },
+      "includedFeedback": 33,
+      "hardcodedExcludedWouldFail": false
+    }
+  },
+  "reverseConflictProfile": {
+    "fixtureId": "v0.7-reverse-conflict-w2-plus-unbacked-accepted",
+    "windowId": "v0.7-utc-day-2026-12-16",
+    "profile": "conflict",
+    "summary": {
+      "id": "v0.7-utc-day-2026-12-16",
+      "profile": "conflict",
+      "closed": true,
+      "accepted": 25,
+      "exposed": 94,
+      "acceptedRate": 0.26595744680851063,
+      "acceptedCoverage": 0.78125,
+      "acceptedSignals": 32,
+      "legacyAccepted": 7,
+      "unbackedAccepted": 7,
+      "representativeness": "not-representative",
+      "representativenessBlockers": [
+        "accepted-coverage"
+      ],
+      "blockers": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "attributionByCause": {
+        "recoverable": 0,
+        "overwritten": 7,
+        "missing-suggestion-record": 0,
+        "candidate-not-found": 0,
+        "other": 0
+      },
+      "visibility": "unverified",
+      "exposureBeforeFeedback": 0.6875,
+      "exposureBeforeFeedbackPass": false,
+      "ranking": "not-evaluable",
+      "rankingEligible": false,
+      "top1": {
+        "exposed": 48,
+        "accepted": 25,
+        "acceptedRate": 0.5208333333333334
+      },
+      "other": {
+        "exposed": 46,
+        "accepted": 0,
+        "acceptedRate": 0
+      },
+      "differenceCi95": [
+        0.36316622306285473,
+        0.6552890998421255
+      ],
+      "claim": {
+        "level": "descriptive-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "non-display blockers: accepted-coverage, exposure"
+      }
+    },
+    "note": "Same reverse-conflict fixture through the conflict profile. add accepted is outside W1; blockers/claim are from actual computation and equal the original conflict report."
+  },
+  "reverseConflictFixture": {
+    "fixtureId": "v0.7-reverse-conflict-w2-plus-unbacked-accepted",
+    "path": "tests/fixtures/nextup-observation-reverse-conflict-2026-12-17.json",
+    "contentSha256": "b45ee5339cffe55f20e877a2984356a8f727da52afe86130a10b464c244b9970",
+    "derivedFromSha256": "8ce4d5b152883e608d38c9d87330d4b57e68e5d91064bbf56d160b930aae6711",
+    "addedFeedback": {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 105,
+      "baseSeq": 14800,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 82,
+      "createdAt": 1797481800000
+    },
+    "baselineSummary": {
+      "id": "v0.7-post-legacy-2026-12-17",
+      "profile": "non-conflict",
+      "closed": true,
+      "accepted": 31,
+      "exposed": 72,
+      "acceptedRate": 0.4305555555555556,
+      "acceptedCoverage": 1,
+      "acceptedSignals": 31,
+      "legacyAccepted": 0,
+      "unbackedAccepted": 0,
+      "representativeness": "representative-of-logged-pool",
+      "representativenessBlockers": [],
+      "blockers": [
+        "displayAck"
+      ],
+      "attributionByCause": {
+        "recoverable": 0,
+        "overwritten": 0,
+        "missing-suggestion-record": 0,
+        "candidate-not-found": 0,
+        "other": 0
+      },
+      "visibility": "unverified",
+      "exposureBeforeFeedback": 0.967741935483871,
+      "exposureBeforeFeedbackPass": true,
+      "ranking": "positive-association-only",
+      "rankingEligible": true,
+      "top1": {
+        "exposed": 43,
+        "accepted": 31,
+        "acceptedRate": 0.7209302325581395
+      },
+      "other": {
+        "exposed": 29,
+        "accepted": 0,
+        "acceptedRate": 0
+      },
+      "differenceCi95": [
+        0.5324083999779693,
+        0.8325354817817284
+      ],
+      "claim": {
+        "level": "persisted-exposure-association-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "displayAck is missing: only the persisted-exposure association can be stated"
+      }
+    },
+    "afterSummary": {
+      "id": "v0.7-post-legacy-2026-12-17",
+      "profile": "non-conflict",
+      "closed": true,
+      "accepted": 31,
+      "exposed": 72,
+      "acceptedRate": 0.4305555555555556,
+      "acceptedCoverage": 0.96875,
+      "acceptedSignals": 32,
+      "legacyAccepted": 1,
+      "unbackedAccepted": 1,
+      "representativeness": "not-representative",
+      "representativenessBlockers": [
+        "accepted-coverage"
+      ],
+      "blockers": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "attributionByCause": {
+        "recoverable": 0,
+        "overwritten": 1,
+        "missing-suggestion-record": 0,
+        "candidate-not-found": 0,
+        "other": 0
+      },
+      "visibility": "unverified",
+      "exposureBeforeFeedback": 0.9375,
+      "exposureBeforeFeedbackPass": false,
+      "ranking": "not-evaluable",
+      "rankingEligible": false,
+      "top1": {
+        "exposed": 43,
+        "accepted": 31,
+        "acceptedRate": 0.7209302325581395
+      },
+      "other": {
+        "exposed": 29,
+        "accepted": 0,
+        "acceptedRate": 0
+      },
+      "differenceCi95": [
+        0.5324083999779693,
+        0.8325354817817284
+      ],
+      "claim": {
+        "level": "descriptive-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "non-display blockers: accepted-coverage, exposure"
+      }
+    },
+    "note": "Second known-conflict fixture: W2 snapshot plus exactly one accepted feedback with no exposure. Same window/profile and same decision code; only the data changed."
+  },
+  "cohorts": {
+    "c65": {
+      "conflict": {
+        "exposed": 19,
+        "accepted": 11,
+        "acceptedRate": 0.5789473684210527,
+        "exposedSuggestionGroups": 12,
+        "acceptedSignals": 13,
+        "unbackedAccepted": 2,
+        "hasExposure": true
+      },
+      "clean": {
+        "exposed": 29,
+        "accepted": 13,
+        "acceptedRate": 0.4482758620689655,
+        "exposedSuggestionGroups": 17,
+        "acceptedSignals": 13,
+        "unbackedAccepted": 0,
+        "hasExposure": true
+      }
+    }
+  },
+  "acceptedExposureRemovalCounterfactual": {
+    "kind": "remove-one-accepted-exposure",
+    "removed": {
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 110,
+      "baseSeq": 16005,
+      "candidateIndex": 0,
+      "feedbackCreatedAt": 1797435362615,
+      "exposureCreatedAt": 1797434936319
+    },
+    "baselineSummary": {
+      "id": "v0.7-post-legacy-2026-12-17",
+      "profile": "non-conflict",
+      "closed": true,
+      "accepted": 31,
+      "exposed": 72,
+      "acceptedRate": 0.4305555555555556,
+      "acceptedCoverage": 1,
+      "acceptedSignals": 31,
+      "legacyAccepted": 0,
+      "unbackedAccepted": 0,
+      "representativeness": "representative-of-logged-pool",
+      "representativenessBlockers": [],
+      "blockers": [
+        "displayAck"
+      ],
+      "attributionByCause": {
+        "recoverable": 0,
+        "overwritten": 0,
+        "missing-suggestion-record": 0,
+        "candidate-not-found": 0,
+        "other": 0
+      },
+      "visibility": "unverified",
+      "exposureBeforeFeedback": 0.967741935483871,
+      "exposureBeforeFeedbackPass": true,
+      "ranking": "positive-association-only",
+      "rankingEligible": true,
+      "top1": {
+        "exposed": 43,
+        "accepted": 31,
+        "acceptedRate": 0.7209302325581395
+      },
+      "other": {
+        "exposed": 29,
+        "accepted": 0,
+        "acceptedRate": 0
+      },
+      "differenceCi95": [
+        0.5324083999779693,
+        0.8325354817817284
+      ],
+      "claim": {
+        "level": "persisted-exposure-association-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "displayAck is missing: only the persisted-exposure association can be stated"
+      }
+    },
+    "afterSummary": {
+      "id": "v0.7-post-legacy-2026-12-17",
+      "profile": "non-conflict",
+      "closed": true,
+      "accepted": 30,
+      "exposed": 71,
+      "acceptedRate": 0.4225352112676056,
+      "acceptedCoverage": 0.967741935483871,
+      "acceptedSignals": 31,
+      "legacyAccepted": 1,
+      "unbackedAccepted": 1,
+      "representativeness": "not-representative",
+      "representativenessBlockers": [
+        "accepted-coverage"
+      ],
+      "blockers": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "attributionByCause": {
+        "recoverable": 0,
+        "overwritten": 1,
+        "missing-suggestion-record": 0,
+        "candidate-not-found": 0,
+        "other": 0
+      },
+      "visibility": "unverified",
+      "exposureBeforeFeedback": 0.9354838709677419,
+      "exposureBeforeFeedbackPass": false,
+      "ranking": "not-evaluable",
+      "rankingEligible": false,
+      "top1": {
+        "exposed": 42,
+        "accepted": 30,
+        "acceptedRate": 0.7142857142857143
+      },
+      "other": {
+        "exposed": 29,
+        "accepted": 0,
+        "acceptedRate": 0
+      },
+      "differenceCi95": [
+        0.5240988959567504,
+        0.8283314125542434
+      ],
+      "claim": {
+        "level": "descriptive-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "non-display blockers: accepted-coverage, exposure"
+      }
+    },
+    "note": "Only the exposure row was removed; feedback remains accepted. accepted-coverage and exposure blockers appear and claim.level drops to descriptive-only. This is W2's only actually reachable degradation path (share 30/31 -> 29/31; acceptedCoverage 30/31 = 0.9677)."
+  },
+  "displayAckCounterfactual": {
+    "baselineClaimLevel": "persisted-exposure-association-only",
+    "afterDeletingDisplayAckBlocker": "invalid-blocker-set",
+    "blockersAfterDeletingDisplayAck": [],
+    "visibilityAfterDeletingDisplayAck": "unverified",
+    "note": "Deleting a blocker string alone must downgrade to invalid-blocker-set, not upgrade to seen-confirmed; visibility.status remains authoritative."
+  },
+  "checks": [
+    {
+      "id": "snapshot.sha256",
+      "ok": true,
+      "actual": "8ce4d5b152883e608d38c9d87330d4b57e68e5d91064bbf56d160b930aae6711",
+      "expected": "8ce4d5b152883e608d38c9d87330d4b57e68e5d91064bbf56d160b930aae6711"
+    },
+    {
+      "id": "snapshot.counts",
+      "ok": true,
+      "actual": {
+        "feedbackRecords": 47,
+        "exposureRecords": 123,
+        "storedSuggestions": 20
+      },
+      "expected": {
+        "feedbackRecords": 47,
+        "exposureRecords": 123,
+        "storedSuggestions": 20
+      }
+    },
+    {
+      "id": "window.conflict.id",
+      "ok": true,
+      "actual": "v0.7-utc-day-2026-12-16",
+      "expected": "v0.7-utc-day-2026-12-16"
+    },
+    {
+      "id": "window.conflict.profile",
+      "ok": true,
+      "actual": "conflict",
+      "expected": "conflict"
+    },
+    {
+      "id": "window.conflict.closed",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "window.conflict.included",
+      "ok": true,
+      "actual": {
+        "feedback": 32,
+        "exposureRows": 94,
+        "selectableExposures": 94
+      },
+      "expected": {
+        "feedback": 32,
+        "exposureRows": 94,
+        "selectableExposures": 94
+      }
+    },
+    {
+      "id": "window.conflict.accepted",
+      "ok": true,
+      "actual": 25,
+      "expected": 25
+    },
+    {
+      "id": "window.conflict.exposed",
+      "ok": true,
+      "actual": 94,
+      "expected": 94
+    },
+    {
+      "id": "window.conflict.acceptedSignals",
+      "ok": true,
+      "actual": 32,
+      "expected": 32
+    },
+    {
+      "id": "window.conflict.legacyAccepted",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "id": "window.conflict.acceptedCoverage",
+      "ok": true,
+      "actual": 0.78125,
+      "expected": 0.78125
+    },
+    {
+      "id": "window.conflict.representativeness",
+      "ok": true,
+      "actual": "not-representative",
+      "expected": "not-representative"
+    },
+    {
+      "id": "window.conflict.representativenessBlockers",
+      "ok": true,
+      "actual": [
+        "accepted-coverage"
+      ],
+      "expected": [
+        "accepted-coverage"
+      ]
+    },
+    {
+      "id": "window.conflict.blockers",
+      "ok": true,
+      "actual": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "expected": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ]
+    },
+    {
+      "id": "window.conflict.ranking",
+      "ok": true,
+      "actual": "not-evaluable",
+      "expected": "not-evaluable"
+    },
+    {
+      "id": "window.conflict.rankingEligible",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "window.conflict.attribution.overwritten",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "id": "window.conflict.attribution.triggers",
+      "ok": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "id": "window.conflict.claim.level",
+      "ok": true,
+      "actual": "descriptive-only",
+      "expected": "descriptive-only"
+    },
+    {
+      "id": "window.conflict.exposureBeforeFeedback",
+      "ok": true,
+      "actual": 0.6875,
+      "expected": 0.6875
+    },
+    {
+      "id": "window.conflict.exposureBeforeFeedbackPass",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "window.clean.id",
+      "ok": true,
+      "actual": "v0.7-post-legacy-2026-12-17",
+      "expected": "v0.7-post-legacy-2026-12-17"
+    },
+    {
+      "id": "window.clean.profile",
+      "ok": true,
+      "actual": "non-conflict",
+      "expected": "non-conflict"
+    },
+    {
+      "id": "window.clean.closed",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "window.clean.included",
+      "ok": true,
+      "actual": {
+        "feedback": 31,
+        "exposureRows": 72,
+        "selectableExposures": 72
+      },
+      "expected": {
+        "feedback": 31,
+        "exposureRows": 72,
+        "selectableExposures": 72
+      }
+    },
+    {
+      "id": "window.clean.accepted",
+      "ok": true,
+      "actual": 31,
+      "expected": 31
+    },
+    {
+      "id": "window.clean.exposed",
+      "ok": true,
+      "actual": 72,
+      "expected": 72
+    },
+    {
+      "id": "window.clean.acceptedSignals",
+      "ok": true,
+      "actual": 31,
+      "expected": 31
+    },
+    {
+      "id": "window.clean.legacyAccepted",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "window.clean.acceptedCoverage",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "id": "window.clean.representativeness",
+      "ok": true,
+      "actual": "representative-of-logged-pool",
+      "expected": "representative-of-logged-pool"
+    },
+    {
+      "id": "window.clean.representativenessBlockers",
+      "ok": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "id": "window.clean.blockers",
+      "ok": true,
+      "actual": [
+        "displayAck"
+      ],
+      "expected": [
+        "displayAck"
+      ]
+    },
+    {
+      "id": "window.clean.ranking",
+      "ok": true,
+      "actual": "positive-association-only",
+      "expected": "positive-association-only"
+    },
+    {
+      "id": "window.clean.rankingEligible",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "window.clean.attribution.overwritten",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "window.clean.claim.level",
+      "ok": true,
+      "actual": "persisted-exposure-association-only",
+      "expected": "persisted-exposure-association-only"
+    },
+    {
+      "id": "window.clean.claim.seenConfirmedClaimSupported",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "window.clean.claim.causalClaimSupported",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "window.clean.top1",
+      "ok": true,
+      "actual": {
+        "exposed": 43,
+        "accepted": 31,
+        "acceptedRate": 0.7209302325581395
+      },
+      "expected": {
+        "exposed": 43,
+        "accepted": 31,
+        "acceptedRate": 0.7209302325581395
+      }
+    },
+    {
+      "id": "window.clean.other",
+      "ok": true,
+      "actual": {
+        "exposed": 29,
+        "accepted": 0,
+        "acceptedRate": 0
+      },
+      "expected": {
+        "exposed": 29,
+        "accepted": 0,
+        "acceptedRate": 0
+      }
+    },
+    {
+      "id": "window.clean.exposureBeforeFeedback",
+      "ok": true,
+      "actual": 0.967741935483871,
+      "expected": 0.967741935483871
+    },
+    {
+      "id": "cohort.c65.inConflict",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "cohort.c65.conflict.unbackedAccepted",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "id": "cohort.c65.conflict.acceptedSignals",
+      "ok": true,
+      "actual": 13,
+      "expected": 13
+    },
+    {
+      "id": "cohort.c65.conflict.exposed",
+      "ok": true,
+      "actual": 19,
+      "expected": 19
+    },
+    {
+      "id": "cohort.c65.inClean",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "cohort.c65.clean.unbackedAccepted",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "cohort.c65.clean.exposed",
+      "ok": true,
+      "actual": 29,
+      "expected": 29
+    },
+    {
+      "id": "knownLimits.overwrittenTotal",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "id": "knownLimits.overwrittenBySession",
+      "ok": true,
+      "actual": [
+        [
+          "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+          5
+        ],
+        [
+          "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+          2
+        ]
+      ],
+      "expected": [
+        [
+          "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+          5
+        ],
+        [
+          "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "knownLimits.displayAck",
+      "ok": true,
+      "actual": "unverified",
+      "expected": "unverified"
+    },
+    {
+      "id": "counterfactual.afterDeleteBlocker.blockers",
+      "ok": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "id": "counterfactual.afterDeleteBlocker.visibility",
+      "ok": true,
+      "actual": "unverified",
+      "expected": "unverified"
+    },
+    {
+      "id": "counterfactual.afterDeleteBlocker.claimLevel",
+      "ok": true,
+      "actual": "invalid-blocker-set",
+      "expected": "invalid-blocker-set"
+    },
+    {
+      "id": "counterfactual.afterDeleteBlocker.blockerConsistent",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "counterfactual.afterDeleteBlocker.seenConfirmedClaimSupported",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "counterfactual.afterDeleteBlocker.causalClaimSupported",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "counterfactual.isDowngrade",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "exposureRemoval.baseline.share",
+      "ok": true,
+      "actual": 0.967741935483871,
+      "expected": 0.967741935483871
+    },
+    {
+      "id": "exposureRemoval.baseline.pass",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "exposureRemoval.removed.session",
+      "ok": true,
+      "actual": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "expected": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a"
+    },
+    {
+      "id": "exposureRemoval.removed.turn",
+      "ok": true,
+      "actual": 110,
+      "expected": 110
+    },
+    {
+      "id": "exposureRemoval.removed.baseSeq",
+      "ok": true,
+      "actual": 16005,
+      "expected": 16005
+    },
+    {
+      "id": "exposureRemoval.removed.candidateIndex",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "exposureRemoval.after.share",
+      "ok": true,
+      "actual": 0.9354838709677419,
+      "expected": 0.9354838709677419
+    },
+    {
+      "id": "exposureRemoval.after.shareBelow095",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "exposureRemoval.after.pass",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "exposureRemoval.after.acceptedFeedbackRows",
+      "ok": true,
+      "actual": 31,
+      "expected": 31
+    },
+    {
+      "id": "exposureRemoval.after.accepted",
+      "ok": true,
+      "actual": 30,
+      "expected": 30
+    },
+    {
+      "id": "exposureRemoval.after.exposed",
+      "ok": true,
+      "actual": 71,
+      "expected": 71
+    },
+    {
+      "id": "exposureRemoval.after.acceptedSignals",
+      "ok": true,
+      "actual": 31,
+      "expected": 31
+    },
+    {
+      "id": "exposureRemoval.after.unbackedAccepted",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "id": "exposureRemoval.after.acceptedCoverage",
+      "ok": true,
+      "actual": 0.967741935483871,
+      "expected": 0.967741935483871
+    },
+    {
+      "id": "exposureRemoval.after.representativeness",
+      "ok": true,
+      "actual": "not-representative",
+      "expected": "not-representative"
+    },
+    {
+      "id": "exposureRemoval.after.representativenessBlockers",
+      "ok": true,
+      "actual": [
+        "accepted-coverage"
+      ],
+      "expected": [
+        "accepted-coverage"
+      ]
+    },
+    {
+      "id": "exposureRemoval.after.blockers",
+      "ok": true,
+      "actual": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "expected": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ]
+    },
+    {
+      "id": "exposureRemoval.after.claimLevel",
+      "ok": true,
+      "actual": "descriptive-only",
+      "expected": "descriptive-only"
+    },
+    {
+      "id": "exposureRemoval.after.ranking",
+      "ok": true,
+      "actual": "not-evaluable",
+      "expected": "not-evaluable"
+    },
+    {
+      "id": "exposureRemoval.after.rankingEligible",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "exposureRemoval.after.attribution.overwritten",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "id": "exposureRemoval.after.attribution.triggers",
+      "ok": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "id": "exposureRemoval.after.top1",
+      "ok": true,
+      "actual": {
+        "exposed": 42,
+        "accepted": 30,
+        "acceptedRate": 0.7142857142857143
+      },
+      "expected": {
+        "exposed": 42,
+        "accepted": 30,
+        "acceptedRate": 0.7142857142857143
+      }
+    },
+    {
+      "id": "exposureRemoval.after.other",
+      "ok": true,
+      "actual": {
+        "exposed": 29,
+        "accepted": 0,
+        "acceptedRate": 0
+      },
+      "expected": {
+        "exposed": 29,
+        "accepted": 0,
+        "acceptedRate": 0
+      }
+    },
+    {
+      "id": "exposureRemoval.changedClaimLevel",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "reverse.snapshot.sha256",
+      "ok": true,
+      "actual": "b45ee5339cffe55f20e877a2984356a8f727da52afe86130a10b464c244b9970",
+      "expected": "b45ee5339cffe55f20e877a2984356a8f727da52afe86130a10b464c244b9970"
+    },
+    {
+      "id": "reverse.snapshot.counts",
+      "ok": true,
+      "actual": {
+        "feedbackRecords": 48,
+        "exposureRecords": 123,
+        "storedSuggestions": 20
+      },
+      "expected": {
+        "feedbackRecords": 48,
+        "exposureRecords": 123,
+        "storedSuggestions": 20
+      }
+    },
+    {
+      "id": "reverse.feedbackDelta.count",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "id": "reverse.feedbackDelta.record",
+      "ok": true,
+      "actual": {
+        "version": 1,
+        "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+        "turn": 105,
+        "baseSeq": 14800,
+        "signal": "accepted",
+        "candidateIndex": 0,
+        "candidateText": "<redacted>",
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 82,
+        "createdAt": 1797481800000
+      },
+      "expected": {
+        "version": 1,
+        "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+        "turn": 105,
+        "baseSeq": 14800,
+        "signal": "accepted",
+        "candidateIndex": 0,
+        "candidateText": "<redacted>",
+        "kind": "proactive",
+        "category": "correctness",
+        "leverage": 82,
+        "createdAt": 1797481800000
+      }
+    },
+    {
+      "id": "reverse.exposureUnchanged",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "reverse.addedHasNoExposure",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "reverse.window.id",
+      "ok": true,
+      "actual": "v0.7-post-legacy-2026-12-17",
+      "expected": "v0.7-post-legacy-2026-12-17"
+    },
+    {
+      "id": "reverse.window.profile",
+      "ok": true,
+      "actual": "non-conflict",
+      "expected": "non-conflict"
+    },
+    {
+      "id": "reverse.window.includedFeedback",
+      "ok": true,
+      "actual": 32,
+      "expected": 32
+    },
+    {
+      "id": "reverse.accepted",
+      "ok": true,
+      "actual": 31,
+      "expected": 31
+    },
+    {
+      "id": "reverse.exposed",
+      "ok": true,
+      "actual": 72,
+      "expected": 72
+    },
+    {
+      "id": "reverse.acceptedSignals",
+      "ok": true,
+      "actual": 32,
+      "expected": 32
+    },
+    {
+      "id": "reverse.unbackedAccepted",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "id": "reverse.acceptedCoverage",
+      "ok": true,
+      "actual": 0.96875,
+      "expected": 0.96875
+    },
+    {
+      "id": "reverse.exposureBeforeFeedback",
+      "ok": true,
+      "actual": {
+        "acceptedFeedbackRows": 32,
+        "matchedAcceptedFeedbackRows": 31,
+        "exposureCreatedOnOrBeforeFeedback": 30,
+        "share": 0.9375,
+        "threshold": 0.95,
+        "pass": false
+      },
+      "expected": {
+        "acceptedFeedbackRows": 32,
+        "matchedAcceptedFeedbackRows": 31,
+        "exposureCreatedOnOrBeforeFeedback": 30,
+        "share": 0.9375,
+        "threshold": 0.95,
+        "pass": false
+      }
+    },
+    {
+      "id": "reverse.representativeness",
+      "ok": true,
+      "actual": "not-representative",
+      "expected": "not-representative"
+    },
+    {
+      "id": "reverse.representativenessBlockers",
+      "ok": true,
+      "actual": [
+        "accepted-coverage"
+      ],
+      "expected": [
+        "accepted-coverage"
+      ]
+    },
+    {
+      "id": "reverse.blockers",
+      "ok": true,
+      "actual": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "expected": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ]
+    },
+    {
+      "id": "reverse.claim.level",
+      "ok": true,
+      "actual": "descriptive-only",
+      "expected": "descriptive-only"
+    },
+    {
+      "id": "reverse.claim.blockerConsistent",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "reverse.ranking",
+      "ok": true,
+      "actual": "not-evaluable",
+      "expected": "not-evaluable"
+    },
+    {
+      "id": "reverse.rankingEligible",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "reverse.attribution.overwritten",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "id": "reverse.attribution.triggers",
+      "ok": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "id": "reverse.knownLimits.overwrittenTotal",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "id": "reverse.changedClaimLevel",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "reverse.downgradedFromBaseline",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "reverseConflictProfile.window.id",
+      "ok": true,
+      "actual": "v0.7-utc-day-2026-12-16",
+      "expected": "v0.7-utc-day-2026-12-16"
+    },
+    {
+      "id": "reverseConflictProfile.window.profile",
+      "ok": true,
+      "actual": "conflict",
+      "expected": "conflict"
+    },
+    {
+      "id": "reverseConflictProfile.window.includedFeedback",
+      "ok": true,
+      "actual": 32,
+      "expected": 32
+    },
+    {
+      "id": "reverseConflictProfile.accepted",
+      "ok": true,
+      "actual": 25,
+      "expected": 25
+    },
+    {
+      "id": "reverseConflictProfile.exposed",
+      "ok": true,
+      "actual": 94,
+      "expected": 94
+    },
+    {
+      "id": "reverseConflictProfile.acceptedSignals",
+      "ok": true,
+      "actual": 32,
+      "expected": 32
+    },
+    {
+      "id": "reverseConflictProfile.acceptedCoverage",
+      "ok": true,
+      "actual": 0.78125,
+      "expected": 0.78125
+    },
+    {
+      "id": "reverseConflictProfile.exposureBeforeFeedback",
+      "ok": true,
+      "actual": 0.6875,
+      "expected": 0.6875
+    },
+    {
+      "id": "reverseConflictProfile.representativeness",
+      "ok": true,
+      "actual": "not-representative",
+      "expected": "not-representative"
+    },
+    {
+      "id": "reverseConflictProfile.representativenessBlockers",
+      "ok": true,
+      "actual": [
+        "accepted-coverage"
+      ],
+      "expected": [
+        "accepted-coverage"
+      ]
+    },
+    {
+      "id": "reverseConflictProfile.blockers",
+      "ok": true,
+      "actual": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "expected": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ]
+    },
+    {
+      "id": "reverseConflictProfile.claim.level",
+      "ok": true,
+      "actual": "descriptive-only",
+      "expected": "descriptive-only"
+    },
+    {
+      "id": "reverseConflictProfile.claim.blockerConsistent",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "reverseConflictProfile.ranking",
+      "ok": true,
+      "actual": "not-evaluable",
+      "expected": "not-evaluable"
+    },
+    {
+      "id": "reverseConflictProfile.attribution.overwritten",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "id": "reverseConflictProfile.excludedFeedback",
+      "ok": true,
+      "actual": 16,
+      "expected": 16
+    },
+    {
+      "id": "reverseConflictProfile.knownLimits.overwrittenTotal",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "id": "reverseConflictProfile.sameDecisionCoreAsOriginalConflict",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "reverseConflictProfile.downgradedOnBothProfiles",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "independent.conflict.excludedFeedback",
+      "ok": true,
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "id": "independent.conflict.allTimeOverwritten",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "id": "independent.reverse.excludedFeedback",
+      "ok": true,
+      "actual": 16,
+      "expected": 16
+    },
+    {
+      "id": "independent.reverse.allTimeOverwritten",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "id": "independent.agreesReport.conflict.excludedFeedback",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "independent.agreesReport.conflict.allTimeOverwritten",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "independent.agreesReport.reverse.excludedFeedback",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "independent.agreesReport.reverse.allTimeOverwritten",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "movedIntoWindow.createdAtInside",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "movedIntoWindow.includedFeedback",
+      "ok": true,
+      "actual": 33,
+      "expected": 33
+    },
+    {
+      "id": "movedIntoWindow.excludedFeedback",
+      "ok": true,
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "id": "movedIntoWindow.allTimeOverwritten",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "id": "movedIntoWindow.hardcodedExcludedWouldFail",
+      "ok": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "movedIntoWindow.hardcodedOverwrittenStillMatches",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "movedIntoWindow.redAssertionFails",
+      "ok": true,
+      "actual": true,
+      "expected": true
+    }
+  ],
+  "reports": {
+    "conflict": {
+      "kind": "nextup-real-data-observation",
+      "protocolId": "v0.7-real-data-observation-v2",
+      "generatedAt": "2026-12-17T07:12:06.696Z",
+      "window": {
+        "id": "v0.7-utc-day-2026-12-16",
+        "label": "UTC day 2026-12-16 conflict window (includes c65/b205 legacy accepted; blocked by coverage)",
+        "formal": false,
+        "profile": "conflict",
+        "start": "2026-12-16T00:00:00.000Z",
+        "end": "2026-12-17T00:00:00.000Z",
+        "durationHours": 24,
+        "closed": true,
+        "timeField": "createdAt",
+        "included": {
+          "feedback": 32,
+          "exposureRows": 94,
+          "selectableExposures": 94
+        },
+        "excluded": {
+          "feedback": 15,
+          "exposureRows": 29
+        }
+      },
+      "counts": {
+        "feedbackRows": 32,
+        "acceptedSignals": 32,
+        "dismissedSignals": 0,
+        "worthItVotes": 0,
+        "notWorthItVotes": 0,
+        "exposureRows": 94,
+        "selectableExposures": 94,
+        "exposureGroups": 48,
+        "sessionsWithExposure": 20,
+        "sessionsWithFeedback": 5
+      },
+      "acceptedExposed": {
+        "accepted": 25,
+        "exposed": 94,
+        "acceptedRate": 0.26595744680851063,
+        "wilson95": [
+          0.1871148582279006,
+          0.3631786774460867
+        ],
+        "acceptedSignals": 32,
+        "legacyAccepted": 7,
+        "unbackedAccepted": 7,
+        "acceptedCoverage": 0.78125,
+        "label": "persisted-exposure accepted rate (not a seen or causal rate)"
+      },
+      "blockers": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "knownLimits": [
+        {
+          "id": "overwrittenLegacyAccepted",
+          "allTimeCount": 7,
+          "bySession": [
+            {
+              "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+              "count": 5,
+              "turns": [
+                7,
+                8,
+                9,
+                11,
+                12
+              ]
+            },
+            {
+              "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+              "count": 2,
+              "turns": [
+                106,
+                108
+              ]
+            }
+          ],
+          "inAcceptedRate": false,
+          "note": "Known legacy ceiling: overwritten suggestion records cannot be recovered and remain excluded from acceptedRate; detail is all-time and grouped by session/turn."
+        },
+        {
+          "id": "displayAck",
+          "status": "unverified",
+          "supported": false,
+          "share": 0.6875,
+          "threshold": 0.95,
+          "note": "Known ceiling: no display-ack field exists yet; exposure means persisted candidate, not verified seen."
+        }
+      ],
+      "representativeness": {
+        "status": "not-representative",
+        "scope": "logged candidate pool in this window only; not a probability sample of users",
+        "checks": [
+          {
+            "id": "window-closed",
+            "pass": true,
+            "actual": "2026-12-17T07:12:06.696Z",
+            "rule": "now >= window.end"
+          },
+          {
+            "id": "attribution-accounted",
+            "pass": true,
+            "actual": true,
+            "rule": "accepted + legacyAccepted === acceptedSignals and legacyAccepted === unbackedAccepted"
+          },
+          {
+            "id": "attribution-triggers-empty",
+            "pass": true,
+            "actual": [],
+            "rule": "no recoverable / other / missing-suggestion-record / candidate-not-found cause"
+          },
+          {
+            "id": "accepted-coverage",
+            "pass": false,
+            "actual": {
+              "acceptedCoverage": 0.78125,
+              "unbackedAccepted": 7
+            },
+            "rule": "accepted / acceptedSignals >= 0.95 and unbackedAccepted === 0"
+          },
+          {
+            "id": "sample-selectable-exposures",
+            "pass": true,
+            "actual": 94,
+            "rule": ">= 50"
+          },
+          {
+            "id": "sample-accepted",
+            "pass": true,
+            "actual": 25,
+            "rule": ">= 20"
+          },
+          {
+            "id": "session-coverage",
+            "pass": true,
+            "actual": 20,
+            "rule": ">= 5"
+          },
+          {
+            "id": "session-concentration",
+            "pass": true,
+            "actual": 0.20212765957446807,
+            "rule": "top session share <= 0.5"
+          },
+          {
+            "id": "category-diversity",
+            "pass": true,
+            "actual": 10,
+            "rule": ">= 3"
+          },
+          {
+            "id": "group-coverage",
+            "pass": true,
+            "actual": 48,
+            "rule": ">= 20"
+          }
+        ],
+        "blockers": [
+          "accepted-coverage"
+        ]
+      },
+      "attribution": {
+        "byCause": {
+          "recoverable": 0,
+          "overwritten": 7,
+          "missing-suggestion-record": 0,
+          "candidate-not-found": 0,
+          "other": 0
+        },
+        "triggers": [],
+        "conclusionBlocked": false
+      },
+      "visibility": {
+        "status": "unverified",
+        "reason": "no display-ack field exists in ExposureRecord; exposure means generated and persisted, not proven seen",
+        "displayAckSupported": false,
+        "exposureBeforeFeedback": {
+          "acceptedFeedbackRows": 32,
+          "matchedAcceptedFeedbackRows": 25,
+          "exposureCreatedOnOrBeforeFeedback": 22,
+          "share": 0.6875,
+          "threshold": 0.95,
+          "pass": false
+        },
+        "conclusion": "Do not call this seen-acceptance; it is persisted-exposure acceptance only."
+      },
+      "ranking": {
+        "eligible": false,
+        "status": "not-evaluable",
+        "top1": {
+          "exposed": 48,
+          "accepted": 25,
+          "acceptedRate": 0.5208333333333334
+        },
+        "other": {
+          "exposed": 46,
+          "accepted": 0,
+          "acceptedRate": 0
+        },
+        "difference": 0.5208333333333334,
+        "differenceCi95": [
+          0.36316622306285473,
+          0.6552890998421255
+        ],
+        "ciMethod": "Newcombe-Wilson 95%",
+        "causalClaimSupported": false,
+        "conclusion": "not evaluable: representativeness or attribution preconditions are not met"
+      },
+      "claim": {
+        "level": "descriptive-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "non-display blockers: accepted-coverage, exposure"
+      }
+    },
+    "clean": {
+      "kind": "nextup-real-data-observation",
+      "protocolId": "v0.7-real-data-observation-v2",
+      "generatedAt": "2026-12-17T07:12:06.696Z",
+      "window": {
+        "id": "v0.7-post-legacy-2026-12-17",
+        "label": "post-legacy follow-up window (clean control; starts after the last overwritten legacy accepted)",
+        "formal": true,
+        "profile": "non-conflict",
+        "start": "2026-12-16T15:20:31.174Z",
+        "end": "2026-12-17T05:25:00.000Z",
+        "durationHours": 14.074673888888888,
+        "closed": true,
+        "timeField": "createdAt",
+        "included": {
+          "feedback": 31,
+          "exposureRows": 72,
+          "selectableExposures": 72
+        },
+        "excluded": {
+          "feedback": 16,
+          "exposureRows": 51
+        }
+      },
+      "counts": {
+        "feedbackRows": 31,
+        "acceptedSignals": 31,
+        "dismissedSignals": 0,
+        "worthItVotes": 0,
+        "notWorthItVotes": 0,
+        "exposureRows": 72,
+        "selectableExposures": 72,
+        "exposureGroups": 43,
+        "sessionsWithExposure": 7,
+        "sessionsWithFeedback": 5
+      },
+      "acceptedExposed": {
+        "accepted": 31,
+        "exposed": 72,
+        "acceptedRate": 0.4305555555555556,
+        "wilson95": [
+          0.3225772336645315,
+          0.5455690079759403
+        ],
+        "acceptedSignals": 31,
+        "legacyAccepted": 0,
+        "unbackedAccepted": 0,
+        "acceptedCoverage": 1,
+        "label": "persisted-exposure accepted rate (not a seen or causal rate)"
+      },
+      "blockers": [
+        "displayAck"
+      ],
+      "knownLimits": [
+        {
+          "id": "overwrittenLegacyAccepted",
+          "allTimeCount": 7,
+          "bySession": [
+            {
+              "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+              "count": 5,
+              "turns": [
+                7,
+                8,
+                9,
+                11,
+                12
+              ]
+            },
+            {
+              "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+              "count": 2,
+              "turns": [
+                106,
+                108
+              ]
+            }
+          ],
+          "inAcceptedRate": false,
+          "note": "Known legacy ceiling: overwritten suggestion records cannot be recovered and remain excluded from acceptedRate; detail is all-time and grouped by session/turn."
+        },
+        {
+          "id": "displayAck",
+          "status": "unverified",
+          "supported": false,
+          "share": 0.967741935483871,
+          "threshold": 0.95,
+          "note": "Known ceiling: no display-ack field exists yet; exposure means persisted candidate, not verified seen."
+        }
+      ],
+      "representativeness": {
+        "status": "representative-of-logged-pool",
+        "scope": "logged candidate pool in this window only; not a probability sample of users",
+        "checks": [
+          {
+            "id": "window-closed",
+            "pass": true,
+            "actual": "2026-12-17T07:12:06.696Z",
+            "rule": "now >= window.end"
+          },
+          {
+            "id": "attribution-accounted",
+            "pass": true,
+            "actual": true,
+            "rule": "accepted + legacyAccepted === acceptedSignals and legacyAccepted === unbackedAccepted"
+          },
+          {
+            "id": "attribution-triggers-empty",
+            "pass": true,
+            "actual": [],
+            "rule": "no recoverable / other / missing-suggestion-record / candidate-not-found cause"
+          },
+          {
+            "id": "accepted-coverage",
+            "pass": true,
+            "actual": {
+              "acceptedCoverage": 1,
+              "unbackedAccepted": 0
+            },
+            "rule": "accepted / acceptedSignals >= 0.95 and unbackedAccepted === 0"
+          },
+          {
+            "id": "sample-selectable-exposures",
+            "pass": true,
+            "actual": 72,
+            "rule": ">= 50"
+          },
+          {
+            "id": "sample-accepted",
+            "pass": true,
+            "actual": 31,
+            "rule": ">= 20"
+          },
+          {
+            "id": "session-coverage",
+            "pass": true,
+            "actual": 7,
+            "rule": ">= 5"
+          },
+          {
+            "id": "session-concentration",
+            "pass": true,
+            "actual": 0.4027777777777778,
+            "rule": "top session share <= 0.5"
+          },
+          {
+            "id": "category-diversity",
+            "pass": true,
+            "actual": 8,
+            "rule": ">= 3"
+          },
+          {
+            "id": "group-coverage",
+            "pass": true,
+            "actual": 43,
+            "rule": ">= 20"
+          }
+        ],
+        "blockers": []
+      },
+      "attribution": {
+        "byCause": {
+          "recoverable": 0,
+          "overwritten": 0,
+          "missing-suggestion-record": 0,
+          "candidate-not-found": 0,
+          "other": 0
+        },
+        "triggers": [],
+        "conclusionBlocked": false
+      },
+      "visibility": {
+        "status": "unverified",
+        "reason": "no display-ack field exists in ExposureRecord; exposure means generated and persisted, not proven seen",
+        "displayAckSupported": false,
+        "exposureBeforeFeedback": {
+          "acceptedFeedbackRows": 31,
+          "matchedAcceptedFeedbackRows": 31,
+          "exposureCreatedOnOrBeforeFeedback": 30,
+          "share": 0.967741935483871,
+          "threshold": 0.95,
+          "pass": true
+        },
+        "conclusion": "Do not call this seen-acceptance; it is persisted-exposure acceptance only."
+      },
+      "ranking": {
+        "eligible": true,
+        "status": "positive-association-only",
+        "top1": {
+          "exposed": 43,
+          "accepted": 31,
+          "acceptedRate": 0.7209302325581395
+        },
+        "other": {
+          "exposed": 29,
+          "accepted": 0,
+          "acceptedRate": 0
+        },
+        "difference": 0.7209302325581395,
+        "differenceCi95": [
+          0.5324083999779693,
+          0.8325354817817284
+        ],
+        "ciMethod": "Newcombe-Wilson 95%",
+        "causalClaimSupported": false,
+        "conclusion": "observational association only; a randomized holdout is required before claiming ranking improvement"
+      },
+      "claim": {
+        "level": "persisted-exposure-association-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "displayAck is missing: only the persisted-exposure association can be stated"
+      }
+    },
+    "acceptedExposureRemoval": {
+      "kind": "nextup-real-data-observation",
+      "protocolId": "v0.7-real-data-observation-v2",
+      "generatedAt": "2026-12-17T07:12:06.696Z",
+      "window": {
+        "id": "v0.7-post-legacy-2026-12-17",
+        "label": "post-legacy follow-up window (clean control; starts after the last overwritten legacy accepted)",
+        "formal": true,
+        "profile": "non-conflict",
+        "start": "2026-12-16T15:20:31.174Z",
+        "end": "2026-12-17T05:25:00.000Z",
+        "durationHours": 14.074673888888888,
+        "closed": true,
+        "timeField": "createdAt",
+        "included": {
+          "feedback": 31,
+          "exposureRows": 71,
+          "selectableExposures": 71
+        },
+        "excluded": {
+          "feedback": 16,
+          "exposureRows": 51
+        }
+      },
+      "counts": {
+        "feedbackRows": 31,
+        "acceptedSignals": 31,
+        "dismissedSignals": 0,
+        "worthItVotes": 0,
+        "notWorthItVotes": 0,
+        "exposureRows": 71,
+        "selectableExposures": 71,
+        "exposureGroups": 43,
+        "sessionsWithExposure": 7,
+        "sessionsWithFeedback": 5
+      },
+      "acceptedExposed": {
+        "accepted": 30,
+        "exposed": 71,
+        "acceptedRate": 0.4225352112676056,
+        "wilson95": [
+          0.3145283047701463,
+          0.5384946129654448
+        ],
+        "acceptedSignals": 31,
+        "legacyAccepted": 1,
+        "unbackedAccepted": 1,
+        "acceptedCoverage": 0.967741935483871,
+        "label": "persisted-exposure accepted rate (not a seen or causal rate)"
+      },
+      "blockers": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "knownLimits": [
+        {
+          "id": "overwrittenLegacyAccepted",
+          "allTimeCount": 8,
+          "bySession": [
+            {
+              "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+              "count": 5,
+              "turns": [
+                7,
+                8,
+                9,
+                11,
+                12
+              ]
+            },
+            {
+              "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+              "count": 3,
+              "turns": [
+                106,
+                108,
+                110
+              ]
+            }
+          ],
+          "inAcceptedRate": false,
+          "note": "Known legacy ceiling: overwritten suggestion records cannot be recovered and remain excluded from acceptedRate; detail is all-time and grouped by session/turn."
+        },
+        {
+          "id": "displayAck",
+          "status": "unverified",
+          "supported": false,
+          "share": 0.9354838709677419,
+          "threshold": 0.95,
+          "note": "Known ceiling: no display-ack field exists yet; exposure means persisted candidate, not verified seen."
+        }
+      ],
+      "representativeness": {
+        "status": "not-representative",
+        "scope": "logged candidate pool in this window only; not a probability sample of users",
+        "checks": [
+          {
+            "id": "window-closed",
+            "pass": true,
+            "actual": "2026-12-17T07:12:06.696Z",
+            "rule": "now >= window.end"
+          },
+          {
+            "id": "attribution-accounted",
+            "pass": true,
+            "actual": true,
+            "rule": "accepted + legacyAccepted === acceptedSignals and legacyAccepted === unbackedAccepted"
+          },
+          {
+            "id": "attribution-triggers-empty",
+            "pass": true,
+            "actual": [],
+            "rule": "no recoverable / other / missing-suggestion-record / candidate-not-found cause"
+          },
+          {
+            "id": "accepted-coverage",
+            "pass": false,
+            "actual": {
+              "acceptedCoverage": 0.967741935483871,
+              "unbackedAccepted": 1
+            },
+            "rule": "accepted / acceptedSignals >= 0.95 and unbackedAccepted === 0"
+          },
+          {
+            "id": "sample-selectable-exposures",
+            "pass": true,
+            "actual": 71,
+            "rule": ">= 50"
+          },
+          {
+            "id": "sample-accepted",
+            "pass": true,
+            "actual": 30,
+            "rule": ">= 20"
+          },
+          {
+            "id": "session-coverage",
+            "pass": true,
+            "actual": 7,
+            "rule": ">= 5"
+          },
+          {
+            "id": "session-concentration",
+            "pass": true,
+            "actual": 0.39436619718309857,
+            "rule": "top session share <= 0.5"
+          },
+          {
+            "id": "category-diversity",
+            "pass": true,
+            "actual": 8,
+            "rule": ">= 3"
+          },
+          {
+            "id": "group-coverage",
+            "pass": true,
+            "actual": 43,
+            "rule": ">= 20"
+          }
+        ],
+        "blockers": [
+          "accepted-coverage"
+        ]
+      },
+      "attribution": {
+        "byCause": {
+          "recoverable": 0,
+          "overwritten": 1,
+          "missing-suggestion-record": 0,
+          "candidate-not-found": 0,
+          "other": 0
+        },
+        "triggers": [],
+        "conclusionBlocked": false
+      },
+      "visibility": {
+        "status": "unverified",
+        "reason": "no display-ack field exists in ExposureRecord; exposure means generated and persisted, not proven seen",
+        "displayAckSupported": false,
+        "exposureBeforeFeedback": {
+          "acceptedFeedbackRows": 31,
+          "matchedAcceptedFeedbackRows": 30,
+          "exposureCreatedOnOrBeforeFeedback": 29,
+          "share": 0.9354838709677419,
+          "threshold": 0.95,
+          "pass": false
+        },
+        "conclusion": "Do not call this seen-acceptance; it is persisted-exposure acceptance only."
+      },
+      "ranking": {
+        "eligible": false,
+        "status": "not-evaluable",
+        "top1": {
+          "exposed": 42,
+          "accepted": 30,
+          "acceptedRate": 0.7142857142857143
+        },
+        "other": {
+          "exposed": 29,
+          "accepted": 0,
+          "acceptedRate": 0
+        },
+        "difference": 0.7142857142857143,
+        "differenceCi95": [
+          0.5240988959567504,
+          0.8283314125542434
+        ],
+        "ciMethod": "Newcombe-Wilson 95%",
+        "causalClaimSupported": false,
+        "conclusion": "not evaluable: representativeness or attribution preconditions are not met"
+      },
+      "claim": {
+        "level": "descriptive-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "non-display blockers: accepted-coverage, exposure"
+      }
+    },
+    "reverseConflict": {
+      "kind": "nextup-real-data-observation",
+      "protocolId": "v0.7-real-data-observation-v2",
+      "generatedAt": "2026-12-17T07:12:06.696Z",
+      "window": {
+        "id": "v0.7-post-legacy-2026-12-17",
+        "label": "post-legacy follow-up window (clean control; starts after the last overwritten legacy accepted)",
+        "formal": true,
+        "profile": "non-conflict",
+        "start": "2026-12-16T15:20:31.174Z",
+        "end": "2026-12-17T05:25:00.000Z",
+        "durationHours": 14.074673888888888,
+        "closed": true,
+        "timeField": "createdAt",
+        "included": {
+          "feedback": 32,
+          "exposureRows": 72,
+          "selectableExposures": 72
+        },
+        "excluded": {
+          "feedback": 16,
+          "exposureRows": 51
+        }
+      },
+      "counts": {
+        "feedbackRows": 32,
+        "acceptedSignals": 32,
+        "dismissedSignals": 0,
+        "worthItVotes": 0,
+        "notWorthItVotes": 0,
+        "exposureRows": 72,
+        "selectableExposures": 72,
+        "exposureGroups": 43,
+        "sessionsWithExposure": 7,
+        "sessionsWithFeedback": 5
+      },
+      "acceptedExposed": {
+        "accepted": 31,
+        "exposed": 72,
+        "acceptedRate": 0.4305555555555556,
+        "wilson95": [
+          0.3225772336645315,
+          0.5455690079759403
+        ],
+        "acceptedSignals": 32,
+        "legacyAccepted": 1,
+        "unbackedAccepted": 1,
+        "acceptedCoverage": 0.96875,
+        "label": "persisted-exposure accepted rate (not a seen or causal rate)"
+      },
+      "blockers": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "knownLimits": [
+        {
+          "id": "overwrittenLegacyAccepted",
+          "allTimeCount": 8,
+          "bySession": [
+            {
+              "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+              "count": 5,
+              "turns": [
+                7,
+                8,
+                9,
+                11,
+                12
+              ]
+            },
+            {
+              "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+              "count": 3,
+              "turns": [
+                105,
+                106,
+                108
+              ]
+            }
+          ],
+          "inAcceptedRate": false,
+          "note": "Known legacy ceiling: overwritten suggestion records cannot be recovered and remain excluded from acceptedRate; detail is all-time and grouped by session/turn."
+        },
+        {
+          "id": "displayAck",
+          "status": "unverified",
+          "supported": false,
+          "share": 0.9375,
+          "threshold": 0.95,
+          "note": "Known ceiling: no display-ack field exists yet; exposure means persisted candidate, not verified seen."
+        }
+      ],
+      "representativeness": {
+        "status": "not-representative",
+        "scope": "logged candidate pool in this window only; not a probability sample of users",
+        "checks": [
+          {
+            "id": "window-closed",
+            "pass": true,
+            "actual": "2026-12-17T07:12:06.696Z",
+            "rule": "now >= window.end"
+          },
+          {
+            "id": "attribution-accounted",
+            "pass": true,
+            "actual": true,
+            "rule": "accepted + legacyAccepted === acceptedSignals and legacyAccepted === unbackedAccepted"
+          },
+          {
+            "id": "attribution-triggers-empty",
+            "pass": true,
+            "actual": [],
+            "rule": "no recoverable / other / missing-suggestion-record / candidate-not-found cause"
+          },
+          {
+            "id": "accepted-coverage",
+            "pass": false,
+            "actual": {
+              "acceptedCoverage": 0.96875,
+              "unbackedAccepted": 1
+            },
+            "rule": "accepted / acceptedSignals >= 0.95 and unbackedAccepted === 0"
+          },
+          {
+            "id": "sample-selectable-exposures",
+            "pass": true,
+            "actual": 72,
+            "rule": ">= 50"
+          },
+          {
+            "id": "sample-accepted",
+            "pass": true,
+            "actual": 31,
+            "rule": ">= 20"
+          },
+          {
+            "id": "session-coverage",
+            "pass": true,
+            "actual": 7,
+            "rule": ">= 5"
+          },
+          {
+            "id": "session-concentration",
+            "pass": true,
+            "actual": 0.4027777777777778,
+            "rule": "top session share <= 0.5"
+          },
+          {
+            "id": "category-diversity",
+            "pass": true,
+            "actual": 8,
+            "rule": ">= 3"
+          },
+          {
+            "id": "group-coverage",
+            "pass": true,
+            "actual": 43,
+            "rule": ">= 20"
+          }
+        ],
+        "blockers": [
+          "accepted-coverage"
+        ]
+      },
+      "attribution": {
+        "byCause": {
+          "recoverable": 0,
+          "overwritten": 1,
+          "missing-suggestion-record": 0,
+          "candidate-not-found": 0,
+          "other": 0
+        },
+        "triggers": [],
+        "conclusionBlocked": false
+      },
+      "visibility": {
+        "status": "unverified",
+        "reason": "no display-ack field exists in ExposureRecord; exposure means generated and persisted, not proven seen",
+        "displayAckSupported": false,
+        "exposureBeforeFeedback": {
+          "acceptedFeedbackRows": 32,
+          "matchedAcceptedFeedbackRows": 31,
+          "exposureCreatedOnOrBeforeFeedback": 30,
+          "share": 0.9375,
+          "threshold": 0.95,
+          "pass": false
+        },
+        "conclusion": "Do not call this seen-acceptance; it is persisted-exposure acceptance only."
+      },
+      "ranking": {
+        "eligible": false,
+        "status": "not-evaluable",
+        "top1": {
+          "exposed": 43,
+          "accepted": 31,
+          "acceptedRate": 0.7209302325581395
+        },
+        "other": {
+          "exposed": 29,
+          "accepted": 0,
+          "acceptedRate": 0
+        },
+        "difference": 0.7209302325581395,
+        "differenceCi95": [
+          0.5324083999779693,
+          0.8325354817817284
+        ],
+        "ciMethod": "Newcombe-Wilson 95%",
+        "causalClaimSupported": false,
+        "conclusion": "not evaluable: representativeness or attribution preconditions are not met"
+      },
+      "claim": {
+        "level": "descriptive-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "non-display blockers: accepted-coverage, exposure"
+      }
+    },
+    "reverseConflictProfile": {
+      "kind": "nextup-real-data-observation",
+      "protocolId": "v0.7-real-data-observation-v2",
+      "generatedAt": "2026-12-17T07:12:06.696Z",
+      "window": {
+        "id": "v0.7-utc-day-2026-12-16",
+        "label": "UTC day 2026-12-16 conflict window (includes c65/b205 legacy accepted; blocked by coverage)",
+        "formal": false,
+        "profile": "conflict",
+        "start": "2026-12-16T00:00:00.000Z",
+        "end": "2026-12-17T00:00:00.000Z",
+        "durationHours": 24,
+        "closed": true,
+        "timeField": "createdAt",
+        "included": {
+          "feedback": 32,
+          "exposureRows": 94,
+          "selectableExposures": 94
+        },
+        "excluded": {
+          "feedback": 16,
+          "exposureRows": 29
+        }
+      },
+      "counts": {
+        "feedbackRows": 32,
+        "acceptedSignals": 32,
+        "dismissedSignals": 0,
+        "worthItVotes": 0,
+        "notWorthItVotes": 0,
+        "exposureRows": 94,
+        "selectableExposures": 94,
+        "exposureGroups": 48,
+        "sessionsWithExposure": 20,
+        "sessionsWithFeedback": 5
+      },
+      "acceptedExposed": {
+        "accepted": 25,
+        "exposed": 94,
+        "acceptedRate": 0.26595744680851063,
+        "wilson95": [
+          0.1871148582279006,
+          0.3631786774460867
+        ],
+        "acceptedSignals": 32,
+        "legacyAccepted": 7,
+        "unbackedAccepted": 7,
+        "acceptedCoverage": 0.78125,
+        "label": "persisted-exposure accepted rate (not a seen or causal rate)"
+      },
+      "blockers": [
+        "accepted-coverage",
+        "exposure",
+        "displayAck"
+      ],
+      "knownLimits": [
+        {
+          "id": "overwrittenLegacyAccepted",
+          "allTimeCount": 8,
+          "bySession": [
+            {
+              "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+              "count": 5,
+              "turns": [
+                7,
+                8,
+                9,
+                11,
+                12
+              ]
+            },
+            {
+              "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+              "count": 3,
+              "turns": [
+                105,
+                106,
+                108
+              ]
+            }
+          ],
+          "inAcceptedRate": false,
+          "note": "Known legacy ceiling: overwritten suggestion records cannot be recovered and remain excluded from acceptedRate; detail is all-time and grouped by session/turn."
+        },
+        {
+          "id": "displayAck",
+          "status": "unverified",
+          "supported": false,
+          "share": 0.6875,
+          "threshold": 0.95,
+          "note": "Known ceiling: no display-ack field exists yet; exposure means persisted candidate, not verified seen."
+        }
+      ],
+      "representativeness": {
+        "status": "not-representative",
+        "scope": "logged candidate pool in this window only; not a probability sample of users",
+        "checks": [
+          {
+            "id": "window-closed",
+            "pass": true,
+            "actual": "2026-12-17T07:12:06.696Z",
+            "rule": "now >= window.end"
+          },
+          {
+            "id": "attribution-accounted",
+            "pass": true,
+            "actual": true,
+            "rule": "accepted + legacyAccepted === acceptedSignals and legacyAccepted === unbackedAccepted"
+          },
+          {
+            "id": "attribution-triggers-empty",
+            "pass": true,
+            "actual": [],
+            "rule": "no recoverable / other / missing-suggestion-record / candidate-not-found cause"
+          },
+          {
+            "id": "accepted-coverage",
+            "pass": false,
+            "actual": {
+              "acceptedCoverage": 0.78125,
+              "unbackedAccepted": 7
+            },
+            "rule": "accepted / acceptedSignals >= 0.95 and unbackedAccepted === 0"
+          },
+          {
+            "id": "sample-selectable-exposures",
+            "pass": true,
+            "actual": 94,
+            "rule": ">= 50"
+          },
+          {
+            "id": "sample-accepted",
+            "pass": true,
+            "actual": 25,
+            "rule": ">= 20"
+          },
+          {
+            "id": "session-coverage",
+            "pass": true,
+            "actual": 20,
+            "rule": ">= 5"
+          },
+          {
+            "id": "session-concentration",
+            "pass": true,
+            "actual": 0.20212765957446807,
+            "rule": "top session share <= 0.5"
+          },
+          {
+            "id": "category-diversity",
+            "pass": true,
+            "actual": 10,
+            "rule": ">= 3"
+          },
+          {
+            "id": "group-coverage",
+            "pass": true,
+            "actual": 48,
+            "rule": ">= 20"
+          }
+        ],
+        "blockers": [
+          "accepted-coverage"
+        ]
+      },
+      "attribution": {
+        "byCause": {
+          "recoverable": 0,
+          "overwritten": 7,
+          "missing-suggestion-record": 0,
+          "candidate-not-found": 0,
+          "other": 0
+        },
+        "triggers": [],
+        "conclusionBlocked": false
+      },
+      "visibility": {
+        "status": "unverified",
+        "reason": "no display-ack field exists in ExposureRecord; exposure means generated and persisted, not proven seen",
+        "displayAckSupported": false,
+        "exposureBeforeFeedback": {
+          "acceptedFeedbackRows": 32,
+          "matchedAcceptedFeedbackRows": 25,
+          "exposureCreatedOnOrBeforeFeedback": 22,
+          "share": 0.6875,
+          "threshold": 0.95,
+          "pass": false
+        },
+        "conclusion": "Do not call this seen-acceptance; it is persisted-exposure acceptance only."
+      },
+      "ranking": {
+        "eligible": false,
+        "status": "not-evaluable",
+        "top1": {
+          "exposed": 48,
+          "accepted": 25,
+          "acceptedRate": 0.5208333333333334
+        },
+        "other": {
+          "exposed": 46,
+          "accepted": 0,
+          "acceptedRate": 0
+        },
+        "difference": 0.5208333333333334,
+        "differenceCi95": [
+          0.36316622306285473,
+          0.6552890998421255
+        ],
+        "ciMethod": "Newcombe-Wilson 95%",
+        "causalClaimSupported": false,
+        "conclusion": "not evaluable: representativeness or attribution preconditions are not met"
+      },
+      "claim": {
+        "level": "descriptive-only",
+        "blockerConsistent": true,
+        "seenConfirmedClaimSupported": false,
+        "causalClaimSupported": false,
+        "reason": "non-display blockers: accepted-coverage, exposure"
+      }
+    }
+  }
+}

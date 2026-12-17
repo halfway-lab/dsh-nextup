@@ -6,6 +6,7 @@ import type {} from './action-locales.ts'
 import type { SuggestionActionKey } from './action-locales.ts'
 import { isDirectionFallbackNote, rankCandidates } from './candidate-ranking.ts'
 import { candidateSelectionKey, useCandidateSelection } from './candidate-selection.ts'
+import { sendNextUpFeedback } from './feedback.ts'
 import { requestSuggestion, useSuggestionSource } from './suggestion-source.ts'
 import type { NextUpCandidateKind } from '../types.ts'
 
@@ -150,6 +151,10 @@ export function SuggestionActions({ sessionId, useSession, useInput, inputAction
     if (chosen === undefined) return
     accepted.current = true
     inputActions.setDraft(chosen.text)
+    void sendNextUpFeedback({
+      sessionId, turn: suggestion.turn, baseSeq: suggestion.baseSeq,
+      candidateIndex: index, signal: 'accepted',
+    })
   }
 
   const generate = async (): Promise<void> => {

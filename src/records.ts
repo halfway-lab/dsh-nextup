@@ -10,10 +10,13 @@
  */
 
 import { z } from 'zod'
+import { createHash } from 'node:crypto'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { NextUpStorageRecord } from './domain.ts'
+import type { NextUpExposureRecord, NextUpFeedbackRecord, NextUpStorageRecord } from './domain.ts'
+import { exposureStorageKey } from './exposure.ts'
+import { nextUpProgressLedgerSchema, progressStorageKey, type NextUpProgressLedger } from './progress-ledger.ts'
 import type { NextUpSuggestion } from './types.ts'
 
 /** The stored-record name; also the domain's identity on the medium. */
@@ -27,6 +30,37 @@ const candidateSchema = z.object({
   category: z.enum(['correctness', 'tests', 'performance', 'security', 'stability', 'content', 'ux', 'maintainability', 'general']).optional(),
   leverage: z.number().int().min(0).max(100).optional(),
 })
+
+/** Validates one durable real-user feedback record. */
+const feedbackRecordSchema = z.object({
+  version: z.literal(1),
+  sessionId: z.string().min(1).max(512),
+  turn: z.number().int().nonnegative(),
+  baseSeq: z.number().int().nonnegative(),
+  signal: z.enum(['accepted', 'dismissed', 'worth_it', 'not_worth_it']),
+  candidateIndex: z.number().int().nonnegative().nullable(),
+  candidateText: z.string().min(1).nullable(),
+  kind: z.enum(['followup', 'proactive']).nullable(),
+  category: z.enum(['correctness', 'tests', 'performance', 'security', 'stability', 'content', 'ux', 'maintainability', 'general']).nullable(),
+  leverage: z.number().int().min(0).max(100).nullable(),
+  createdAt: z.number().int().nonnegative(),
+}) as unknown as z.ZodType<NextUpFeedbackRecord>
+
+/** Validates one exposure-denominator row (one per generated candidate). */
+const exposureRecordSchema = z.object({
+  version: z.literal(1),
+  sessionId: z.string().min(1).max(512),
+  turn: z.number().int().positive(),
+  baseSeq: z.number().int().nonnegative(),
+  rank: z.number().int().nonnegative(),
+  candidateIndex: z.number().int().nonnegative(),
+  candidateText: z.string().min(1),
+  kind: z.enum(['followup', 'proactive']),
+  category: z.enum(['correctness', 'tests', 'performance', 'security', 'stability', 'content', 'ux', 'maintainability', 'general']).nullable(),
+  leverage: z.number().int().min(0).max(100).nullable(),
+  selectable: z.boolean(),
+  createdAt: z.number().int().nonnegative(),
+}) as unknown as z.ZodType<NextUpExposureRecord>
 
 /** Validates one stored suggestion record at the durable boundary. */
 const storedSuggestionSchema = z.object({
@@ -42,10 +76,10 @@ const storedSuggestionSchema = z.object({
 }) as unknown as z.ZodType<NextUpStorageRecord>
 
 /**
- * The suggestion domain: one `sessions` table keyed by session id, each record
- * the complete latest suggestion (whole-value discipline — the record is
- * replaced, never patched). `per-record` layout keeps a write to one session's
- * document rather than the whole unit.
+ * The suggestion domain: a `sessions` table keyed by session id (the complete
+ * latest suggestion, whole-value — replaced, never patched) plus the additive
+ * `feedback` table of bounded real-user signals. `per-record` layout keeps a
+ * write to one small document rather than the whole unit.
  *
  * `invalidRecords: 'backup-and-skip'`: a record that fails the schema is
  * disposable derived data, so it must never cost the boot — the domain layer
@@ -56,7 +90,15 @@ export const nextUpDomainSpec = defineDomain({
   version: 1,
   layout: 'per-record',
   invalidRecords: 'backup-and-skip',
-  tables: { sessions: domainTable<SessionId, NextUpStorageRecord>(storedSuggestionSchema) },
+  // feedback is additive: existing version-1 session records remain valid;
+  // the new table simply starts empty and the per-record layout reads absent
+  // rows as absent. Feedback rows are deliberately disposable derived data.
+  tables: {
+    sessions: domainTable<SessionId, NextUpStorageRecord>(storedSuggestionSchema),
+    feedback: domainTable<string, NextUpFeedbackRecord>(feedbackRecordSchema),
+    exposure: domainTable<string, NextUpExposureRecord>(exposureRecordSchema),
+    progress: domainTable<string, NextUpProgressLedger>(nextUpProgressLedgerSchema),
+  },
 })
 
 /** The opened suggestion domain (its `sessions` table is the read/write face). */
@@ -149,4 +191,66 @@ export async function clearSuggestion(
   sessionId: SessionId,
 ): Promise<boolean> {
   return await domain.table('sessions').delete(sessionId)
+}
+
+/**
+ * Deterministic per-record key for one feedback signal. The per-record layout
+ * accepts only [a-zA-Z0-9_-], so session ids are hashed instead of used raw.
+ */
+export function feedbackStorageKey(record: Pick<NextUpFeedbackRecord,
+  'sessionId' | 'turn' | 'baseSeq' | 'signal' | 'candidateIndex'>): string {
+  const identity = JSON.stringify([
+    record.sessionId, record.turn, record.baseSeq, record.signal, record.candidateIndex,
+  ])
+  return 'fb-' + createHash('sha256').update(identity).digest('hex').slice(0, 32)
+}
+
+/** Persist one feedback event (same key overwrites its earlier timestamp). */
+export async function writeFeedback(
+  domain: NextUpDomain,
+  record: NextUpFeedbackRecord,
+): Promise<void> {
+  await domain.table('feedback').put(feedbackStorageKey(record), record)
+}
+
+/** Read every feedback row; used by the export/aggregate step, not by UI reads. */
+export function readFeedback(domain: NextUpDomain): NextUpFeedbackRecord[] {
+  return [...domain.table('feedback').entries()].map(([, record]) => record)
+}
+
+/** Read one session's durable board-progress ledger, if any. */
+export function readProgressLedger(domain: NextUpDomain, sessionId: string): NextUpProgressLedger | undefined {
+  return domain.table('progress').get(progressStorageKey(sessionId)) as NextUpProgressLedger | undefined
+}
+
+/** Write one session's durable board-progress ledger. */
+export async function writeProgressLedger(domain: NextUpDomain, ledger: NextUpProgressLedger): Promise<void> {
+  await domain.table('progress').put(progressStorageKey(ledger.sessionId), ledger)
+}
+
+/** Read every exposure-denominator row (all generated candidates, feedback or not). */
+export function readExposureRecords(domain: NextUpDomain): NextUpExposureRecord[] {
+  return [...domain.table('exposure').entries()].map(([, record]) => record)
+}
+
+/**
+ * Replace one suggestion group's exposure set with rows that all share
+ * (sessionId, turn, baseSeq). Ranks absent from the new set are deleted so a
+ * regenerated shorter list cannot leave phantom denominator slots.
+ */
+export async function writeExposureRecords(
+  domain: NextUpDomain,
+  records: readonly NextUpExposureRecord[],
+): Promise<void> {
+  if (records.length === 0) return
+  const first = records[0]!
+  const table = domain.table('exposure')
+  const wanted = new Set(records.map(exposureStorageKey))
+  for (const [key, record] of [...table.entries()]) {
+    if (record.sessionId === first.sessionId && record.turn === first.turn
+      && record.baseSeq === first.baseSeq && !wanted.has(key)) {
+      await table.delete(key)
+    }
+  }
+  for (const record of records) await table.put(exposureStorageKey(record), record)
 }

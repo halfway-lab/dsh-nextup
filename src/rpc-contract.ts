@@ -31,6 +31,28 @@ export const NEXTUP_ROUTE_PATH = '/api/nextup'
 /** Explicit, bounded generation for an existing idle session. */
 export const NEXTUP_GENERATE_ROUTE_PATH = '/api/nextup/generate'
 
+/** Real-user feedback endpoint for the ranked candidate that was shown. */
+export const NEXTUP_FEEDBACK_ROUTE_PATH = '/api/nextup/feedback'
+
+/** Signals recorded from the composer surface; they are explicit or implicit. */
+export const NEXTUP_FEEDBACK_SIGNALS = ['accepted', 'dismissed', 'worth_it', 'not_worth_it'] as const
+
+export type NextUpFeedbackSignal = (typeof NEXTUP_FEEDBACK_SIGNALS)[number]
+
+/** Browser-to-host feedback payload. candidateIndex is in displayed leverage order. */
+export interface NextUpFeedbackPayload {
+  readonly sessionId: string
+  readonly turn: number
+  readonly baseSeq: number
+  readonly candidateIndex: number | null
+  readonly signal: NextUpFeedbackSignal
+}
+
+/** Host response for one feedback write. */
+export interface NextUpFeedbackResponse {
+  readonly status: 'recorded' | 'invalid' | 'stale' | 'error'
+}
+
 export type NextUpGenerateStatus = 'generated' | 'empty' | 'busy' | 'no-context' | 'error'
 
 export interface NextUpGenerateResponse {

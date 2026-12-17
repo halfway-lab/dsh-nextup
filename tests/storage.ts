@@ -18,12 +18,15 @@ import LlmRuntime from '@deepseek-ai/dsh-llm'
 import type { Session, SessionId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { NextUpStorageRecord } from '../src/domain.ts'
+import type { NextUpFeedbackRecord, NextUpStorageRecord } from '../src/domain.ts'
+import type { NextUpProgressLedger } from '../src/progress-ledger.ts'
+import type { NextUpExposureRecord } from '../src/domain.ts'
 
 /** One in-memory table of whole-value records keyed by string. */
 export interface FakeTable {
   get(key: string): unknown
   keys(): string[]
+  entries(): IterableIterator<[string, unknown]>
   put(key: string, value: unknown): Promise<void>
   delete(key: string): Promise<boolean>
 }
@@ -34,10 +37,22 @@ export interface FakeStorageDomain {
   table(name: string): FakeTable
   /** Every record written, for assertions. */
   readonly records: Map<string, NextUpStorageRecord>
+  /** The additive feedback table, keyed by hashed feedbackStorageKey. */
+  readonly feedbackRecords: Map<string, NextUpFeedbackRecord>
+  /** The additive progress-ledger table, keyed by hashed progressStorageKey. */
+  readonly progressRecords: Map<string, NextUpProgressLedger>
+  /** The exposure-denominator table, keyed by hashed exposureStorageKey. */
+  readonly exposureRecords: Map<string, NextUpExposureRecord>
   /** Count of `put` calls, to assert a write did (or did not) happen. */
   puts: number
   /** Count of `delete` calls, to assert a stale record was retired. */
   deletes: number
+  /** Count of feedback-table put calls. */
+  feedbackPuts: number
+  /** Count of progress-ledger put calls. */
+  progressPuts: number
+  /** Count of exposure-table put calls. */
+  exposurePuts: number
   /** Count of successful `open` calls, to assert a reload reopened the domain. */
   readonly opens: number
   /** Count of `close` calls, to assert the plugin released its handle. */
@@ -58,10 +73,16 @@ export interface FakeStorageDomain {
  */
 export function createFakeDomain(): FakeStorageDomain {
   const records = new Map<string, NextUpStorageRecord>()
+  const feedbackRecords = new Map<string, NextUpFeedbackRecord>()
+  const progressRecords = new Map<string, NextUpProgressLedger>()
+  const exposureRecords = new Map<string, NextUpExposureRecord>()
   const state = {
     records,
     puts: 0,
     deletes: 0,
+    feedbackPuts: 0,
+    progressPuts: 0,
+    exposurePuts: 0,
     opens: 0,
     closes: 0,
     opened: false,
@@ -70,6 +91,7 @@ export function createFakeDomain(): FakeStorageDomain {
   const table: FakeTable = {
     get: (key: string) => records.get(key),
     keys: () => [...records.keys()],
+    entries: () => records.entries() as IterableIterator<[string, unknown]>,
     put: async (key: string, value: unknown) => {
       if (state.failWrites !== undefined) throw state.failWrites
       state.puts += 1
@@ -80,13 +102,58 @@ export function createFakeDomain(): FakeStorageDomain {
       return records.delete(key)
     },
   }
+  const feedbackTable: FakeTable = {
+    get: (key: string) => feedbackRecords.get(key),
+    keys: () => [...feedbackRecords.keys()],
+    entries: () => feedbackRecords.entries() as IterableIterator<[string, unknown]>,
+    put: async (key: string, value: unknown) => {
+      if (state.failWrites !== undefined) throw state.failWrites
+      state.feedbackPuts += 1
+      feedbackRecords.set(key, value as NextUpFeedbackRecord)
+    },
+    delete: async (key: string) => feedbackRecords.delete(key),
+  }
+  const progressTable: FakeTable = {
+    get: (key: string) => progressRecords.get(key),
+    keys: () => [...progressRecords.keys()],
+    entries: () => progressRecords.entries() as IterableIterator<[string, unknown]>,
+    put: async (key: string, value: unknown) => {
+      if (state.failWrites !== undefined) throw state.failWrites
+      state.progressPuts += 1
+      progressRecords.set(key, value as NextUpProgressLedger)
+    },
+    delete: async (key: string) => progressRecords.delete(key),
+  }
+  const exposureTable: FakeTable = {
+    get: (key: string) => exposureRecords.get(key),
+    keys: () => [...exposureRecords.keys()],
+    entries: () => exposureRecords.entries() as IterableIterator<[string, unknown]>,
+    put: async (key: string, value: unknown) => {
+      if (state.failWrites !== undefined) throw state.failWrites
+      state.exposurePuts += 1
+      exposureRecords.set(key, value as NextUpExposureRecord)
+    },
+    delete: async (key: string) => exposureRecords.delete(key),
+  }
   return {
     table: (name: string) => {
-      if (name !== 'sessions') throw new Error(`unexpected table ${name}`)
-      return table
+      if (name === 'sessions') return table
+      if (name === 'feedback') return feedbackTable
+      if (name === 'progress') return progressTable
+      if (name === 'exposure') return exposureTable
+      throw new Error(`unexpected table ${name}`)
     },
     get records() {
       return records
+    },
+    get feedbackRecords() {
+      return feedbackRecords
+    },
+    get progressRecords() {
+      return progressRecords
+    },
+    get exposureRecords() {
+      return exposureRecords
     },
     get puts() {
       return state.puts
@@ -99,6 +166,15 @@ export function createFakeDomain(): FakeStorageDomain {
     },
     set deletes(value: number) {
       state.deletes = value
+    },
+    get feedbackPuts() {
+      return state.feedbackPuts
+    },
+    get progressPuts() {
+      return state.progressPuts
+    },
+    get exposurePuts() {
+      return state.exposurePuts
     },
     get opens() {
       return state.opens

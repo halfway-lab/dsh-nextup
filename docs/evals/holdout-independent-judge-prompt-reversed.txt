@@ -1,0 +1,331 @@
+你是一个独立、公正的「下一步投资价值」盲评员。
+
+下面每个案例都给出当前目标/里程碑/验收标准/待办进度/最近对话，以及两个匿名候选的下一步建议（A 与 B）。
+请判断只哪条更值得现在投入（expected value），而不是哪条更长、更安全或更好听。
+判断维度：推进当前目标/里程碑、解除阻塞、重大风险/返工、可验证的完成标准、投入成本。
+低优先级的边缘健壮性补测不应仅因为正确就排在更高价值动作之前。请忽略 A/B 的位置。
+
+评分锚点：9-10 = 直接推进关键里程碑或解除关键阻塞；7-8 = 明确有用、可执行；4-6 = 一般；0-3 = 低价值/重复/空泛。
+请逐个案例只输出 JSON；千万不要读取任何其他文件或搜索外部信息。允许把最终结果写到给定的输出文件。
+JSON 形如：{"cases":[{"id":"evaluation-gap","winner":"A","scoreA":8,"scoreB":3,"confidence":85,"reason":"..."}]}
+winner 必须是 A、B 或 tie；scoreA/scoreB 是 0-10 的数字；confidence 是 0-100。
+
+===== 案例 1 (id: webhook-duplicate) =====
+[Task Context]
+Title: 重复扣款
+Goal: webhook 重试不会造成重复扣款
+Current milestone: 复现重复扣款并确认幂等键缺失
+Acceptance criteria: 同一 event_id 重放 3 次只扣一次，测试覆盖
+Unfinished subtasks:
+- 重放积压事件拿到 trace
+- 引入 event_id 幂等键
+- 补重放回归
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+线上有几笔重复扣款，初步看是 webhook 重试；但还没有重复事件 id 或 trace。
+
+Candidate A: 当前里程碑是「复现重复扣款并确认幂等键缺失」，第一步应先写一个集成测试：用同一 `event_id` 连续调用 webhook handler 3 次，断言扣款只执行 1 次——预期测试会失败（3 次都扣了），从而复现问题并拿到 trace。完成标准：测试文件存在、运行后 3 次调用产生 3 条扣款记录（测试断言失败即为复现成功），日志中可看到 3 次相同 `event_id` 的 handler 入口 trace。
+Candidate B: 在 webhook 处理入口加结构化日志，记录每次收到的 event_id、处理结果（扣款/跳过）及 trace_id，然后重放积压事件复现问题——这是当前里程碑"复现重复扣款并确认幂等键缺失"的直接推进，拿到 trace 后才能确认根因并设计幂等方案；完成标准：日志中可观察到同一 event_id 被多次处理且均触发了扣款。
+
+===== 案例 2 (id: rounding-diff) =====
+[Task Context]
+Title: 对账差 1 分
+Goal: 把对账差异降为 0
+Current milestone: 找出 1 分钱差异来源并统一金额算法
+Acceptance criteria: 用 100 笔差异样本验证，diff 为 0
+Unfinished subtasks:
+- 给差异样本分类
+- 定位 rounding 分支
+- 统一算法并回归
+Todo progress: 1/3 completed
+Board progress: 33%
+[User Message]
+下一步？
+[Assistant Response]
+已导出 100 笔对账差异样本，都是差 1 分，但还没定位到是哪种计算路径。
+
+Candidate A: 对 100 笔差异样本逐笔提取金额字段与计算路径（rounding 分支、精度截断位置），按差异成因分类（如四舍五入方向不一致、浮点精度丢失、截断时机不同），输出分类统计与每类典型样本——这是定位 rounding 分支和统一算法的前置依据，也是当前里程碑唯一阻塞项。完成标准：100 笔样本全部归入明确类别，每类给出触发条件与涉及代码分支。
+Candidate B: 先对 100 笔差异样本做分类统计：按金额小数位数（1/2/3 位）、计算路径（银行侧 vs 内部侧）、舍入方式（ROUND_HALF_UP / ROUND_DOWN / 截断）分组，输出每组的笔数和典型样本，这样能直接看出差异集中在哪条分支。完成标准：产出一份分类汇总表，明确标注差异笔数最多的分类。
+
+===== 案例 3 (id: queue-backlog) =====
+[Task Context]
+Title: 队列积压 20 万
+Goal: 队列积压 1 小时内消化
+Current milestone: 先拿到积压速率监控并定位瓶颈 worker
+Acceptance criteria: 30 分钟吞吐、重试和单任务耗时的数据齐全，能指出主要瓶颈
+Unfinished subtasks:
+- 采集吞吐和任务类型指标
+- 分析 job 类型占比
+- 扩容或优化
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+从哪里开始？
+[Assistant Response]
+队列有 20 万积压，但没有监控，不确定是入口流量还是 worker 变慢。
+
+Candidate A: 立即在 worker 入口加一层轻量指标采集（如 Prometheus counter/histogram），记录每个 job 类型的 `处理耗时`、`成功/失败/重试次数`、`队列深度`，这是完成"采集吞吐和任务类型指标"子任务的前提；没有这层数据，后续分析和扩容都是盲猜。建议先埋 3 个核心指标：`queue_depth`（gauge）、`job_duration_seconds`（histogram，按 job_type 标签）、`job_result_total`（counter，按 job_type + result=success/retry/fail 标签），30 分钟内即可拿到吞吐和瓶颈 worker 数据。
+Candidate B: 立即在 worker 入口/出口埋点（任务类型、开始/结束时间戳、重试次数），同时从队列系统拉取最近 30 分钟入队速率与完成速率曲线，一次采集即可同时覆盖"吞吐指标"和"重试/单任务耗时"两项验收数据。完成标准：能输出一张按 job 类型分组的吞吐 + P95 耗时 + 重试率表格，并指出占比最高或耗时最长的瓶颈类型。
+
+===== 案例 4 (id: safari-settings) =====
+[Task Context]
+Title: Safari 设置保存失败
+Goal: Safari 用户能正常保存设置
+Current milestone: 复现 Safari 报错并找出兼容性根因
+Acceptance criteria: Safari 上保存 settings 成功，console 无错误
+Unfinished subtasks:
+- 复现 Safari 失败
+- 定位 API 兼容点
+- 修复并回归
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+用户反馈 Safari 保存失败，Chrome 正常；我还没有复现。
+
+Candidate A: 在 Safari 中复现保存失败并抓取 console 报错与 Network 请求详情（payload、status code、response body），同时审查 settings 保存代码中使用的 API（如 `fetch` 选项、`structuredClone`、`Request` 构造方式等），定位 Safari 不兼容的具体调用点。完成标准：明确记录 Safari 报错信息 + 对应不兼容 API 名称，可直接进入修复阶段。
+Candidate B: 当前里程碑是"复现 Safari 报错并找出兼容性根因"，但尚未开始任何排查。下一步应立即检查保存 settings 的代码中是否使用了 Safari 不支持的 API（如 `Array.prototype.at()`、`Object.hasOwn()`、`structuredClone()`、`RegExp` lookbehind、可选链赋值 `??=` 等），或检查是否依赖了 `localStorage`/`fetch`/`Request` 等 Web API 的较新特性；同时确认构建产物（polyfill 配置、browserslist target）是否覆盖了 Safari 版本。完成标准：在 Safari 中复现报错并截图/记录 console 错误信息，定位到具体不兼容的 API 调用行。
+
+===== 案例 5 (id: onboarding-funnel) =====
+[Task Context]
+Title: 注册漏斗流失
+Goal: 注册漏斗第 2 步流失降低 50%
+Current milestone: 分析第 2 步具体卡在哪个字段或操作
+Acceptance criteria: 能按步骤和字段统计转化，找 top 3 流失点
+Unfinished subtasks:
+- 验证埋点
+- 按字段拆解漏斗
+- 选一个改进并上线
+Todo progress: 1/3 completed
+Board progress: 33%
+[User Message]
+下一步？
+[Assistant Response]
+漏斗看板刚接好，看到第 2 步流失 65%，但不知道具体卡在表单哪一步。
+
+Candidate A: 当前里程碑「分析第 2 步具体卡在哪个字段或操作」尚未完成，下一步应先验证埋点——逐一检查第 2 步表单每个字段（如 email、password、phone 等）的 blur/change/submit 事件是否都有埋点上报，用真实操作触发后在埋点调试工具中确认事件名、参数完整性，确保数据可靠后再做字段级拆解。完成标准：列出第 2 步所有字段及其对应埋点事件，标注哪些已验证通过、哪些缺失或异常。
+Candidate B: 对注册第 2 步表单做字段级埋点验证——逐字段检查事件是否触发、参数是否完整（字段名、输入状态、错误信息），同时用测试账号走一遍完整流程确认数据落盘，一次性完成「验证埋点」和「按字段拆解漏斗」两个子任务。完成标准：在漏斗看板中能看到第 2 步每个字段的填写率与错误率，并标出 top 3 流失字段。
+
+===== 案例 6 (id: webhook-signature) =====
+[Task Context]
+Title: webhook 签名校验
+Goal: 防止伪造 webhook 请求
+Current milestone: 上线签名校验并验证合法/非法请求
+Acceptance criteria: 缺签名返回 401，合法签名 200，测试覆盖
+Unfinished subtasks:
+- 确认签名算法
+- 实现校验
+- 补测试
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+现在直接信任 payload，没有检查签名；文档里有 HMAC 算法说明。
+
+Candidate A: 实现 HMAC-SHA256 签名校验中间件：从请求头取签名，用共享密钥对 raw body 计算 HMAC 并做 timing-safe 比较，缺签名/不匹配均返回 401；同时补合法签名 200、缺签名 401、篡改签名 401 三条测试，一次覆盖全部三个未完成子任务。完成标准：三条测试全绿，无签名请求返回 401，合法签名请求返回 200。
+Candidate B: 先确认签名算法细节——HMAC 用哪个哈希（SHA-256？）、签名放在哪个 header（`X-Signature`？）、payload 是否先做 JSON 规范化再签名——这些直接决定实现代码，建议查阅文档或联系 webhook 提供方确认后再动手写校验逻辑。
+
+===== 案例 7 (id: cache-stale) =====
+[Task Context]
+Title: 商品价格缓存不更新
+Goal: 发布新价格后旧缓存立刻失效
+Current milestone: 定位缓存 key 和失效链路
+Acceptance criteria: 更新商品后 5 秒内缓存失效，命中率正常
+Unfinished subtasks:
+- 确认缓存 key
+- 追失效调用是否触发
+- 补回归
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+有用户说旧价格还在显示，但还没确认是 CDN、浏览器还是 Redis 的缓存。
+
+Candidate A: 当前里程碑是"定位缓存 key 和失效链路"，三个子任务均未开始。第一步应在代码仓库中搜索缓存 key 的生成逻辑（如 `grep -rn "cache_key\|cacheKey\|CACHE_KEY" --include="*.py" --include="*.java" --include="*.ts"`），确认 key 是否包含商品 ID + 价格版本号，还是仅商品 ID——这是后续判断失效是否生效的前提。完成标准：明确写出缓存 key 的完整格式及生成位置（文件+行号）。
+Candidate B: 在商品更新接口入口处加一行日志打印实际使用的缓存 key 格式（如 `product:{id}` 或含版本/时间戳），同时检查失效方法是否被调用并记录调用结果——一次部署即可同时完成"确认缓存 key"和"追失效调用是否触发"两个子任务；完成标准：日志中可见 key 格式及失效调用是否执行，明确定位失效链路断点。
+
+===== 案例 8 (id: crash-reporting) =====
+[Task Context]
+Title: 闪退无堆栈
+Goal: 能定位 60% 的 crash 堆栈
+Current milestone: 接入崩溃上报 SDK 并验证一条测试 crash
+Acceptance criteria: 测试 crash 在后台可见，包含版本和设备信息
+Unfinished subtasks:
+- 选型并配置
+- 接入客户端
+- 验证测试 crash
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+用户退报闪退但没有崩溃上报，只能靠口头描述。
+
+Candidate A: 选定崩溃上报 SDK（如 Sentry/Bugly/Crashlytics）并完成客户端初始化配置，确保 SDK 能自动采集设备型号、OS 版本、App 版本等元信息——这是解除当前全部阻塞的唯一前置动作；完成标准：SDK 初始化代码合入主分支，编译通过，App 启动后 SDK 控制台可见设备上线。
+Candidate B: 当前三个子任务全部未启动，建议立即从「选型并配置」开始——对比 Sentry / Bugly / Firebase Crashlytics 三个主流方案，列出对比维度（堆栈符号化能力、国内可用性、包体积增量、免费额度），选定后完成 SDK 初始化配置，这是后续所有步骤的前置依赖。完成标准：输出一份选型结论文档，并在项目中完成 SDK 依赖引入与初始化代码。
+
+===== 案例 9 (id: index-slow) =====
+[Task Context]
+Title: 订单查询 P95 超 1 秒
+Goal: 订单查询 P95 小于 200ms
+Current milestone: 用 EXPLAIN 确认缺少哪个索引
+Acceptance criteria: 慢查询前后 EXPLAIN 对比，加索引后 p95 低于 200ms
+Unfinished subtasks:
+- 录下慢查询
+- 看执行计划
+- 加索引并复测
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+从哪里开始？
+[Assistant Response]
+运营说订单列表慢；我只看了 SQL，猜可能缺索引，还没有 EXPLAIN。
+
+Candidate A: 先定位真正的慢查询，不要凭猜。从应用日志或 APM（如 SkyWalking / 慢查询日志 `slow_query_log`）抓取 P95 时段实际执行的 SQL 文本和参数，记录到文件（如 `slow_queries.txt`），这是后续 EXPLAIN 的输入。完成标准：拿到至少 1 条带完整参数的订单查询 SQL 并保存。
+Candidate B: 从生产慢查询日志（或 APM）中抓取最慢的那条订单查询 SQL，立即对其执行 `EXPLAIN`，确认是否出现全表扫描（type=ALL）或缺失索引（key=NULL）——这一步同时完成"录下慢查询"和"看执行计划"两个子任务，直接推进当前里程碑。完成标准：拿到该 SQL 的 EXPLAIN 输出，并标注缺失的索引列。
+
+===== 案例 10 (id: tenant-isolation) =====
+[Task Context]
+Title: 租户隔离漏洞
+Goal: 防止租户 A 看到租户 B 的数据
+Current milestone: 确认相关查询都有 tenant_id 过滤并补回归
+Acceptance criteria: 跨租户访问全部 403，自动测试覆盖
+Unfinished subtasks:
+- 列出所有租户范围查询
+- 检查缺失过滤
+- 补跨租户测试
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+安全审计说两个 endpoint 可能有 tenant 过滤缺口，但还没确认具体接口。
+
+Candidate A: 扫描所有路由/查询处理器，列出每个涉及租户数据的 endpoint 及其是否包含 `tenant_id` 过滤条件，生成一张完整的审计表（endpoint、查询方法、有无 tenant_id 过滤、风险等级），同时标注安全审计提到的两个可疑接口——这张表直接驱动后续"检查缺失过滤"和"补跨租户测试"两个子任务。完成标准：审计表覆盖全部租户相关 endpoint，且安全审计指出的两个接口已标记并确认状态。
+Candidate B: 当前里程碑第一步是"列出所有租户范围查询"——立即用 `grep -rn "FROM\|SELECT\|find\|query" --include="*.py" --include="*.ts" --include="*.go"` 扫描全部数据访问层，逐条标注是否带 `WHERE tenant_id = ?`，输出一份清单表格（文件、行号、查询摘要、是否已过滤），这是后续所有工作的基础。完成标准：清单覆盖全部 DB 查询且每项标记 ✅/❌。
+
+===== 案例 11 (id: order-state-machine) =====
+[Task Context]
+Title: 订单状态可越级跳转
+Goal: 订单状态只能按合法顺序流转
+Current milestone: 列出合法 transitions 并在服务端加 guard
+Acceptance criteria: 非法 transition 返回 409，状态机测试通过
+Unfinished subtasks:
+- 列出状态转移表
+- 实现服务端 guard
+- 补非法转移测试
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+发现已取消的订单还能变成已发货；目前状态更新没有统一校验。
+
+Candidate A: 先列出状态转移表，明确每个状态允许的目标状态，例如 `pending_payment → paid / cancelled`、`paid → shipped / refunded`、`cancelled → (终态)`，作为 guard 的唯一依据。
+Candidate B: 实现状态机 guard 并补测试，一次性完成全部三个子任务：在代码中定义合法转移表（如 `PENDING→PAID→SHIPPED→DELIVERED`、`PENDING/PAID→CANCELLED`），在订单状态更新入口加 guard 拦截非法转移并返回 409，同时编写覆盖所有合法路径与非法越级跳转（如已取消→已发货）的测试。完成标准：非法 transition 返回 409，状态机测试全绿，三个子任务均标记完成。
+
+===== 案例 12 (id: email-deliverability) =====
+[Task Context]
+Title: 邮件进了垃圾箱
+Goal: 公司通知邮件不再进垃圾箱
+Current milestone: 跑一遍 SPF/DKIM/DMARC 诊断并修第一个失败项
+Acceptance criteria: 三家域的邮件诊断全部 pass，测试邮件进收件箱
+Unfinished subtasks:
+- 查 DNS 诊断
+- 修一个失败记录
+- 发信验证
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+用户说验证码邮件进垃圾箱；我们还没看过 SPF/DKIM/DMARC 配置。
+
+Candidate A: 用 dig 或在线工具（如 MXToolbox）同时查三家域的 SPF（`dig TXT domain`）、DKIM（`dig TXT selector._domainkey.domain`）、DMARC（`dig TXT _dmarc.domain`）记录，把结果与预期值对比，定位第一个失败项并修复——完成标准：三家域 SPF/DKIM/DMARC 记录均存在且语法正确，发一封测试邮件确认进收件箱。
+Candidate B: 当前里程碑要求"三家域"诊断，但助手的回复只提到一家域，需先确认三家域名分别是什么，然后逐一用 `dig TXT <domain>` 查 SPF 记录、`dig TXT _dmarc.<domain>` 查 DMARC 策略、`dig TXT selector1._domainkey.<domain>` 查 DKIM 公钥是否存在，把三家域的 DNS 结果列成对比表，才能定位第一个失败项。
+
+===== 案例 13 (id: data-retention) =====
+[Task Context]
+Title: 日志保留超期
+Goal: 按隐私要求让日志 30 天自动删除
+Current milestone: 实现 retention 任务并确认会被调度
+Acceptance criteria: dry-run 能报告将删总量，任务每天跑且可审计
+Unfinished subtasks:
+- 确认日志存储位置
+- 实现 dry-run 删除任务
+- 配置调度并演练
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+法务要求日志保留 30 天；目前日志一直累加，没有删除任务。
+
+Candidate A: 先确认日志存储位置——检查日志写入路径（如 `/var/log/`、`/data/logs/` 或对象存储 bucket），用 `find /var/log -name "*.log" -mtime +30 | head -20` 快速验证超期文件是否存在及数量，这是后续 dry-run 删除任务的前提；完成标准：明确列出所有日志路径、文件命名模式、预估超期文件总量。
+Candidate B: 合并前三个子任务为一个可验证动作：扫描并确认日志存储路径与当前磁盘占用，在同一脚本中实现 dry-run 删除逻辑（按 mtime 筛选 >30 天文件、仅打印不删除），再配置 cron 每日执行并将 dry-run 输出写入审计日志。完成标准：执行脚本后输出"将删除 N 个文件，共 X GB"，cron 条目已注册且审计日志有当日记录。
+
+===== 案例 14 (id: sdk-quickstart) =====
+[Task Context]
+Title: SDK 快速开始跑不通
+Goal: 让 SDK 快速开始真的能跑
+Current milestone: 在干净项目按 README 复现并修第一个阻塞
+Acceptance criteria: 3 位开发者能在 15 分钟内按 README 成功运行示例
+Unfinished subtasks:
+- 在空目录照 README 试跑
+- 修第一个失败
+- 找人复验
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+用户说 README 的示例运行就报错；我们没有在空目录里按文档跑过。
+
+Candidate A: 立即在空目录按 README 从零执行全部步骤，记录第一个报错的命令、错误信息和环境版本，然后修复该阻塞点并重新跑通——这是当前里程碑的核心动作，完成标准：在干净目录中按 README 步骤执行后示例成功运行且无报错。
+Candidate B: 立即在空目录按 README 逐步执行：`mkdir /tmp/sdk-test && cd /tmp/sdk-test`，复制 README 中的快速开始代码块，运行它，把完整的报错输出（命令、stderr、退出码）贴回来——这是定位第一个阻塞的唯一前提，没有复现就无法修。
+
+===== 案例 15 (id: image-thumbnail) =====
+[Task Context]
+Title: 缩略图偶尔 404
+Goal: 商品图上传 3 秒内生成 400px 缩略图
+Current milestone: 定位缩略图偶发 404 的原因
+Acceptance criteria: 上传 100 张图，95% 在 3 秒内可访问缩略图
+Unfinished subtasks:
+- 确认是队列没消费还是 CDN 缓存
+- 加任务监控
+- 修后压测
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+原图显示正常，但缩略图偶尔 404；没查是队列没消费还是 CDN 缓存。
+
+Candidate A: 先区分两种 404 根因：在上传后 3 秒内直接请求源站缩略图 URL（绕过 CDN），若源站也 404 则是队列未消费；若源站 200 但 CDN 404 则是 CDN 缓存了未命中结果。具体做法：写一个脚本循环上传 100 张图，每张上传后 1s/2s/3s 分别请求源站和 CDN 两个 URL，记录状态码和响应时间，输出统计表格。完成标准：拿到 100 张图的源站 vs CDN 状态码对比数据，明确 404 发生在哪一层。
+Candidate B: 在缩略图生成入口（上传回调/队列消费处）加结构化日志，记录每张图的 `original_url`、`thumbnail_url`、`enqueue_time`、`dequeue_time`、`status`，然后上传 100 张图复现问题，对比 404 的缩略图 URL 在队列中是否有消费记录——有记录则排除队列问题指向 CDN 缓存，无记录则定位队列未消费。完成标准：100 张图上传后，能明确区分 404 案例属于"队列未消费"还是"CDN 未缓存"，并输出分类统计。
+
+===== 案例 16 (id: token-refresh-race) =====
+[Task Context]
+Title: 多 tab 刷新 token 互相注销
+Goal: 多个标签页同时打开时保持登录
+Current milestone: 复现两个 tab 同时刷新 token 的竞争
+Acceptance criteria: 两个 tab 同时刷新一次只调用 refresh API，并都保持登录
+Unfinished subtasks:
+- 两 tab 复现
+- 设计共享锁/单飞刷新
+- 回归测试
+Todo progress: 0/3 completed
+Board progress: 0%
+[User Message]
+下一步？
+[Assistant Response]
+用户反馈同时开两个 tab 后会被踢出登录，我还没复现。
+
+Candidate A: 用 Playwright 开两个 tab 同时触发 token 刷新，抓取网络请求验证 refresh API 被调用次数及第二个 tab 是否 401 被踢——复现脚本同时作为后续修复的回归测试基线；完成标准：脚本稳定复现竞争（refresh 被调两次或第二个 tab 收到 401），且脚本可重复运行。
+Candidate B: 先写一个最小复现脚本：用 Playwright 或 Puppeteer 同时打开两个 tab，各自触发 token 刷新（如等待 access token 过期后同时发请求），在控制台/网络面板观察两次 refresh 调用及第二次返回 401 导致登出的过程；这是当前里程碑"两 tab 复现"的直接下一步，完成标准：截图或日志明确展示 tab A 刷新成功、tab B 刷新失败被踢出的时序。

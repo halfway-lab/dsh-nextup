@@ -34,17 +34,37 @@ import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { generateSuggestion, resolveNextUpConfig } from './generate.ts'
 import {
   clearSuggestion,
+  readExposureRecords,
+  readFeedback,
+  readProgressLedger,
   readSuggestion,
   NEXTUP_DOMAIN_NAME,
   nextUpDomainSpec,
+  writeExposureRecords,
+  writeFeedback,
+  writeProgressLedger,
   writeSuggestion,
 } from './records.ts'
 import type { NextUpDomain } from './records.ts'
 import type { NextUpStorageRecord } from './domain.ts'
 import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE } from './transcript.ts'
 import { taskContextFieldOf } from './task-context.ts'
-import { NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH } from './rpc-contract.ts'
-import type { NextUpGenerateStatus } from './rpc-contract.ts'
+import {
+  NEXTUP_FEEDBACK_ROUTE_PATH,
+  NEXTUP_GENERATE_ROUTE_PATH,
+  NEXTUP_ROUTE_METHOD,
+  NEXTUP_ROUTE_PATH,
+} from './rpc-contract.ts'
+import type { NextUpFeedbackResponse, NextUpGenerateStatus } from './rpc-contract.ts'
+import {
+  buildNextUpFeedbackRecord,
+  displayedFeedbackCandidate,
+  parseNextUpFeedbackPayload,
+  summarizeNextUpFeedback,
+} from './feedback.ts'
+import type { NextUpFeedbackSummary } from './feedback.ts'
+import { appendProgressObservation, type NextUpProgressLedger } from './progress-ledger.ts'
+import { buildExposureRecords } from './exposure.ts'
 import type { NextUpMode, NextUpPreview, NextUpSuggestion, NextUpTaskContext, NextUpTranscriptState } from './types.ts'
 
 // The pure payload outlet (./types.ts, ONE home of the `nextUp`
@@ -58,7 +78,7 @@ export type * from './domain.ts'
  * The browser-facing RPC channel this plugin owns. Absolute by contract
  * (`/^\/[A-Za-z0-9._~-]+$/`), and never the reserved `/api`.
  */
-export { NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH }
+export { NEXTUP_FEEDBACK_ROUTE_PATH, NEXTUP_GENERATE_ROUTE_PATH, NEXTUP_ROUTE_METHOD, NEXTUP_ROUTE_PATH }
 
 interface NextUpLifecycle {
   readonly running: boolean
@@ -299,6 +319,59 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
     return domainPromise
   }
 
+  /**
+   * Build a descriptive feedback summary, if rows exist. A feedback read is
+   * advisory: a broken feedback table must not block suggestion generation.
+   * @param opened - the already-open nextup storage domain.
+   * @returns the aggregate, or undefined when there are no rows or the read fails.
+   */
+  const feedbackSummaryOf = (opened: NextUpDomain): NextUpFeedbackSummary | undefined => {
+    try {
+      const rows = readFeedback(opened)
+      const exposureRows = readExposureRecords(opened)
+      if (rows.length === 0 && exposureRows.length === 0) return undefined
+      return summarizeNextUpFeedback(rows, exposureRows)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      ctx.logger.warn(`nextup: could not read feedback for calibration: ${message}`)
+      return undefined
+    }
+  }
+
+  /** Best-effort exposure-denominator write for one generated suggestion group. */
+  const recordExposure = async (opened: NextUpDomain, sessionId: string, record: NextUpStorageRecord): Promise<void> => {
+    try {
+      await writeExposureRecords(opened, buildExposureRecords(sessionId, record))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      ctx.logger.warn(`nextup: could not record exposure rows: ${message}`)
+    }
+  }
+
+  /** Read one session's durable board-progress ledger (advisory; errors are logged). */
+  const progressLedgerOf = (opened: NextUpDomain, sessionId: string): NextUpProgressLedger | undefined => {
+    try {
+      return readProgressLedger(opened, sessionId)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      ctx.logger.warn(`nextup: could not read progress ledger: ${message}`)
+      return undefined
+    }
+  }
+
+  /** Append a changed Task Context snapshot and persist its delta, if any. */
+  const observeProgress = async (opened: NextUpDomain, sessionId: string, taskContext: NextUpTaskContext | undefined): Promise<void> => {
+    if (taskContext === undefined) return
+    try {
+      const ledger = readProgressLedger(opened, sessionId)
+      const next = appendProgressObservation(ledger, sessionId, taskContext, Date.now())
+      if (next !== undefined) await writeProgressLedger(opened, next)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      ctx.logger.warn(`nextup: could not record progress ledger: ${message}`)
+    }
+  }
+
   // Close the handle this mount owns when the fiber unloads. Without it every
   // reload leaves the name reserved and the next mount's reads reject with
   // `already-open` — the plugin looks active while its endpoint answers errors.
@@ -375,7 +448,10 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
     if (taskContextField.present && session !== undefined) {
       const state = stateOf(session)
       if (taskContextField.context === null) delete state.taskContext
-      else state.taskContext = taskContextField.context
+      else {
+        state.taskContext = taskContextField.context
+        await observeProgress(opened, sessionId, taskContextField.context)
+      }
     }
     let preview: NextUpPreview | null = null
     let generating = false
@@ -491,6 +567,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
       await mutate(state, async () => {
         if (state.pending?.controller !== controller) return
         await writeSuggestion(opened, session.id, suggested)
+        await recordExposure(opened, session.id, suggested)
         if (state.pending?.controller !== controller) await clearSuggestion(opened, session.id)
       })
       if (state.pending?.controller !== controller) return
@@ -524,6 +601,10 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
       // answers `null` instead of a suggestion this turn has already replaced.
       await retirePrevious()
       if (state.pending?.controller !== controller) return
+      const opened = await domain()
+      const feedbackSummary = feedbackSummaryOf(opened)
+      const progressLedger = state.taskContext === undefined ? undefined : progressLedgerOf(opened, session.id)
+      if (state.pending?.controller !== controller) return
       // The transcript fold reflects every event up to and including this
       // turn/end, so reading it here yields the completed turn's messages.
       return await generateSuggestion(
@@ -533,6 +614,8 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
           state.pending.preview = { turn, ...draft, acceptKey: resolved.acceptKey ?? 'Tab' }
         },
         state.taskContext,
+        feedbackSummary,
+        progressLedger,
       )
     }).then(
       (suggested) => persist(suggested),
@@ -618,6 +701,8 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
         const resolved = resolveNextUpConfig(config)
         const opened = await domain()
         if (!ownsFlight()) return reply('busy', 409)
+        await observeProgress(opened, session.id, state.taskContext)
+        if (!ownsFlight()) return reply('busy', 409)
         // Unlike automatic generation, this turn may already be answered: a
         // transient model failure must not trade a stored tip for nothing, so
         // retire only when nothing answers the turn the user is asking about.
@@ -627,6 +712,8 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
           })
           if (!ownsFlight()) return reply('busy', 409)
         }
+        const feedbackSummary = feedbackSummaryOf(opened)
+        const progressLedger = state.taskContext === undefined ? undefined : progressLedgerOf(opened, session.id)
         const result = await generateSuggestion(
           ctx, resolved, session, turn, transcript, controller.signal,
           (draft) => {
@@ -634,6 +721,8 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
             state.pending.preview = { turn, ...draft, acceptKey: resolved.acceptKey ?? 'Tab' }
           },
           state.taskContext,
+          feedbackSummary,
+          progressLedger,
         )
         if (!ownsFlight()) return reply('busy', 409)
         if (result === undefined) {
@@ -643,6 +732,7 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
         await mutate(state, async () => {
           if (!ownsFlight()) return
           await writeSuggestion(opened, session.id, result)
+          await recordExposure(opened, session.id, result)
           if (!ownsFlight()) await clearSuggestion(opened, session.id)
         })
         if (!ownsFlight()) return reply('busy', 409)
@@ -656,6 +746,36 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
       }
     },
   }), 'nextup: manual generation route')
+
+  // Explicit real-user feedback. Requests name only a displayed candidate
+  // index and a signal; candidate text/metadata is rebuilt from the stored
+  // suggestion, so the browser cannot inject arbitrary feedback rows.
+  ctx.effect(() => ctx.connection.fetch.register({
+    path: NEXTUP_FEEDBACK_ROUTE_PATH,
+    methods: ['POST'],
+    requestBody: 'buffered',
+    fetch: async (request: Request): Promise<Response> => {
+      const reply = (status: NextUpFeedbackResponse['status'], code = 200): Response =>
+        Response.json({ status }, { status: code })
+      let body: unknown
+      try { body = await request.json() } catch { return reply('invalid', 400) }
+      const payload = parseNextUpFeedbackPayload(body)
+      if (payload === undefined) return reply('invalid', 400)
+      try {
+        const opened = await domain()
+        const suggestion = readSuggestion(opened, payload.sessionId as SessionId)
+        if (suggestion === undefined || suggestion.turn !== payload.turn
+          || suggestion.baseSeq !== payload.baseSeq) return reply('stale', 409)
+        const candidate = displayedFeedbackCandidate(suggestion.suggestions, payload.candidateIndex)
+        const record = buildNextUpFeedbackRecord(payload, candidate)
+        if (record === undefined) return reply('invalid', 400)
+        await writeFeedback(opened, record)
+        return reply('recorded')
+      } catch {
+        return reply('error', 500)
+      }
+    },
+  }), 'nextup: feedback route')
 }
 
 /** Re-exported for callers that assemble the transcript state alongside the plugin. */

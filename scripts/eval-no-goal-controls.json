@@ -1,0 +1,27 @@
+[
+  {
+    "id": "no-goal-language-boundary",
+    "lastUser": "下一步？",
+    "lastAssistant": "已修复 suggestionLanguage 的语言窗口，并补了 3 条边界测试；typecheck 和测试全部通过。"
+  },
+  {
+    "id": "no-goal-lint-cleanup",
+    "lastUser": "然后呢？",
+    "lastAssistant": "已修复全部 lint 警告，并跑过 typecheck 和测试，全部通过。"
+  },
+  {
+    "id": "no-goal-readme-link",
+    "lastUser": "下一步？",
+    "lastAssistant": "已更新 README 的安装步骤，并确认链接没有错误。"
+  },
+  {
+    "id": "no-goal-refactor-helper",
+    "lastUser": "继续",
+    "lastAssistant": "已经把重复的格式化函数抽成一个 helper，构建通过。"
+  },
+  {
+    "id": "no-goal-snapshot-update",
+    "lastUser": "还有呢？",
+    "lastAssistant": "补齐了 2 条中文文案并更新测试快照，全部通过。"
+  }
+]

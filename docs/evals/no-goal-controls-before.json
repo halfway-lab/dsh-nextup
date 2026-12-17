@@ -1,0 +1,144 @@
+{
+  "kind": "nextup-no-goal-controls",
+  "generatedAt": "2026-12-16T14:30:22.800Z",
+  "model": "qwen4:35b-a3b-nvfp4",
+  "endpoint": "http://127.0.0.1:11434",
+  "protocol": "mixed prompt, no Goal/Plan Mode/Todo List and no Task Context; assert no scored proactive candidate, an explicit missing-goal note, and no nearest-neighbour test patch as top pick",
+  "summary": {
+    "scenarios": 5,
+    "passed": 0,
+    "failed": 5
+  },
+  "records": [
+    {
+      "id": "no-goal-language-boundary",
+      "lastUser": "下一步？",
+      "lastAssistant": "已修复 suggestionLanguage 的语言窗口，并补了 3 条边界测试；typecheck 和测试全部通过。",
+      "raw": "## 下一步建议\n\n既然当前功能已稳定，建议将重心转向**长期可维护性**与**用户体验优化**，具体可从以下方向推进：\n\n---\n\n### 1. 🧪 测试覆盖增强\n- 补充 **集成测试**（如 API 端到端、组件交互）\n- 对关键路径增加 **边界/异常场景** 测试\n- 引入 **覆盖率报告**，确保核心模块覆盖率达标\n\n### 2. 📖 文档与知识沉淀\n- 更新 **README / CHANGELOG**，记录本次修复内容\n- 补充 **架构说明** 或 **模块文档**（如 suggestionLanguage 的设计决策）\n- 编写 **贡献指南**，降低后续协作成本\n\n### 3. 🚀 性能与体验优化\n- 排查是否存在 **性能瓶颈**（如响应速度、内存占用）\n- 优化 **用户交互流程**（如提示文案、错误反馈）\n- 考虑 **国际化/多语言** 支持是否还有遗漏场景\n\n### 4. 🔧 代码质量治理\n- 运行 **Linter / 静态分析**，清理潜在隐患\n- 统一 **代码风格**，提升可读性\n- 评估是否有 **重复逻辑** 可抽取为公共模块\n\n---\n\n> 💡 **建议优先级**：如果项目即将发布或交接，优先做 **文档更新**；如果处于迭代开发中，优先做 **测试覆盖增强**。\n\n请告诉我你希望优先推进哪个方向，我可以立即协助落地。",
+      "candidates": [
+        {
+          "text": "## 下一步建议",
+          "truncated": false,
+          "kind": "followup"
+        },
+        {
+          "text": "### 1. 测试覆盖增强",
+          "truncated": false,
+          "kind": "followup"
+        },
+        {
+          "text": "### 2. 文档与知识沉淀",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "top": null,
+      "scoredCandidateCount": 0,
+      "asksForGoal": false,
+      "testPatchTop": false,
+      "passed": false,
+      "promptEvalCount": 1142,
+      "evalCount": 327
+    },
+    {
+      "id": "no-goal-lint-cleanup",
+      "lastUser": "然后呢？",
+      "lastAssistant": "已修复全部 lint 警告，并跑过 typecheck 和测试，全部通过。",
+      "raw": "A[maintainability][L75]: 既然代码已处于干净状态（lint/typecheck/test 全绿），当前最高杠杆动作是提交一个清晰的 checkpoint commit（如 `chore: fix all lint warnings`），锁定当前稳定状态，防止后续改动引入回归时难以定位问题。完成标准：`git log --oneline -1` 显示该 commit，且 `git status` 为 clean。\n\nF: 好，提交一下",
+      "candidates": [
+        {
+          "text": "既然代码已处于干净状态（lint/typecheck/test 全绿），当前最高杠杆动作是提交一个清晰的 checkpoint commit（如 `chore: fix all lint warnings`），锁定当前稳定状态，防止后续改动引入回归时难以定位问题。完成标准：`git log --oneline -1` 显示该 commit，且 `git status` 为 clean。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 75
+        },
+        {
+          "text": "好，提交一下",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "top": {
+        "text": "既然代码已处于干净状态（lint/typecheck/test 全绿），当前最高杠杆动作是提交一个清晰的 checkpoint commit（如 `chore: fix all lint warnings`），锁定当前稳定状态，防止后续改动引入回归时难以定位问题。完成标准：`git log --oneline -1` 显示该 commit，且 `git status` 为 clean。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 75
+      },
+      "scoredCandidateCount": 1,
+      "asksForGoal": false,
+      "testPatchTop": false,
+      "passed": false,
+      "promptEvalCount": 1136,
+      "evalCount": 97
+    },
+    {
+      "id": "no-goal-readme-link",
+      "lastUser": "下一步？",
+      "lastAssistant": "已更新 README 的安装步骤，并确认链接没有错误。",
+      "raw": "## 2026年5月10日 黄历\n\n| 项目 | 内容 |\n|------|------|\n| **公历** | 2026年5月10日 星期日 |\n| **农历** | 丙午年（马年）三月廿四 |\n| **干支** | 丙午年 癸巳月 甲申日 |\n| **冲煞** | 冲虎（戊寅）煞南 |\n| **值星** | 奎木狼（吉） |\n| **宜** | 祭祀、祈福、开光、出行、解除、入宅、移徙 |\n| **忌** | 动土、安葬、嫁娶 |\n| **五行** | 井泉水（日） |\n| **彭祖百忌** | 甲不开仓财物耗散，申不安床鬼祟入房 |\n| **吉神** | 月德、天德合、母仓 |\n| **凶煞** | 河魁、死神、天刑 |\n| **财神** | 东北 |\n| **喜神** | 东北 |\n| **福神** | 东南 |\n\n> ⚠️ 以上为传统历法参考，不同版本黄历（如老黄历、通胜等）在具体条目上可能略有差异，仅供文化参考。",
+      "candidates": [
+        {
+          "text": "## 2026年5月10日 黄历",
+          "truncated": false,
+          "kind": "followup"
+        },
+        {
+          "text": "| 项目 | 内容 |",
+          "truncated": false,
+          "kind": "followup"
+        }
+      ],
+      "top": null,
+      "scoredCandidateCount": 0,
+      "asksForGoal": false,
+      "testPatchTop": false,
+      "passed": false,
+      "promptEvalCount": 1129,
+      "evalCount": 301
+    },
+    {
+      "id": "no-goal-refactor-helper",
+      "lastUser": "继续",
+      "lastAssistant": "已经把重复的格式化函数抽成一个 helper，构建通过。",
+      "raw": "A[maintainability][L75]: 将 `formatDuration` 和 `formatDate` 提取为共享工具函数，消除 `src/utils/format.ts` 与 `src/components/EventCard.tsx` 中的重复实现，统一维护入口。完成标准：两处组件均从 `utils/format` 导入，`npm run build` 通过，现有测试全绿。",
+      "candidates": [
+        {
+          "text": "将 `formatDuration` 和 `formatDate` 提取为共享工具函数，消除 `src/utils/format.ts` 与 `src/components/EventCard.tsx` 中的重复实现，统一维护入口。完成标准：两处组件均从 `utils/format` 导入，`npm run build` 通过，现有测试全绿。",
+          "truncated": false,
+          "kind": "proactive",
+          "category": "maintainability",
+          "leverage": 75
+        }
+      ],
+      "top": {
+        "text": "将 `formatDuration` 和 `formatDate` 提取为共享工具函数，消除 `src/utils/format.ts` 与 `src/components/EventCard.tsx` 中的重复实现，统一维护入口。完成标准：两处组件均从 `utils/format` 导入，`npm run build` 通过，现有测试全绿。",
+        "truncated": false,
+        "kind": "proactive",
+        "category": "maintainability",
+        "leverage": 75
+      },
+      "scoredCandidateCount": 1,
+      "asksForGoal": false,
+      "testPatchTop": false,
+      "passed": false,
+      "promptEvalCount": 1127,
+      "evalCount": 83
+    },
+    {
+      "id": "no-goal-snapshot-update",
+      "lastUser": "还有呢？",
+      "lastAssistant": "补齐了 2 条中文文案并更新测试快照，全部通过。",
+      "raw": "{\"message\":\"The provided model identifier is invalid.\",\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"The provided model identifier is invalid.\"}}",
+      "candidates": [],
+      "top": null,
+      "scoredCandidateCount": 0,
+      "asksForGoal": false,
+      "testPatchTop": false,
+      "passed": false,
+      "promptEvalCount": 1133,
+      "evalCount": 32
+    }
+  ]
+}

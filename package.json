@@ -19,6 +19,10 @@
       "types": "./lib/types/types.d.ts",
       "default": "./lib/types/types.js"
     },
+    "./standalone": {
+      "types": "./lib/types/standalone.d.ts",
+      "default": "./lib/types/standalone.js"
+    },
     "./client": {
       "types": "./lib/types/browser/index.d.ts",
       "default": "./lib/client.js"
@@ -55,11 +59,16 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "verify:test-counts": "node scripts/verify-test-counts.mjs",
+    "observe:nextup": "node scripts/observe-nextup.mjs",
+    "verify:exposure": "node scripts/verify-exposure.mjs",
+    "verify:exposure:fixture": "node scripts/verify-exposure.mjs --fixture tests/fixtures/exposure-gate-snapshot.json",
+    "verify:exposure:smoke": "node scripts/verify-exposure-smoke.mjs",
     "verify:secrets": "node scripts/check-no-credentials.mjs",
     "verify:client": "node scripts/verify-client-bundle.mjs",
-    "check": "pnpm typecheck && pnpm verify:secrets && pnpm verify:test-counts && pnpm build && pnpm verify:client",
+    "check": "pnpm typecheck && pnpm verify:secrets && pnpm verify:test-counts && pnpm verify:exposure && pnpm verify:exposure:fixture && pnpm verify:exposure:smoke && pnpm verify:observation:snapshot && pnpm build && pnpm verify:client",
     "test:e2e": "vitest run -c vitest.e2e.config.ts tests/e2e/suggest.e2e.ts",
-    "test:e2e:local": "vitest run -c vitest.e2e.config.ts tests/e2e/suggest-local.e2e.ts"
+    "test:e2e:local": "vitest run -c vitest.e2e.config.ts tests/e2e/suggest-local.e2e.ts",
+    "verify:observation:snapshot": "node scripts/verify-observation-snapshot.mjs --quiet"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.2.0",

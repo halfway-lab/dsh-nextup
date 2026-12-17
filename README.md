@@ -66,6 +66,28 @@ Design notes: [docs/v0.4-advisor-context.md](docs/v0.4-advisor-context.md).
 
 Design notes: [docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-next-step.md).
 
+### v0.6 evaluation pilot (in progress)
+
+- Added a reproducible blind comparison runner (scripts/eval-highest-leverage.mjs) with six fixed scenarios, a v0.5 highest-leverage treatment (task context + top pick by leverage) and a v0.1 follow-up baseline, judged twice with reversed order.
+- First local Ollama pilot: 6/6 valid, 6 wins, 0 losses, 0 ties; mean judge worth-it score 8.58 vs 3.75, with 2.08 s vs 0.40 s latency and 1,179.5 vs 472.2 mean prompt tokens. This is a small same-model-judge pilot, not proof: it needs an independent judge, length-controlled baseline and real feedback data. Details: [docs/v0.6-evaluation-pilot.md](docs/v0.6-evaluation-pilot.md).
+- Independent judge follow-up: the same six blind pairs were judged by DeepSeek-V4.1-Flash in two separate passes with opposite A/B label orders. NextUp won 6/6 and 6/6 (means 9.00 vs 4.17 and 8.83 vs 4.17; combined 12/12, order-consistent). This addresses same-model bias, not the n=6 or length-confounding limits.
+- Equal-detail follow-up: 30 scenarios (26 normal + 4 fallback controls). Against the v0.4 coverage-review prompt with the same task context/detail requirement, the 23 valid pairs were 7 NextUp wins / 4 losses / 12 ties (mean 7.39 vs 6.93); all 4 fallback controls emitted the honest note. The earlier 6-0 lead was mostly against a weak short baseline; see [docs/v0.6-legacy-baseline.md](docs/v0.6-legacy-baseline.md).
+- Prompt iteration from that feedback: mixed prompts now prefer a complete verifiable outcome and fold cheap measurement/verification into the action instead of stopping at pure preparation. On the same 30 scenarios the valid pairs went 15 wins / 0 losses / 9 ties (24 valid; mean 7.65 vs 5.77; candidate lengths now 187.5 vs 186.6); 4/4 controls still fall back honestly. Same-set overfit risk remains — needs a fresh holdout. See [docs/v0.6-prompt-iteration.md](docs/v0.6-prompt-iteration.md).
+- Fresh holdout confirmation: a new 16 normal + 3 fallback-control set was frozen (commit 28e3817) after the prompt froze. Local qwen4: 12 wins / 1 loss / 2 ties (15 valid); independent DeepSeek: 11 wins / 1 loss / 4 ties after opposite-order consistency. **Fallback controls 2/3: one failed expectation** — the “waiting on auditor” case produced a scored pre-audit checklist instead of fallback. This is recorded as an accepted open limitation in the evidence ledger. Stronger evidence, still not proof; see [docs/v0.6-holdout.md](docs/v0.6-holdout.md).
+- Evidence ledger: the full evidence chain, feedback loop status and limits are summarized in [docs/v0.6-evidence-ledger.md](docs/v0.6-evidence-ledger.md).
+- No-Goal/no-Task-Context controls: five short transcripts with no Goal, milestone, acceptance criteria or Task Context assert that the mixed prompt assigns no leverage score and does not pick a nearest-neighbour test patch. The new highest-priority missing-Goal branch returns exactly one unscored A[general] asking for the goal; controls are now 5/5. See [docs/v0.6-no-goal-controls.md](docs/v0.6-no-goal-controls.md).
+- Feedback capture is wired: accepted/dismissed implicit signals and explicit worth-it/not-worth-it buttons on the scored top pick POST to /api/nextup/feedback. The host re-reads the stored suggestion, validates turn/baseSeq/candidate index, and stores canonical feedback rows in an additive plugin-domain table (never the session log). Details: [docs/v0.6-feedback-capture.md](docs/v0.6-feedback-capture.md).
+- Feedback summary CLI: node scripts/summarize-nextup-feedback.mjs reads and validates feedback plus exposure rows and prints signal counts, worth-it rate, accepted candidate indexes, leverage buckets, and accepted/exposed rates when logged candidate exposures exist.
+
+### v0.7 standalone core (in progress)
+
+- DSH-free boundary: `src/prompt.ts` now owns the prompt builders, transcript framing, language heuristic and candidate parser; `src/sanitize.ts` owns shared quote-withholding; `src/standalone.ts` builds prompts from a plain work snapshot with optional Goal/Task Context and feedback calibration block.
+- Adapters: `scripts/nextup-cli.mjs` (prompt / parse / suggest) and `scripts/nextup-mcp.mjs` (stdio MCP `nextup_prompt` / `nextup_suggest`). A copied-src, zod-only isolation test proves the standalone path has no DSH runtime dependency.
+- Host feedback calibration: both automatic and manual mixed generation now read feedback rows, summarize them, and append a descriptive `[Feedback Calibration]` weak-prior block; no block when rows are empty and no calibration in followup mode. See [docs/v0.7-feedback-calibration.md](docs/v0.7-feedback-calibration.md).
+- Board progress ledger: the host persists normalized Task Context snapshot deltas per session in the nextup storage domain (bounded, deduped) and adds a `[Board Progress]` block to mixed prompts only; clearing Task Context hides the block. See [docs/v0.7-progress-ledger.md](docs/v0.7-progress-ledger.md).
+- Exposure denominator: after every persisted suggestion the host writes one `exposure` row per generated candidate (display rank/category/leverage/selectable), and the feedback summary reports accepted/exposed rates overall/by leverage bucket/by category. The summary includes a legacy-excluded headline rate (also `overall.acceptedRate`), explicit `legacyAccepted`/`unbackedAccepted`, and by-session cohorts. New exposures remain matched after later suggestion records overwrite the session record. Reproducible gate evidence: [tests/fixtures/exposure-gate-snapshot.json](tests/fixtures/exposure-gate-snapshot.json), asserted via `pnpm verify:exposure:fixture` (also run by `pnpm check`); it includes negative fixtures for recoverable, other and legacyAccepted-missing cases. `pnpm verify:exposure:smoke` adds a permanent CI temp-dir negative smoke for the live CLI (recoverable/other) plus red regression checks (structured failureCodes dropped separately for other and recoverable) requiring smoke exit 1 after validating wrapper JSON/failureCodes exactly; a wrapper-syntax-error path is tested too; also run by `pnpm check`. Live counters are intentionally not quoted because they drift with local data. The post-gate observation protocol (default formal window `v0.7-post-legacy-2026-12-17` plus `--window` for W1, representativeness thresholds, seen-visibility check, top-level blockers/known limits, and ranking conclusion rules) is [docs/v0.7-real-data-observation.md](docs/v0.7-real-data-observation.md); run `pnpm observe:nextup` for the report; `pnpm verify:observation:snapshot` replays the frozen real snapshot for the conflict (W1) vs clean (W2) check and displayAck counterfactual. See [docs/v0.7-exposure-denominator.md](docs/v0.7-exposure-denominator.md).
+- Overall v0.7 loop evidence and limits: [docs/v0.7-loop-evidence.md](docs/v0.7-loop-evidence.md). Still pending: statistical feedback calibration of ranking.
+
 ### Install
 
 Local checkout (linked bundle; verified in the Desktop profile through the DSH plugin manager):
@@ -75,6 +97,17 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-nextup
 ```
 
 Or from the DSH Desktop UI: **Plugins → Add plugin**, then point at the package. After installing or rebuilding the client half, refresh the page or restart the app so the newly built `lib/client.js` is loaded. Host-side config changes via the plugin card take effect on the next completed turn.
+
+### First run after an upgrade (existing NextUp data)
+
+Exposure logging starts with v0.7. If the local store already contains feedback or old suggestions, run these two commands once from the checkout before relying on the accepted/exposed summary:
+
+```sh
+node scripts/backfill-nextup-exposures.mjs
+node scripts/summarize-nextup-feedback.mjs
+```
+
+The first command reads the newest stored suggestion per session (honouring `DSH_HOME`) and writes its real candidate list into the exposure denominator, so a new environment does not show a misleading null `acceptedRate`. It is idempotent; older overwritten suggestion records stay unbacked and appear only in `acceptedSignals`/`unbackedAccepted` — no denominator is invented. A fresh install reports zero work. The report also prints `unbackedAcceptedBefore` / `unbackedAcceptedAfter` with `byCause` (recoverable, overwritten, missing-suggestion-record, candidate-not-found, other) so missing suggestion records are explicit. `pnpm verify:exposure` runs inside `pnpm check`: it executes the summary against the real store and fails if a backfill is still needed or any unbacked accepted lacks a legacy cause; a store with no feedback is skipped. Details: [docs/v0.7-exposure-denominator.md](docs/v0.7-exposure-denominator.md).
 
 ### Use
 
@@ -172,6 +205,24 @@ v0.1 只预测用户下一句；v0.2 增加可选的 **mixed** 策略，默认�
 
 设计说明：[docs/v0.5-high-leverage-next-step.md](docs/v0.5-high-leverage-next-step.md)。
 
+### v0.6 评测 pilot（进行中）
+
+- 新增可复现盲评比对 runner（scripts/eval-highest-leverage.mjs）：6 个固定场景，v0.5 最高杠杆处理组（任务上下文 + 按杠杆分取首选）对比 v0.1 follow-up 基线，并交换展示顺序盲评两次。
+- 本地 Ollama 首次 pilot：6/6 有效，6 胜 0 负 0 平；平均“值得投入”评分 8.58 对 3.75，平均延迟 2.08 秒 对 0.40 秒，prompt token 1179.5 对 472.2。但这是小样本、同模型裁判的 pilot，不能算证明：还需独立裁判、等详细度基线和真实反馈数据。详见 [docs/v0.6-evaluation-pilot.md](docs/v0.6-evaluation-pilot.md)。
+- 独立裁判复评：同一批 6 个盲评对由 DeepSeek-V4.1-Flash 独立跑两次、两次 A/B 标签顺序完全相反。NextUp 均为 6/6 胜（均分 9.00 对 4.17、8.83 对 4.17；合并 12/12，且顺序一致）。这缓解了同模型裁判偏差，但 n=6 和“候选更长”的混杂仍未解决。
+- 等详细度基线复测：30 个场景（26 正常 + 4 fallback 控制）。对使用相同任务上下文与详细度要求的 v0.4 coverage-review prompt，23 个有效对为 7 胜 / 4 负 / 12 平（均分 7.39 对 6.93）；4 个 fallback 控制全部正确返回无高价值说明。先前 6-0 的领先主要来自弱短基线；详见 [docs/v0.6-legacy-baseline.md](docs/v0.6-legacy-baseline.md)。
+- 按负反馈修订 prompt：mixed prompt 现在优先给出可验证的完整结果，并把便宜的测量/验证并入同一动作，不再只停在纯准备步骤。同一 30 个场景复测：24 个有效对为 15 胜 / 0 负 / 9 平（均分 7.65 对 5.77；候选长度 187.5 对 186.6）；4/4 fallback 控制仍正确。同一批场景上诊断并验证仍有 overfit 风险，还需全新 holdout。详见 [docs/v0.6-prompt-iteration.md](docs/v0.6-prompt-iteration.md)。
+- 新 holdout 确认：prompt 冻结后先提交全新的 16 正常 + 3 fallback 控制场景（commit 28e3817）。本地 qwen4：12 胜 / 1 负 / 2 平（15 有效）；独立 DeepSeek 经正反顺序一致性合并后：11 胜 / 1 负 / 4 平。**fallback 控制 2/3：有一项未达预期**——一个“等待外部审计”的场景给出了带分的“预审清单”而不是 fallback；证据总账把它记为已接受的未解决限制。证据更强但仍非证明；详见 [docs/v0.6-holdout.md](docs/v0.6-holdout.md)。
+- 证据总账：完整证据链、反馈闭环状态与限制汇总在 [docs/v0.6-evidence-ledger.md](docs/v0.6-evidence-ledger.md)。
+- 无 Goal/无 Task Context 对照组：5 段没有 Goal、milestone、验收标准或 Task Context 的短 transcript，断言 mixed prompt 不会给出杠杆分，也不会把最近邻测试修补当作首选。新增的最高优先级缺目标分支只输出一条不带分的 A[general] 并请用户补充目标；对照现在 5/5 通过。详见 [docs/v0.6-no-goal-controls.md](docs/v0.6-no-goal-controls.md)。
+- 反馈采集已接上：采纳/隐藏的隐式反馈，以及给最高分首选的“值得/不值得”按钮，都 POST 到 /api/nextup/feedback。宿主重新读取已存建议，校验 turn/baseSeq/candidate index，并把规范化的反馈写入插件域的新增表（不写会话日志）。详见 [docs/v0.6-feedback-capture.md](docs/v0.6-feedback-capture.md)。
+- 反馈汇总 CLI：node scripts/summarize-nextup-feedback.mjs 读取并校验反馈行与 exposure 行，输出各信号计数、值得投入比例、被采纳候选索引与杠杆分桶，以及 accepted/exposed 接受率。
+
+### v0.7 解耦核心（进行中）
+
+- 无 DSH 运行时依赖的 prompt 核心已抽到 `src/prompt.ts`，`src/standalone.ts` 接受纯 JSON 工作快照（transcript / Goal 上下文 / Task Context / 反馈校准行）；`scripts/nextup-cli.mjs` 和 stdio MCP `scripts/nextup-mcp.mjs` 复用同一核心。
+- 验证：把 `src` 复制到临时目录并只带入 `zod` 依赖（无 `@deepseek-ai/*`）仍可 import 并构建 prompt；21 个测试文件 / 370 个测试通过。host mixed 生成现已读取反馈聚合并附加 `[Feedback Calibration]` 弱先验块；看板进度快照差分也持久化到 `progress` 表并附加 `[Board Progress]`，standalone snapshot 也接受该 ledger。待做：真实反馈数据与排序校准。观测协议与可执行报告见 [docs/v0.7-real-data-observation.md](docs/v0.7-real-data-observation.md)，运行 `pnpm observe:nextup`。详见 [docs/v0.7-progress-ledger.md](docs/v0.7-progress-ledger.md)。
+
 ### 安装
 
 本地 checkout（linked bundle，已通过 DSH 插件管理器在 Desktop profile 验证激活）：
@@ -181,6 +232,17 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-nextup
 ```
 
 或在 DSH Desktop 的 **插件 → 添加插件** 中指向该包。安装或重新构建客户端后请刷新页面或重启应用以加载新的 `lib/client.js`；通过卡片修改的宿主配置在下一个完成轮次生效。
+
+### 首次运行（升级已有数据）
+
+曝光记录从 v0.7 才开始写入。如果本地已经存有反馈或旧建议，请在 checkout 中先执行下面两条命令，再查看 accepted/exposed 汇总：
+
+```sh
+node scripts/backfill-nextup-exposures.mjs
+node scripts/summarize-nextup-feedback.mjs
+```
+
+第一条命令会读取每个 session 最新保留的 suggestion record（遵循 `DSH_HOME`），把真实候选列表回填到 exposure 分母，避免新环境把 `acceptedRate` 误显示为 null。命令幂等；更早被覆盖的 suggestion record 仍是无 exposure 的 unbacked，只计入 `acceptedSignals`/`unbackedAccepted`，不会臆造分母。全新安装会报告零工作量。报告同时打印 `unbackedAcceptedBefore` / `unbackedAcceptedAfter` 及 `byCause`（recoverable / overwritten / missing-suggestion-record / candidate-not-found / other），明确哪些 accepted 可回填、哪些已因覆盖不可恢复。`pnpm verify:exposure` 已纳入 `pnpm check`：它对真实本地数据运行 summary，若仍待回填或存在没有 legacy 归因的 unbacked accepted 就失败；没有任何反馈的全新环境跳过。`pnpm verify:exposure:smoke` 也是常驻 CI 门：在临时目录写坏 recoverable/other 数据并运行真实 live CLI，要求 exit 1 且打印对应归因；它和 fixture gate 一起让三类归因缺口无需人工篡改即可复核。详见 [docs/v0.7-exposure-denominator.md](docs/v0.7-exposure-denominator.md)。
 
 ### 使用
 
