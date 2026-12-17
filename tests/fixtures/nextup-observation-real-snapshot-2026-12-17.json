@@ -1,0 +1,2915 @@
+{
+  "kind": "nextup-observation-snapshot",
+  "version": 1,
+  "capturedAt": "2026-12-17T07:12:06.696Z",
+  "source": "local ~/.dsh/storages/nextup (read-only capture)",
+  "redaction": "candidateText and stored suggestion text are <redacted>; all fields used by buildObservationReport / summarizeNextUpFeedback / diagnoseUnbackedAccepted are preserved",
+  "counts": {
+    "feedbackRecords": 47,
+    "exposureRecords": 123,
+    "storedSuggestions": 20
+  },
+  "contentSha256": "8ce4d5b152883e608d38c9d87330d4b57e68e5d91064bbf56d160b930aae6711",
+  "feedbackRecords": [
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 7,
+      "baseSeq": 2867,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 85,
+      "createdAt": 1797432439697
+    },
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 8,
+      "baseSeq": 3296,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 80,
+      "createdAt": 1797433060459
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 106,
+      "baseSeq": 15000,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 70,
+      "createdAt": 1797433242590
+    },
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 9,
+      "baseSeq": 3354,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 88,
+      "createdAt": 1797433248423
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 1,
+      "baseSeq": 1103,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "performance",
+      "leverage": 80,
+      "createdAt": 1797433622168
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 107,
+      "baseSeq": 15445,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "createdAt": 1797433955707
+    },
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 11,
+      "baseSeq": 3645,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "createdAt": 1797434173609
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 108,
+      "baseSeq": 15670,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "createdAt": 1797434294692
+    },
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 12,
+      "baseSeq": 4260,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 78,
+      "createdAt": 1797434431173
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 109,
+      "baseSeq": 15836,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 78,
+      "createdAt": 1797434718277
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 110,
+      "baseSeq": 16005,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 82,
+      "createdAt": 1797435362615
+    },
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 13,
+      "baseSeq": 4654,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 78,
+      "createdAt": 1797435395071
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 111,
+      "baseSeq": 16254,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 90,
+      "createdAt": 1797435656734
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 49,
+      "baseSeq": 4183,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "createdAt": 1797435800839
+    },
+    {
+      "version": 1,
+      "sessionId": "session-0688fd74-3f56-45ab-9692-e6c4c4e6ca7e",
+      "turn": 3,
+      "baseSeq": 691,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 85,
+      "createdAt": 1797435815455
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 50,
+      "baseSeq": 4350,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 88,
+      "createdAt": 1797436004986
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 112,
+      "baseSeq": 16437,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 72,
+      "createdAt": 1797436032667
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 113,
+      "baseSeq": 16658,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 72,
+      "createdAt": 1797436631136
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 114,
+      "baseSeq": 16790,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 88,
+      "createdAt": 1797436869657
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 6,
+      "baseSeq": 3925,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 85,
+      "createdAt": 1797437107620
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 115,
+      "baseSeq": 16898,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 78,
+      "createdAt": 1797437145075
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 7,
+      "baseSeq": 4009,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 72,
+      "createdAt": 1797438063753
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 53,
+      "baseSeq": 4702,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "createdAt": 1797438567699
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 8,
+      "baseSeq": 4240,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 85,
+      "createdAt": 1797438582879
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 116,
+      "baseSeq": 16977,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 72,
+      "createdAt": 1797438595265
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 9,
+      "baseSeq": 4280,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 70,
+      "createdAt": 1797438660405
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 117,
+      "baseSeq": 17080,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "tests",
+      "leverage": 86,
+      "createdAt": 1797439338415
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 54,
+      "baseSeq": 4971,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 82,
+      "createdAt": 1797439354151
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 10,
+      "baseSeq": 4592,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 82,
+      "createdAt": 1797440554934
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 11,
+      "baseSeq": 4685,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "ux",
+      "leverage": 78,
+      "createdAt": 1797440976260
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 12,
+      "baseSeq": 4885,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 72,
+      "createdAt": 1797441533380
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 118,
+      "baseSeq": 17301,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 78,
+      "createdAt": 1797441544374
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 119,
+      "baseSeq": 17487,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 85,
+      "createdAt": 1797469589799
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 14,
+      "baseSeq": 5110,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 82,
+      "createdAt": 1797470748505
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 15,
+      "baseSeq": 5227,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 72,
+      "createdAt": 1797471108467
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 16,
+      "baseSeq": 5310,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 85,
+      "createdAt": 1797471336361
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 17,
+      "baseSeq": 5602,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 80,
+      "createdAt": 1797472194347
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 18,
+      "baseSeq": 5795,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 72,
+      "createdAt": 1797482797168
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 120,
+      "baseSeq": 17721,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 86,
+      "createdAt": 1797482804470
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 124,
+      "baseSeq": 17876,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 84,
+      "createdAt": 1797484382452
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 125,
+      "baseSeq": 18095,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 72,
+      "createdAt": 1797485233364
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 19,
+      "baseSeq": 6208,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 78,
+      "createdAt": 1797485268724
+    },
+    {
+      "version": 1,
+      "sessionId": "session-51f78a9e-0a22-4424-be09-300928dd9e31",
+      "turn": 32,
+      "baseSeq": 4589,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "createdAt": 1797485280493
+    },
+    {
+      "version": 1,
+      "sessionId": "session-aa801e1d-e034-4074-955b-04b1fad4f96f",
+      "turn": 40,
+      "baseSeq": 6266,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "createdAt": 1797487369671
+    },
+    {
+      "version": 1,
+      "sessionId": "session-aa801e1d-e034-4074-955b-04b1fad4f96f",
+      "turn": 41,
+      "baseSeq": 6718,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 88,
+      "createdAt": 1797491422406
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 126,
+      "baseSeq": 18423,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 92,
+      "createdAt": 1797491435546
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 20,
+      "baseSeq": 6317,
+      "signal": "accepted",
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 86,
+      "createdAt": 1797491453556
+    }
+  ],
+  "exposureRecords": [
+    {
+      "version": 1,
+      "sessionId": "32541c2e-01cc-4c77-bec3-91fc5d88585f",
+      "turn": 1,
+      "baseSeq": 27,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "32541c2e-01cc-4c77-bec3-91fc5d88585f",
+      "turn": 1,
+      "baseSeq": 27,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "maintainability",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "32541c2e-01cc-4c77-bec3-91fc5d88585f",
+      "turn": 1,
+      "baseSeq": 27,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "64a1f219-3d1d-4ba5-835b-590e531bb4e5",
+      "turn": 1,
+      "baseSeq": 596,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "64a1f219-3d1d-4ba5-835b-590e531bb4e5",
+      "turn": 1,
+      "baseSeq": 596,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "64a1f219-3d1d-4ba5-835b-590e531bb4e5",
+      "turn": 1,
+      "baseSeq": 596,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "bef75ffc-f24b-4fef-8ad7-33cc73cb44a1",
+      "turn": 1,
+      "baseSeq": 25,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "bef75ffc-f24b-4fef-8ad7-33cc73cb44a1",
+      "turn": 1,
+      "baseSeq": 25,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "bef75ffc-f24b-4fef-8ad7-33cc73cb44a1",
+      "turn": 1,
+      "baseSeq": 25,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "d9e97f79-6e2e-4410-a104-7557cb2efe7f",
+      "turn": 1,
+      "baseSeq": 33,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "d9e97f79-6e2e-4410-a104-7557cb2efe7f",
+      "turn": 1,
+      "baseSeq": 33,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "ebcf7a21-9b63-4992-8a3e-901c19016610",
+      "turn": 1,
+      "baseSeq": 25,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "ebcf7a21-9b63-4992-8a3e-901c19016610",
+      "turn": 1,
+      "baseSeq": 25,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "ebcf7a21-9b63-4992-8a3e-901c19016610",
+      "turn": 1,
+      "baseSeq": 25,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-008bc6e3-1340-4f88-b595-9a85d3ee14c6",
+      "turn": 77,
+      "baseSeq": 13138,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-008bc6e3-1340-4f88-b595-9a85d3ee14c6",
+      "turn": 77,
+      "baseSeq": 13138,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "tests",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-45ca26e2-0e25-4257-b0b2-65f0f7e11fc6",
+      "turn": 245,
+      "baseSeq": 54903,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-45ca26e2-0e25-4257-b0b2-65f0f7e11fc6",
+      "turn": 245,
+      "baseSeq": 54903,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-45ca26e2-0e25-4257-b0b2-65f0f7e11fc6",
+      "turn": 245,
+      "baseSeq": 54903,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "maintainability",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-51f78a9e-0a22-4424-be09-300928dd9e31",
+      "turn": 32,
+      "baseSeq": 4589,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-51f78a9e-0a22-4424-be09-300928dd9e31",
+      "turn": 32,
+      "baseSeq": 4589,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-51f78a9e-0a22-4424-be09-300928dd9e31",
+      "turn": 32,
+      "baseSeq": 4589,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "tests",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-6cfc2384-7564-4d55-914b-796aad513ec5",
+      "turn": 3,
+      "baseSeq": 744,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "security",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-6cfc2384-7564-4d55-914b-796aad513ec5",
+      "turn": 3,
+      "baseSeq": 744,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-6cfc2384-7564-4d55-914b-796aad513ec5",
+      "turn": 3,
+      "baseSeq": 744,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-720f6d3f-ca00-4c41-9616-a195ecd9cfd1",
+      "turn": 32,
+      "baseSeq": 11283,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "tests",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-720f6d3f-ca00-4c41-9616-a195ecd9cfd1",
+      "turn": 32,
+      "baseSeq": 11283,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-720f6d3f-ca00-4c41-9616-a195ecd9cfd1",
+      "turn": 32,
+      "baseSeq": 11283,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "maintainability",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 48,
+      "baseSeq": 4069,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-aa801e1d-e034-4074-955b-04b1fad4f96f",
+      "turn": 39,
+      "baseSeq": 6022,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-aa801e1d-e034-4074-955b-04b1fad4f96f",
+      "turn": 39,
+      "baseSeq": 6022,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-aa801e1d-e034-4074-955b-04b1fad4f96f",
+      "turn": 39,
+      "baseSeq": 6022,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "maintainability",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-ad90c1a2-cc17-433e-9973-74e40a0d10d2",
+      "turn": 14,
+      "baseSeq": 4102,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-ad90c1a2-cc17-433e-9973-74e40a0d10d2",
+      "turn": 14,
+      "baseSeq": 4102,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-ad90c1a2-cc17-433e-9973-74e40a0d10d2",
+      "turn": 14,
+      "baseSeq": 4102,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 10,
+      "baseSeq": 3471,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 80,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 10,
+      "baseSeq": 3471,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c04a8c98-c605-48a2-bb52-b5869fe1db45",
+      "turn": 3,
+      "baseSeq": 1320,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "security",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c04a8c98-c605-48a2-bb52-b5869fe1db45",
+      "turn": 3,
+      "baseSeq": 1320,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c04a8c98-c605-48a2-bb52-b5869fe1db45",
+      "turn": 3,
+      "baseSeq": 1320,
+      "rank": 2,
+      "candidateIndex": 2,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "maintainability",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 107,
+      "baseSeq": 15445,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 1,
+      "baseSeq": 1103,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "performance",
+      "leverage": 80,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 1,
+      "baseSeq": 1103,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434144396
+    },
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 13,
+      "baseSeq": 4654,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 78,
+      "selectable": true,
+      "createdAt": 1797434793322
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 109,
+      "baseSeq": 15836,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 78,
+      "selectable": true,
+      "createdAt": 1797434793322
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 109,
+      "baseSeq": 15836,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434793322
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 110,
+      "baseSeq": 16005,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 82,
+      "selectable": true,
+      "createdAt": 1797434936319
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 110,
+      "baseSeq": 16005,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797434936319
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 111,
+      "baseSeq": 16254,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 90,
+      "selectable": true,
+      "createdAt": 1797435627867
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 111,
+      "baseSeq": 16254,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797435627867
+    },
+    {
+      "version": 1,
+      "sessionId": "session-0688fd74-3f56-45ab-9692-e6c4c4e6ca7e",
+      "turn": 3,
+      "baseSeq": 691,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797435729247
+    },
+    {
+      "version": 1,
+      "sessionId": "session-0688fd74-3f56-45ab-9692-e6c4c4e6ca7e",
+      "turn": 3,
+      "baseSeq": 691,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797435729247
+    },
+    {
+      "version": 1,
+      "sessionId": "41e95559-55e3-4515-8a8b-881a238fd84e",
+      "turn": 1,
+      "baseSeq": 84,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 88,
+      "selectable": true,
+      "createdAt": 1797435729838
+    },
+    {
+      "version": 1,
+      "sessionId": "41e95559-55e3-4515-8a8b-881a238fd84e",
+      "turn": 1,
+      "baseSeq": 84,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797435729838
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 49,
+      "baseSeq": 4183,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797435797312
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 49,
+      "baseSeq": 4183,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797435797312
+    },
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 14,
+      "baseSeq": 5088,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "security",
+      "leverage": 92,
+      "selectable": true,
+      "createdAt": 1797435872174
+    },
+    {
+      "version": 1,
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "turn": 14,
+      "baseSeq": 5088,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797435872174
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 112,
+      "baseSeq": 16437,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 72,
+      "selectable": true,
+      "createdAt": 1797435878123
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 112,
+      "baseSeq": 16437,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797435878123
+    },
+    {
+      "version": 1,
+      "sessionId": "857af85a-f2d2-45e0-add0-b3d98d36d2ad",
+      "turn": 1,
+      "baseSeq": 16,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "general",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797435892402
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 50,
+      "baseSeq": 4350,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 88,
+      "selectable": true,
+      "createdAt": 1797435898064
+    },
+    {
+      "version": 1,
+      "sessionId": "session-0688fd74-3f56-45ab-9692-e6c4c4e6ca7e",
+      "turn": 4,
+      "baseSeq": 864,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 88,
+      "selectable": true,
+      "createdAt": 1797435898912
+    },
+    {
+      "version": 1,
+      "sessionId": "session-0688fd74-3f56-45ab-9692-e6c4c4e6ca7e",
+      "turn": 4,
+      "baseSeq": 864,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797435898912
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 113,
+      "baseSeq": 16658,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 72,
+      "selectable": true,
+      "createdAt": 1797436252502
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 114,
+      "baseSeq": 16790,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 88,
+      "selectable": true,
+      "createdAt": 1797436807273
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 114,
+      "baseSeq": 16790,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797436807273
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 115,
+      "baseSeq": 16898,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 78,
+      "selectable": true,
+      "createdAt": 1797437013734
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 115,
+      "baseSeq": 16898,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797437013734
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 6,
+      "baseSeq": 3925,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797437037169
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 6,
+      "baseSeq": 3925,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797437037169
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 116,
+      "baseSeq": 16977,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 72,
+      "selectable": true,
+      "createdAt": 1797437264158
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 116,
+      "baseSeq": 16977,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797437264158
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 7,
+      "baseSeq": 4009,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 72,
+      "selectable": true,
+      "createdAt": 1797437265559
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 52,
+      "baseSeq": 4674,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 72,
+      "selectable": true,
+      "createdAt": 1797437599061
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 52,
+      "baseSeq": 4674,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797437599061
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 53,
+      "baseSeq": 4702,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797438359128
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 53,
+      "baseSeq": 4702,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797438359128
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 8,
+      "baseSeq": 4240,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797438463798
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 9,
+      "baseSeq": 4280,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 70,
+      "selectable": true,
+      "createdAt": 1797438609506
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 9,
+      "baseSeq": 4280,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797438609506
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 117,
+      "baseSeq": 17080,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "tests",
+      "leverage": 86,
+      "selectable": true,
+      "createdAt": 1797438735312
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 54,
+      "baseSeq": 4971,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 82,
+      "selectable": true,
+      "createdAt": 1797438867231
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 54,
+      "baseSeq": 4971,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797438867231
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 10,
+      "baseSeq": 4592,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 82,
+      "selectable": true,
+      "createdAt": 1797439377575
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 10,
+      "baseSeq": 4592,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797439377575
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 118,
+      "baseSeq": 17301,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 78,
+      "selectable": true,
+      "createdAt": 1797439519217
+    },
+    {
+      "version": 1,
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "turn": 55,
+      "baseSeq": 5341,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 92,
+      "selectable": true,
+      "createdAt": 1797439593708
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 11,
+      "baseSeq": 4685,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "ux",
+      "leverage": 78,
+      "selectable": true,
+      "createdAt": 1797440743442
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 11,
+      "baseSeq": 4685,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797440743442
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 12,
+      "baseSeq": 4885,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 72,
+      "selectable": true,
+      "createdAt": 1797441521163
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 12,
+      "baseSeq": 4885,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797441521163
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 13,
+      "baseSeq": 5043,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "general",
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797441717293
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 119,
+      "baseSeq": 17487,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797441733095
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 120,
+      "baseSeq": 17721,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 86,
+      "selectable": true,
+      "createdAt": 1797469782264
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 120,
+      "baseSeq": 17721,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797469782264
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 14,
+      "baseSeq": 5110,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 82,
+      "selectable": true,
+      "createdAt": 1797469829533
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 15,
+      "baseSeq": 5227,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 72,
+      "selectable": true,
+      "createdAt": 1797471087746
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 15,
+      "baseSeq": 5227,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797471087746
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 16,
+      "baseSeq": 5310,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797471331752
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 16,
+      "baseSeq": 5310,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797471331752
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 17,
+      "baseSeq": 5602,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 80,
+      "selectable": true,
+      "createdAt": 1797472080742
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 18,
+      "baseSeq": 5795,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 72,
+      "selectable": true,
+      "createdAt": 1797472390557
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 18,
+      "baseSeq": 5795,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797472390557
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 121,
+      "baseSeq": 17815,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797482914627
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 121,
+      "baseSeq": 17815,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797482914627
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 19,
+      "baseSeq": 6208,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 78,
+      "selectable": true,
+      "createdAt": 1797483078382
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 19,
+      "baseSeq": 6208,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797483078382
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 122,
+      "baseSeq": 17826,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797483941405
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 123,
+      "baseSeq": 17836,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 86,
+      "selectable": true,
+      "createdAt": 1797483960657
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 123,
+      "baseSeq": 17836,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797483960657
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 124,
+      "baseSeq": 17876,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 84,
+      "selectable": true,
+      "createdAt": 1797484016172
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 124,
+      "baseSeq": 17876,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797484016172
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 125,
+      "baseSeq": 18095,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 72,
+      "selectable": true,
+      "createdAt": 1797484694106
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 125,
+      "baseSeq": 18095,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797484694106
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 20,
+      "baseSeq": 6317,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "content",
+      "leverage": 86,
+      "selectable": true,
+      "createdAt": 1797485439371
+    },
+    {
+      "version": 1,
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "turn": 20,
+      "baseSeq": 6317,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797485439371
+    },
+    {
+      "version": 1,
+      "sessionId": "session-51f78a9e-0a22-4424-be09-300928dd9e31",
+      "turn": 33,
+      "baseSeq": 4723,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "stability",
+      "leverage": 78,
+      "selectable": true,
+      "createdAt": 1797485503825
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 126,
+      "baseSeq": 18423,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 92,
+      "selectable": true,
+      "createdAt": 1797485569085
+    },
+    {
+      "version": 1,
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "turn": 126,
+      "baseSeq": 18423,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797485569085
+    },
+    {
+      "version": 1,
+      "sessionId": "session-aa801e1d-e034-4074-955b-04b1fad4f96f",
+      "turn": 40,
+      "baseSeq": 6266,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 85,
+      "selectable": true,
+      "createdAt": 1797485689237
+    },
+    {
+      "version": 1,
+      "sessionId": "session-aa801e1d-e034-4074-955b-04b1fad4f96f",
+      "turn": 41,
+      "baseSeq": 6718,
+      "rank": 0,
+      "candidateIndex": 0,
+      "candidateText": "<redacted>",
+      "kind": "proactive",
+      "category": "correctness",
+      "leverage": 88,
+      "selectable": true,
+      "createdAt": 1797487740941
+    },
+    {
+      "version": 1,
+      "sessionId": "session-aa801e1d-e034-4074-955b-04b1fad4f96f",
+      "turn": 41,
+      "baseSeq": 6718,
+      "rank": 1,
+      "candidateIndex": 1,
+      "candidateText": "<redacted>",
+      "kind": "followup",
+      "category": null,
+      "leverage": null,
+      "selectable": true,
+      "createdAt": 1797487740941
+    }
+  ],
+  "storedSuggestions": [
+    {
+      "sessionId": "32541c2e-01cc-4c77-bec3-91fc5d88585f",
+      "record": {
+        "version": 2,
+        "turn": 1,
+        "baseSeq": 27,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "maintainability"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "followup"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "41e95559-55e3-4515-8a8b-881a238fd84e",
+      "record": {
+        "version": 2,
+        "turn": 1,
+        "baseSeq": 84,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": true,
+            "kind": "proactive",
+            "category": "stability",
+            "leverage": 88
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "followup"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "ollama",
+          "model": "qwen4:35b-a3b-nvfp4"
+        }
+      }
+    },
+    {
+      "sessionId": "64a1f219-3d1d-4ba5-835b-590e531bb4e5",
+      "record": {
+        "version": 2,
+        "turn": 1,
+        "baseSeq": 596,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "857af85a-f2d2-45e0-add0-b3d98d36d2ad",
+      "record": {
+        "version": 2,
+        "turn": 1,
+        "baseSeq": 16,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "general"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "ollama",
+          "model": "qwen4:35b-a3b-nvfp4"
+        }
+      }
+    },
+    {
+      "sessionId": "bef75ffc-f24b-4fef-8ad7-33cc73cb44a1",
+      "record": {
+        "version": 2,
+        "turn": 1,
+        "baseSeq": 25,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "content"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "stability"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "d9e97f79-6e2e-4410-a104-7557cb2efe7f",
+      "record": {
+        "version": 2,
+        "turn": 1,
+        "baseSeq": 33,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "content"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "ebcf7a21-9b63-4992-8a3e-901c19016610",
+      "record": {
+        "version": 2,
+        "turn": 1,
+        "baseSeq": 25,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "content"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "followup"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-008bc6e3-1340-4f88-b595-9a85d3ee14c6",
+      "record": {
+        "version": 2,
+        "turn": 77,
+        "baseSeq": 13138,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "tests"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-0688fd74-3f56-45ab-9692-e6c4c4e6ca7e",
+      "record": {
+        "version": 2,
+        "turn": 4,
+        "baseSeq": 864,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness",
+            "leverage": 88
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "followup"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-45ca26e2-0e25-4257-b0b2-65f0f7e11fc6",
+      "record": {
+        "version": 2,
+        "turn": 245,
+        "baseSeq": 54903,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "stability"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "maintainability"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-51f78a9e-0a22-4424-be09-300928dd9e31",
+      "record": {
+        "version": 2,
+        "turn": 33,
+        "baseSeq": 4723,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "stability",
+            "leverage": 78
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-6cfc2384-7564-4d55-914b-796aad513ec5",
+      "record": {
+        "version": 2,
+        "turn": 3,
+        "baseSeq": 744,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "security"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "followup"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-720f6d3f-ca00-4c41-9616-a195ecd9cfd1",
+      "record": {
+        "version": 2,
+        "turn": 32,
+        "baseSeq": 11283,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "tests"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "maintainability"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-7a377d01-d212-4b4d-a40f-4196ef4b322e",
+      "record": {
+        "version": 2,
+        "turn": 55,
+        "baseSeq": 5341,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": true,
+            "kind": "proactive",
+            "category": "correctness",
+            "leverage": 92
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-aa801e1d-e034-4074-955b-04b1fad4f96f",
+      "record": {
+        "version": 2,
+        "turn": 41,
+        "baseSeq": 6718,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness",
+            "leverage": 88
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "followup"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-ad90c1a2-cc17-433e-9973-74e40a0d10d2",
+      "record": {
+        "version": 2,
+        "turn": 14,
+        "baseSeq": 4102,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-b205d4a1-c635-42de-8fce-58bc2c492133",
+      "record": {
+        "version": 2,
+        "turn": 14,
+        "baseSeq": 5088,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "security",
+            "leverage": 92
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "followup"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-c04a8c98-c605-48a2-bb52-b5869fe1db45",
+      "record": {
+        "version": 2,
+        "turn": 3,
+        "baseSeq": 1320,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "security"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness"
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "maintainability"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-c65bca1d-d448-40a0-b214-98cb4ea7b98a",
+      "record": {
+        "version": 2,
+        "turn": 126,
+        "baseSeq": 18423,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "correctness",
+            "leverage": 92
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "followup"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    },
+    {
+      "sessionId": "session-d61765fd-3bba-4076-aaf1-9ba061d635c1",
+      "record": {
+        "version": 2,
+        "turn": 20,
+        "baseSeq": 6317,
+        "suggestions": [
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "proactive",
+            "category": "content",
+            "leverage": 86
+          },
+          {
+            "text": "<redacted>",
+            "truncated": false,
+            "kind": "followup"
+          }
+        ],
+        "acceptKey": "Tab",
+        "route": {
+          "provider": "deepseek-account",
+          "model": "deepseek-flash"
+        }
+      }
+    }
+  ]
+}

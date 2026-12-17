@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+/**
+ * Real snapshot conflict check: same frozen snapshot, conflict vs clean window.
+ *
+ * This script proves the observation protocol on real boundary data (including
+ * the c65… session and 7 overwritten legacy accepted) rather than only on
+ * synthetic records. It also asserts the displayAck-blocker-removal downgrade.
+ */
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { summarizeNextUpFeedback } from '../src/feedback.ts'
+import { buildObservationReport, evaluateObservationClaim, OBSERVATION_WINDOWS, readObservationSnapshot } from './observe-nextup.mjs'
+
+export const SNAPSHOT_PATH = fileURLToPath(new URL('../tests/fixtures/nextup-observation-real-snapshot-2026-12-17.json', import.meta.url))
+export const SNAPSHOT_SHA256 = '8ce4d5b152883e608d38c9d87330d4b57e68e5d91064bbf56d160b930aae6711'
+export const CONFLICT_WINDOW_ID = 'v0.7-utc-day-2026-12-16'
+export const CLEAN_WINDOW_ID = 'v0.7-post-legacy-2026-12-17'
+const C65_SESSION = 'session-c65bca1d-d448-40a0-b214-98cb4ea7b98a'
+const B205_SESSION = 'session-b205d4a1-c635-42de-8fce-58bc2c492133'
+
+function reportSummary(report) {
+  return {
+    id: report.window.id, profile: report.window.profile, closed: report.window.closed,
+    accepted: report.acceptedExposed.accepted, exposed: report.acceptedExposed.exposed,
+    acceptedRate: report.acceptedExposed.acceptedRate, acceptedCoverage: report.acceptedExposed.acceptedCoverage,
+    representativeness: report.representativeness.status,
+    representativenessBlockers: report.representativeness.blockers,
+    blockers: report.blockers,
+    attributionByCause: report.attribution.byCause,
+    visibility: report.visibility.status,
+    exposureBeforeFeedback: report.visibility.exposureBeforeFeedback.share,
+    ranking: report.ranking.status, rankingEligible: report.ranking.eligible,
+    top1: report.ranking.top1, other: report.ranking.other, differenceCi95: report.ranking.differenceCi95,
+    claim: report.claim,
+  }
+}
+
+/** Run the same builder for both named windows on one frozen snapshot. */
+export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
+  const snapshot = await readObservationSnapshot(snapshotPath)
+  const now = Date.parse(snapshot.capturedAt)
+  const defs = { conflict: OBSERVATION_WINDOWS[CONFLICT_WINDOW_ID], compared: OBSERVATION_WINDOWS[CLEAN_WINDOW_ID] }
+  const reportFor = (definition) => buildObservationReport({
+    feedbackRecords: snapshot.feedbackRecords, exposureRecords: snapshot.exposureRecords,
+    storedSuggestions: snapshot.storedSuggestions, now,
+    windowStart: definition.start, windowEnd: definition.end, windowId: definition.id,
+  })
+  const conflict = reportFor(defs.conflict)
+  const compared = reportFor(defs.compared)
+  const fwindow = (report) => snapshot.feedbackRecords.filter(row => row.createdAt >= Date.parse(report.window.start) && row.createdAt < Date.parse(report.window.end))
+  const ewindow = (report) => snapshot.exposureRecords.filter(row => row.createdAt >= Date.parse(report.window.start) && row.createdAt < Date.parse(report.window.end))
+  const conflictSummary = summarizeNextUpFeedback(fwindow(conflict), ewindow(conflict))
+  const cleanSummary = summarizeNextUpFeedback(fwindow(compared), ewindow(compared))
+  const c65Conflict = conflictSummary.exposure.bySession[C65_SESSION]
+  const c65Clean = cleanSummary.exposure.bySession[C65_SESSION]
+
+  const checks = []
+  const expect = (id, actual, expected) => { const ok = JSON.stringify(actual) === JSON.stringify(expected); checks.push({ id, ok, actual, expected }) }
+  const close = (id, actual, expected, eps = 1e-12) => { const ok = typeof actual === 'number' && Math.abs(actual - expected) <= eps; checks.push({ id, ok, actual, expected }) }
+  const truth = (id, value) => { checks.push({ id, ok: value === true, actual: value, expected: true }) }
+
+  expect('snapshot.sha256', snapshot.contentSha256, SNAPSHOT_SHA256)
+  expect('snapshot.counts', snapshot.counts, { feedbackRecords: 47, exposureRecords: 123, storedSuggestions: 20 })
+  expect('window.conflict.id', conflict.window.id, CONFLICT_WINDOW_ID)
+  expect('window.conflict.profile', conflict.window.profile, 'conflict')
+  truth('window.conflict.closed', conflict.window.closed)
+  expect('window.conflict.included', conflict.window.included, { feedback: 32, exposureRows: 94, selectableExposures: 94 })
+  expect('window.conflict.accepted', conflict.acceptedExposed.accepted, 25)
+  expect('window.conflict.exposed', conflict.acceptedExposed.exposed, 94)
+  expect('window.conflict.acceptedSignals', conflict.acceptedExposed.acceptedSignals, 32)
+  expect('window.conflict.legacyAccepted', conflict.acceptedExposed.legacyAccepted, 7)
+  close('window.conflict.acceptedCoverage', conflict.acceptedExposed.acceptedCoverage, 0.78125)
+  expect('window.conflict.representativeness', conflict.representativeness.status, 'not-representative')
+  expect('window.conflict.representativenessBlockers', conflict.representativeness.blockers, ['accepted-coverage'])
+  expect('window.conflict.blockers', conflict.blockers, ['accepted-coverage', 'displayAck'])
+  expect('window.conflict.ranking', conflict.ranking.status, 'not-evaluable')
+  expect('window.conflict.rankingEligible', conflict.ranking.eligible, false)
+  expect('window.conflict.attribution.overwritten', conflict.attribution.byCause.overwritten, 7)
+  expect('window.conflict.attribution.triggers', conflict.attribution.triggers, [])
+  expect('window.conflict.claim.level', conflict.claim.level, 'descriptive-only')
+  close('window.conflict.exposureBeforeFeedback', conflict.visibility.exposureBeforeFeedback.share, 0.88)
+
+  expect('window.clean.id', compared.window.id, CLEAN_WINDOW_ID)
+  expect('window.clean.profile', compared.window.profile, 'non-conflict')
+  truth('window.clean.closed', compared.window.closed)
+  expect('window.clean.included', compared.window.included, { feedback: 31, exposureRows: 72, selectableExposures: 72 })
+  expect('window.clean.accepted', compared.acceptedExposed.accepted, 31)
+  expect('window.clean.exposed', compared.acceptedExposed.exposed, 72)
+  expect('window.clean.acceptedSignals', compared.acceptedExposed.acceptedSignals, 31)
+  expect('window.clean.legacyAccepted', compared.acceptedExposed.legacyAccepted, 0)
+  close('window.clean.acceptedCoverage', compared.acceptedExposed.acceptedCoverage, 1)
+  expect('window.clean.representativeness', compared.representativeness.status, 'representative-of-logged-pool')
+  expect('window.clean.representativenessBlockers', compared.representativeness.blockers, [])
+  expect('window.clean.blockers', compared.blockers, ['displayAck'])
+  expect('window.clean.ranking', compared.ranking.status, 'positive-association-only')
+  expect('window.clean.rankingEligible', compared.ranking.eligible, true)
+  expect('window.clean.attribution.overwritten', compared.attribution.byCause.overwritten, 0)
+  expect('window.clean.claim.level', compared.claim.level, 'persisted-exposure-association-only')
+  expect('window.clean.claim.seenConfirmedClaimSupported', compared.claim.seenConfirmedClaimSupported, false)
+  expect('window.clean.claim.causalClaimSupported', compared.claim.causalClaimSupported, false)
+  expect('window.clean.top1', compared.ranking.top1, { exposed: 43, accepted: 31, acceptedRate: 31 / 43 })
+  expect('window.clean.other', compared.ranking.other, { exposed: 29, accepted: 0, acceptedRate: 0 })
+  close('window.clean.exposureBeforeFeedback', compared.visibility.exposureBeforeFeedback.share, 30 / 31)
+
+  truth('cohort.c65.inConflict', c65Conflict !== undefined)
+  expect('cohort.c65.conflict.unbackedAccepted', c65Conflict?.unbackedAccepted, 2)
+  expect('cohort.c65.conflict.acceptedSignals', c65Conflict?.acceptedSignals, 13)
+  expect('cohort.c65.conflict.exposed', c65Conflict?.exposed, 19)
+  truth('cohort.c65.inClean', c65Clean !== undefined)
+  expect('cohort.c65.clean.unbackedAccepted', c65Clean?.unbackedAccepted, 0)
+  expect('cohort.c65.clean.exposed', c65Clean?.exposed, 29)
+  const bySession = conflict.knownLimits.find(item => item.id === 'overwrittenLegacyAccepted').bySession
+  expect('knownLimits.overwrittenTotal', conflict.knownLimits.find(item => item.id === 'overwrittenLegacyAccepted').allTimeCount, 7)
+  expect('knownLimits.overwrittenBySession', bySession.map(item => [item.sessionId, item.count]), [[B205_SESSION, 5], [C65_SESSION, 2]])
+  expect('knownLimits.displayAck', conflict.knownLimits.find(item => item.id === 'displayAck').status, 'unverified')
+
+  const stripped = { ...compared, blockers: compared.blockers.filter(blocker => blocker !== 'displayAck') }
+  const claimAfterStripping = evaluateObservationClaim(stripped)
+  expect('counterfactual.afterDeleteBlocker.blockers', stripped.blockers, [])
+  expect('counterfactual.afterDeleteBlocker.visibility', stripped.visibility.status, 'unverified')
+  expect('counterfactual.afterDeleteBlocker.claimLevel', claimAfterStripping.level, 'invalid-blocker-set')
+  expect('counterfactual.afterDeleteBlocker.blockerConsistent', claimAfterStripping.blockerConsistent, false)
+  expect('counterfactual.afterDeleteBlocker.seenConfirmedClaimSupported', claimAfterStripping.seenConfirmedClaimSupported, false)
+  expect('counterfactual.afterDeleteBlocker.causalClaimSupported', claimAfterStripping.causalClaimSupported, false)
+  truth('counterfactual.isDowngrade', claimAfterStripping.level !== compared.claim.level)
+
+  return {
+    kind: 'nextup-observation-snapshot-conflict-check',
+    version: 1,
+    ok: checks.every(check => check.ok),
+    snapshot: { path: 'tests/fixtures/nextup-observation-real-snapshot-2026-12-17.json', capturedAt: snapshot.capturedAt, contentSha256: snapshot.contentSha256, counts: snapshot.counts },
+    windows: { conflict: reportSummary(conflict), clean: reportSummary(compared) },
+    cohorts: { c65: { conflict: c65Conflict, clean: c65Clean } },
+    displayAckCounterfactual: {
+      baselineClaimLevel: compared.claim.level,
+      afterDeletingDisplayAckBlocker: claimAfterStripping.level,
+      blockersAfterDeletingDisplayAck: stripped.blockers,
+      visibilityAfterDeletingDisplayAck: stripped.visibility.status,
+      note: 'Deleting a blocker string alone must downgrade to invalid-blocker-set, not upgrade to seen-confirmed; visibility.status remains authoritative.',
+    },
+    checks,
+    reports: { conflict, clean: compared },
+  }
+}
+
+export async function main() {
+  const args = process.argv.slice(2)
+  const outIndex = args.indexOf('--out')
+  const result = await checkObservationSnapshot()
+  const json = JSON.stringify(result, null, 2) + '\n'
+  if (outIndex >= 0 && args[outIndex + 1] !== undefined) await writeFile(resolve(args[outIndex + 1]), json)
+  if (!args.includes('--quiet')) process.stdout.write(json)
+  process.stderr.write('verify:observation:snapshot ' + (result.ok ? 'PASS' : 'FAIL') + ' (' + result.checks.filter(c => c.ok).length + '/' + result.checks.length + ' checks)' + '\n')
+  if (!result.ok) process.exitCode = 1
+}
+
+if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1]) await main()

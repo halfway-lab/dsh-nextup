@@ -8,10 +8,11 @@
  *
  * Usage:
  *   pnpm observe:nextup
- *   node scripts/observe-nextup.mjs [--window id|alias] [--since ISO] [--until ISO] [--out file]
+ *   node scripts/observe-nextup.mjs [--window id|alias] [--snapshot path] [--since ISO] [--until ISO] [--out file]
  *       [--feedback-dir path] [--exposure-dir path] [--sessions-dir path]
  */
 import { readFile, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,13 +27,15 @@ export const OBSERVATION_WINDOWS = Object.freeze({
     id: 'v0.7-utc-day-2026-12-16',
     start: '2026-12-16T00:00:00.000Z',
     end: '2026-12-17T00:00:00.000Z',
-    label: 'UTC day 2026-12-16 (initial window; blocked by legacy accepted coverage)',
+    label: 'UTC day 2026-12-16 conflict window (includes c65/b205 legacy accepted; blocked by coverage)',
+    profile: 'conflict',
   }),
   'v0.7-post-legacy-2026-12-17': Object.freeze({
     id: 'v0.7-post-legacy-2026-12-17',
     start: '2026-12-16T15:20:31.174Z',
     end: '2026-12-17T05:25:00.000Z',
-    label: 'post-legacy follow-up window (starts after the last overwritten legacy accepted)',
+    label: 'post-legacy follow-up window (clean control; starts after the last overwritten legacy accepted)',
+    profile: 'non-conflict',
   }),
 })
 export const OBSERVATION_WINDOW_ALIASES = Object.freeze({
@@ -40,6 +43,8 @@ export const OBSERVATION_WINDOW_ALIASES = Object.freeze({
   '2026-12-17': 'v0.7-post-legacy-2026-12-17',
   'next': 'v0.7-post-legacy-2026-12-17',
   'post-legacy': 'v0.7-post-legacy-2026-12-17',
+  conflict: 'v0.7-utc-day-2026-12-16',
+  clean: 'v0.7-post-legacy-2026-12-17',
 })
 export const DEFAULT_WINDOW_ID = 'v0.7-post-legacy-2026-12-17'
 export const OBSERVATION_PROTOCOL = Object.freeze({
@@ -99,6 +104,46 @@ function wilsonInterval(successes, total, z = 1.96) {
   const centre = (p + (z * z) / (2 * total)) / denominator
   const half = (z * Math.sqrt((p * (1 - p)) / total + (z * z) / (4 * total * total))) / denominator
   return [Math.max(0, centre - half), Math.min(1, centre + half)]
+}
+
+/**
+ * Derive the safety claim level from the report. This is deliberately
+ * independent of the displayAck blocker string: deleting that blocker from an
+ * otherwise-unverified report must never upgrade the claim; it becomes an
+ * invalid-blocker-set instead.
+ */
+export function evaluateObservationClaim(report) {
+  const hasDisplayAckBlocker = Array.isArray(report.blockers) && report.blockers.includes('displayAck')
+  const unverified = report.visibility?.status === 'unverified'
+  const blockerConsistent = hasDisplayAckBlocker === unverified
+  if (!blockerConsistent) {
+    return {
+      level: 'invalid-blocker-set', blockerConsistent: false,
+      seenConfirmedClaimSupported: false, causalClaimSupported: false,
+      reason: unverified
+        ? 'visibility is unverified but displayAck is missing from blockers: counterfactual blocker deletion is a downgrade, not an upgrade'
+        : 'visibility is not unverified but displayAck remains in blockers',
+    }
+  }
+  if (report.representativeness?.status !== 'representative-of-logged-pool' || report.attribution?.conclusionBlocked) {
+    return {
+      level: 'descriptive-only', blockerConsistent: true, seenConfirmedClaimSupported: false,
+      causalClaimSupported: false, reason: 'representativeness or attribution conclusion is blocked',
+    }
+  }
+  if (!report.ranking?.eligible) {
+    return {
+      level: 'descriptive-only', blockerConsistent: true, seenConfirmedClaimSupported: false,
+      causalClaimSupported: false, reason: 'ranking comparison is not eligible',
+    }
+  }
+  return {
+    level: unverified ? 'persisted-exposure-association-only' : 'seen-exposure-association-only',
+    blockerConsistent: true, seenConfirmedClaimSupported: !unverified, causalClaimSupported: false,
+    reason: unverified
+      ? 'displayAck is missing: only the persisted-exposure association can be stated'
+      : 'displayAck is present: seen-exposure association only; causal claim still requires randomized holdout',
+  }
 }
 
 function newcombeDifference(top, topN, rest, restN, z = 1.96) {
@@ -232,7 +277,7 @@ export function buildObservationReport({ feedbackRecords, exposureRecords, store
     },
   ]
 
-  return {
+  const report = {
     kind: 'nextup-real-data-observation',
     protocolId: OBSERVATION_PROTOCOL.id,
     generatedAt: new Date(now).toISOString(),
@@ -240,6 +285,7 @@ export function buildObservationReport({ feedbackRecords, exposureRecords, store
       id: windowId ?? OBSERVATION_PROTOCOL.window.id,
       label: OBSERVATION_WINDOWS[windowId ?? OBSERVATION_PROTOCOL.window.id]?.label ?? 'custom exploratory window',
       formal: (windowId ?? OBSERVATION_PROTOCOL.window.id) === DEFAULT_WINDOW_ID,
+      profile: OBSERVATION_WINDOWS[windowId ?? OBSERVATION_PROTOCOL.window.id]?.profile ?? 'custom',
       start: new Date(startMs).toISOString(),
       end: new Date(endMs).toISOString(),
       durationHours: (endMs - startMs) / 3600000,
@@ -313,6 +359,18 @@ export function buildObservationReport({ feedbackRecords, exposureRecords, store
         : 'not evaluable: representativeness or attribution preconditions are not met',
     },
   }
+  return { ...report, claim: evaluateObservationClaim(report) }
+}
+
+/** Load an archived real-data snapshot (kind: nextup-observation-snapshot). */
+export async function readObservationSnapshot(path) {
+  const raw = JSON.parse(await readFile(path, 'utf8'))
+  if (raw.kind !== 'nextup-observation-snapshot' || raw.version !== 1) throw new Error('invalid observation snapshot: ' + path)
+  if (!Array.isArray(raw.feedbackRecords) || !Array.isArray(raw.exposureRecords) || !Array.isArray(raw.storedSuggestions)) throw new Error('invalid observation snapshot arrays')
+  const storedSuggestions = new Map(raw.storedSuggestions.map(entry => [entry.sessionId, entry.record]))
+  const digest = createHash('sha256').update(JSON.stringify({ feedbackRecords: raw.feedbackRecords, exposureRecords: raw.exposureRecords, storedSuggestions: raw.storedSuggestions })).digest('hex')
+  if (raw.contentSha256 !== undefined && raw.contentSha256 !== digest) throw new Error('observation snapshot contentSha256 mismatch')
+  return { ...raw, storedSuggestions, contentSha256: digest }
 }
 
 /** Load the local store, apply the observation window, and build the report. */
@@ -336,12 +394,25 @@ async function main() {
   const dshHome = process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== '' ? process.env.DSH_HOME : join(homedir(), '.dsh')
   const root = join(dshHome, 'storages', 'nextup')
   const window = resolveObservationWindow(args)
-  const report = await loadObservationReport({
-    feedbackDirectory: resolve(optionValue(args, '--feedback-dir', join(root, 'feedback'))),
-    exposureDirectory: resolve(optionValue(args, '--exposure-dir', join(root, 'exposure'))),
-    sessionsDirectory: resolve(optionValue(args, '--sessions-dir', join(root, 'sessions'))),
-    now: Date.now(), windowStart: window.start, windowEnd: window.end, windowId: window.id,
-  })
+  const snapshotPath = optionValue(args, '--snapshot', undefined)
+  let report
+  if (snapshotPath !== undefined) {
+    const snapshot = await readObservationSnapshot(resolve(snapshotPath))
+    const now = Date.parse(snapshot.capturedAt)
+    report = buildObservationReport({
+      feedbackRecords: snapshot.feedbackRecords, exposureRecords: snapshot.exposureRecords, storedSuggestions: snapshot.storedSuggestions,
+      now: Number.isFinite(now) ? now : Date.now(), windowStart: window.start, windowEnd: window.end, windowId: window.id,
+    })
+    report = { ...report, snapshot: { capturedAt: snapshot.capturedAt, contentSha256: snapshot.contentSha256, counts: snapshot.counts } }
+  } else {
+    report = await loadObservationReport({
+      feedbackDirectory: resolve(optionValue(args, '--feedback-dir', join(root, 'feedback'))),
+      exposureDirectory: resolve(optionValue(args, '--exposure-dir', join(root, 'exposure'))),
+      sessionsDirectory: resolve(optionValue(args, '--sessions-dir', join(root, 'sessions'))),
+      now: Date.now(), windowStart: window.start, windowEnd: window.end, windowId: window.id,
+    })
+  }
+  report = { ...report, claim: evaluateObservationClaim(report) }
   const json = JSON.stringify(report, null, 2) + '\n'
   const out = optionValue(args, '--out', undefined)
   if (out !== undefined) await writeFile(resolve(out), json)
