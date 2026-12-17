@@ -122,12 +122,19 @@ export async function runExposureGateSmoke(options = {}) {
  * drop the structured failureCodes `other` and `recoverable`. Run the smoke
  * script with env overrides; each mutant must make smoke exit 1 with its
  * matching case bad and the other case passing. This uses failureCodes/details
- * only — no source-text anchor matching.
+ * only — no source-text anchor matching. Wrapper output is validated before any
+ * ok:false is accepted: valid JSON, a failureCodes array, and exactly the
+ * baseline codes minus the dropped code. A wrapper syntax/module-load error is
+ * red, never "caught".
  */
-export async function runExposureGateSmokeRed() {
+export async function runExposureGateSmokeRed(options = {}) {
+  const baseline = options.baseline ?? await runExposureGateSmoke()
+  const injectSyntaxError = options.injectWrapperSyntaxError === true
+    || process.env.NEXTUP_EXPOSURE_SMOKE_INJECT_WRAPPER_SYNTAX_ERROR === '1'
   const root = await mkdtemp(join(projectRoot, '.verify-exposure-smoke-red-'))
   try {
     const smokeScript = fileURLToPath(import.meta.url)
+    const baselineCodes = new Map((baseline.cases ?? []).map(entry => [entry.name, entry.failureCodes]))
     const result = []
     for (const mutation of ['other', 'recoverable']) {
       const importUrl = pathToFileURL(gateScript).href
@@ -142,7 +149,7 @@ export async function runExposureGateSmokeRed() {
         'process.stdout.write(JSON.stringify({ kind: "nextup-exposure-gate", status: mutated.skipped ? "skip" : mutated.ok ? "pass" : "fail", ...mutated }) + "\\n")',
         'if (!mutated.ok && !mutated.skipped) { process.stderr.write("verify:exposure: FAIL (mutant dropped " + DROP + ")\\n"); process.exitCode = 1 }',
       ].join('\n')
-      await writeFile(wrapperPath, wrapper + '\n')
+      await writeFile(wrapperPath, wrapper + '\n' + (injectSyntaxError ? 'const = deliberate_wrapper_syntax_error\n' : ''))
       const run = spawnSync(process.execPath, [smokeScript], {
         encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 120000,
         env: {
@@ -152,18 +159,43 @@ export async function runExposureGateSmokeRed() {
         },
       })
       let output = null
-      try { output = JSON.parse(run.stdout) } catch { /* reported below */ }
+      let outputError = null
+      try { output = JSON.parse(run.stdout) } catch (error) { outputError = String(error) }
       const badCase = output?.cases?.find(entry => entry.name === mutation)
-      const otherCasesOk = (output?.cases ?? []).filter(entry => entry.name !== mutation).every(entry => entry.ok === true)
+      const actualCodes = badCase?.failureCodes
+      const validationErrors = []
+      if (output === null) validationErrors.push('wrapper smoke output was not valid JSON: ' + (outputError ?? 'empty stdout'))
+      if (output !== null && output.kind !== 'nextup-exposure-gate-smoke') validationErrors.push('wrapper smoke JSON kind missing')
+      if (run.status !== 1) validationErrors.push('wrapper smoke exit status was ' + run.status + ', expected 1')
+      if (output?.status !== 'fail') validationErrors.push('wrapper smoke status was not fail')
+      if (badCase === undefined) validationErrors.push('matching smoke case missing: ' + mutation)
+      else if (badCase.ok !== false) validationErrors.push('matching smoke case was not reported ok:false')
+      if (!Array.isArray(actualCodes)) {
+        validationErrors.push('wrapper did not output a failureCodes array (syntax/module-load error?)')
+      } else {
+        const baseCodes = baselineCodes.get(mutation)
+        if (!Array.isArray(baseCodes)) validationErrors.push('baseline failureCodes missing for ' + mutation)
+        else {
+          const expected = [...baseCodes].filter(code => code !== mutation).sort()
+          const got = [...actualCodes].sort()
+          if (JSON.stringify(got) !== JSON.stringify(expected)) validationErrors.push(
+            'failureCodes was not exactly baseline minus ' + mutation + ': expected ' + JSON.stringify(expected) + ', got ' + JSON.stringify(got),
+          )
+        }
+      }
+      const otherCases = (output?.cases ?? []).filter(entry => entry.name !== mutation)
+      if (otherCases.length === 0 || !otherCases.every(entry => entry.ok === true)) validationErrors.push('unrelated smoke case did not stay green')
       result.push({
         name: mutation, droppedFailureCode: mutation,
         smokeStatus: run.status,
-        caught: run.status === 1 && output?.status === 'fail' && badCase?.ok === false
-          && Array.isArray(badCase.failureCodes) && !badCase.failureCodes.includes(mutation) && otherCasesOk,
+        caught: validationErrors.length === 0,
+        expectedFailureCodes: [...(baselineCodes.get(mutation) ?? [])].filter(code => code !== mutation).sort(),
+        actualFailureCodes: Array.isArray(actualCodes) ? actualCodes : null,
+        validationErrors,
         badCase: badCase ?? null,
       })
     }
-    return { ok: result.every(entry => entry.caught), mutations: result }
+    return { ok: result.length === 2 && result.every(entry => entry.caught), mutations: result }
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -173,9 +205,9 @@ if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.
   const result = await runExposureGateSmoke({ gateScriptPath: process.env.NEXTUP_EXPOSURE_GATE_SCRIPT })
   const red = process.env.NEXTUP_EXPOSURE_SMOKE_SKIP_RED === '1'
     ? { ok: true, skipped: true }
-    : await runExposureGateSmokeRed()
+    : await runExposureGateSmokeRed({ baseline: result })
   const ok = result.ok && red.ok
-  process.stdout.write(JSON.stringify({ kind: 'nextup-exposure-gate-smoke', status: ok ? 'pass' : 'fail', ...result, red }, null, 2) + '\n')
+  process.stdout.write(JSON.stringify({ kind: 'nextup-exposure-gate-smoke', ...result, red, ok, status: ok ? 'pass' : 'fail' }, null, 2) + '\n')
   if (ok) {
     process.stderr.write('verify:exposure:smoke: PASS — live temp-dir negative gate: recoverable, other; red mutations detected (other + recoverable -> exit 1)\n')
   } else {
@@ -183,7 +215,11 @@ if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.
     for (const entry of result.cases) {
       if (!entry.ok) process.stderr.write('  - ' + entry.name + ' (status ' + entry.status + '): ' + entry.stderr.replaceAll('\n', ' | ') + '\n')
     }
-    if (!red.ok) process.stderr.write('  - red regression: ' + JSON.stringify(red.mutations?.map(entry => ({ name: entry.name, smokeStatus: entry.smokeStatus, caught: entry.caught }))) + '\n')
+    if (!red.ok) {
+      for (const entry of red.mutations ?? []) {
+        if (!entry.caught) process.stderr.write('  - red regression ' + entry.name + ': ' + (entry.validationErrors ?? []).join('; ') + '\n')
+      }
+    }
     process.exitCode = 1
   }
 }

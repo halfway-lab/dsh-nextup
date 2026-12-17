@@ -237,4 +237,22 @@ describe('verify:exposure real-data gate', () => {
     expect(required.ok).toBe(false)
     expect(required.failures.join('\n')).toContain('--require-data')
   })
+  it('verify:exposure:smoke exits 1 when a mutant wrapper has a syntax error instead of treating it as caught', () => {
+    const script = fileURLToPath(new URL('../scripts/verify-exposure-smoke.mjs', import.meta.url))
+    const run = spawnSync(process.execPath, [script], {
+      encoding: 'utf8', timeout: 120000, maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, NEXTUP_EXPOSURE_SMOKE_INJECT_WRAPPER_SYNTAX_ERROR: '1' },
+    })
+    expect(run.status).toBe(1)
+    const output = JSON.parse(run.stdout)
+    expect(output).toMatchObject({ status: 'fail', ok: false, red: { ok: false } })
+    expect(output.red.mutations).toHaveLength(2)
+    for (const mutation of output.red.mutations) {
+      expect(mutation.caught).toBe(false)
+      expect(mutation.actualFailureCodes).toBeNull()
+      expect(mutation.validationErrors.join('\n')).toContain('failureCodes array')
+    }
+    expect(run.stderr).toContain('verify:exposure:smoke: FAIL')
+  })
+
 })
