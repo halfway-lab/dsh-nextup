@@ -26,7 +26,7 @@ describe('real-snapshot conflict check', () => {
     })
     expect(conflict.representativeness.status).toBe('not-representative')
     expect(conflict.representativeness.blockers).toEqual(['accepted-coverage'])
-    expect(conflict.blockers).toEqual(['accepted-coverage', 'displayAck'])
+    expect(conflict.blockers).toEqual(['accepted-coverage', 'exposure', 'displayAck'])
     expect(conflict.attribution.byCause).toEqual({
       recoverable: 0, overwritten: 7, 'missing-suggestion-record': 0, 'candidate-not-found': 0, other: 0,
     })
@@ -34,7 +34,8 @@ describe('real-snapshot conflict check', () => {
     expect(conflict.attribution.conclusionBlocked).toBe(false)
     expect(conflict.ranking).toMatchObject({ eligible: false, status: 'not-evaluable' })
     expect(conflict.visibility.status).toBe('unverified')
-    expect(conflict.visibility.exposureBeforeFeedback.share).toBe(0.88)
+    expect(conflict.visibility.exposureBeforeFeedback.share).toBe(0.6875)
+    expect(conflict.visibility.exposureBeforeFeedback.pass).toBe(false)
     expect(conflict.claim.level).toBe('descriptive-only')
     expect(check.cohorts.c65.conflict.unbackedAccepted).toBe(2)
     expect(check.cohorts.c65.conflict.acceptedSignals).toBe(13)
@@ -64,6 +65,30 @@ describe('real-snapshot conflict check', () => {
     expect(check.displayAckCounterfactual.baselineClaimLevel).not.toBe(check.displayAckCounterfactual.afterDeletingDisplayAckBlocker)
   })
 
+  it('removing one accepted pre-feedback exposure from W2 creates the real coverage/exposure blocker downgrade', () => {
+    const m = check.acceptedExposureRemovalCounterfactual
+    expect(m.removed).toMatchObject({ sessionId: 'session-c65bca1d-d448-40a0-b214-98cb4ea7b98a', turn: 110, baseSeq: 16005, candidateIndex: 0 })
+    expect(m.baselineSummary).toMatchObject({
+      exposureBeforeFeedback: 30 / 31, blockers: ['displayAck'], representativeness: 'representative-of-logged-pool',
+      ranking: 'positive-association-only', claim: { level: 'persisted-exposure-association-only' },
+    })
+    expect(m.afterSummary.exposureBeforeFeedback).toBe(29 / 31)
+    expect(m.afterSummary.exposureBeforeFeedback).toBeLessThan(0.95)
+    expect(m.afterSummary.representativeness).toBe('not-representative')
+    expect(m.afterSummary.representativenessBlockers).toEqual(['accepted-coverage'])
+    expect(m.afterSummary.blockers).toEqual(['accepted-coverage', 'exposure', 'displayAck'])
+    expect(m.afterSummary.claim.level).toBe('descriptive-only')
+    expect(m.afterSummary.ranking).toBe('not-evaluable')
+    expect(m.afterSummary.acceptedCoverage).toBeCloseTo(30 / 31)
+    const after = check.reports.acceptedExposureRemoval
+    expect(after.visibility.exposureBeforeFeedback).toMatchObject({
+      acceptedFeedbackRows: 31, matchedAcceptedFeedbackRows: 30, exposureCreatedOnOrBeforeFeedback: 29, share: 29 / 31, pass: false,
+    })
+    expect(after.acceptedExposed).toMatchObject({ accepted: 30, exposed: 71, acceptedSignals: 31, unbackedAccepted: 1 })
+    expect(after.attribution.byCause.overwritten).toBe(1)
+    expect(after.claim.reason).toContain('accepted-coverage, exposure')
+  })
+
   it('observe:nextup --snapshot is an end-to-end replay for both windows with the same snapshot digest', () => {
     const script = fileURLToPath(new URL('../scripts/observe-nextup.mjs', import.meta.url))
     const run = (window: string) => spawnSync(process.execPath, [script, '--snapshot', SNAPSHOT_PATH, '--window', window], { encoding: 'utf8', timeout: 30000 })
@@ -78,7 +103,7 @@ describe('real-snapshot conflict check', () => {
     expect(conflict).toMatchObject({
       window: { id: CONFLICT_WINDOW_ID, profile: 'conflict' },
       representativeness: { status: 'not-representative', blockers: ['accepted-coverage'] },
-      blockers: ['accepted-coverage', 'displayAck'], ranking: { status: 'not-evaluable' }, claim: { level: 'descriptive-only' },
+      blockers: ['accepted-coverage', 'exposure', 'displayAck'], ranking: { status: 'not-evaluable' }, claim: { level: 'descriptive-only' },
     })
     expect(clean).toMatchObject({
       window: { id: CLEAN_WINDOW_ID, profile: 'non-conflict' },

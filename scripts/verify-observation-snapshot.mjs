@@ -73,13 +73,14 @@ export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
   close('window.conflict.acceptedCoverage', conflict.acceptedExposed.acceptedCoverage, 0.78125)
   expect('window.conflict.representativeness', conflict.representativeness.status, 'not-representative')
   expect('window.conflict.representativenessBlockers', conflict.representativeness.blockers, ['accepted-coverage'])
-  expect('window.conflict.blockers', conflict.blockers, ['accepted-coverage', 'displayAck'])
+  expect('window.conflict.blockers', conflict.blockers, ['accepted-coverage', 'exposure', 'displayAck'])
   expect('window.conflict.ranking', conflict.ranking.status, 'not-evaluable')
   expect('window.conflict.rankingEligible', conflict.ranking.eligible, false)
   expect('window.conflict.attribution.overwritten', conflict.attribution.byCause.overwritten, 7)
   expect('window.conflict.attribution.triggers', conflict.attribution.triggers, [])
   expect('window.conflict.claim.level', conflict.claim.level, 'descriptive-only')
-  close('window.conflict.exposureBeforeFeedback', conflict.visibility.exposureBeforeFeedback.share, 0.88)
+  close('window.conflict.exposureBeforeFeedback', conflict.visibility.exposureBeforeFeedback.share, 0.6875)
+  expect('window.conflict.exposureBeforeFeedbackPass', conflict.visibility.exposureBeforeFeedback.pass, false)
 
   expect('window.clean.id', compared.window.id, CLEAN_WINDOW_ID)
   expect('window.clean.profile', compared.window.profile, 'non-conflict')
@@ -125,6 +126,56 @@ export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
   expect('counterfactual.afterDeleteBlocker.causalClaimSupported', claimAfterStripping.causalClaimSupported, false)
   truth('counterfactual.isDowngrade', claimAfterStripping.level !== compared.claim.level)
 
+  // The only actually reachable degradation path in W2: remove one currently
+  // accepted, pre-feedback exposure row from the same snapshot (not a blocker
+  // string). The accepted feedback remains, so it becomes unbacked accepted.
+  const cleanStart = Date.parse(compared.window.start)
+  const cleanEnd = Date.parse(compared.window.end)
+  const cleanFeedback = snapshot.feedbackRecords.filter(row => row.createdAt >= cleanStart && row.createdAt < cleanEnd)
+  const cleanExposures = snapshot.exposureRecords.filter(row => row.createdAt >= cleanStart && row.createdAt < cleanEnd)
+  const cleanExposureMap = new Map(cleanExposures.filter(row => row.selectable).map(row => [JSON.stringify([row.sessionId, row.turn, row.baseSeq, row.candidateIndex]), row]))
+  const removalChoice = cleanFeedback
+    .filter(row => row.signal === 'accepted' && row.candidateIndex !== null)
+    .map(row => ({ feedback: row, exposure: cleanExposureMap.get(JSON.stringify([row.sessionId, row.turn, row.baseSeq, row.candidateIndex])) }))
+    .filter(item => item.exposure !== undefined && item.exposure.createdAt <= item.feedback.createdAt)
+    .sort((left, right) => left.feedback.createdAt - right.feedback.createdAt || String(left.feedback.sessionId).localeCompare(String(right.feedback.sessionId)) || left.feedback.turn - right.feedback.turn)[0]
+  if (removalChoice === undefined) throw new Error('no accepted pre-feedback exposure found for counterfactual')
+  const removalKey = [removalChoice.feedback.sessionId, removalChoice.feedback.turn, removalChoice.feedback.baseSeq, removalChoice.feedback.candidateIndex]
+  const removalExposureKey = JSON.stringify(removalKey)
+  const afterRemovalExposures = snapshot.exposureRecords.filter(row => JSON.stringify([row.sessionId, row.turn, row.baseSeq, row.candidateIndex]) !== removalExposureKey)
+  const afterRemoval = buildObservationReport({
+    feedbackRecords: snapshot.feedbackRecords, exposureRecords: afterRemovalExposures,
+    storedSuggestions: snapshot.storedSuggestions, now, windowStart: compared.window.start,
+    windowEnd: compared.window.end, windowId: compared.window.id,
+  })
+  const afterRemovalFeedback = afterRemoval.visibility.exposureBeforeFeedback
+  expect('exposureRemoval.baseline.share', compared.visibility.exposureBeforeFeedback.share, 30 / 31)
+  expect('exposureRemoval.baseline.pass', compared.visibility.exposureBeforeFeedback.pass, true)
+  expect('exposureRemoval.removed.session', removalChoice.feedback.sessionId, C65_SESSION)
+  expect('exposureRemoval.removed.turn', removalChoice.feedback.turn, 110)
+  expect('exposureRemoval.removed.baseSeq', removalChoice.feedback.baseSeq, 16005)
+  expect('exposureRemoval.removed.candidateIndex', removalChoice.feedback.candidateIndex, 0)
+  expect('exposureRemoval.after.share', afterRemovalFeedback.share, 29 / 31)
+  truth('exposureRemoval.after.shareBelow095', afterRemovalFeedback.share < 0.95)
+  expect('exposureRemoval.after.pass', afterRemovalFeedback.pass, false)
+  expect('exposureRemoval.after.acceptedFeedbackRows', afterRemovalFeedback.acceptedFeedbackRows, 31)
+  expect('exposureRemoval.after.accepted', afterRemoval.acceptedExposed.accepted, 30)
+  expect('exposureRemoval.after.exposed', afterRemoval.acceptedExposed.exposed, 71)
+  expect('exposureRemoval.after.acceptedSignals', afterRemoval.acceptedExposed.acceptedSignals, 31)
+  expect('exposureRemoval.after.unbackedAccepted', afterRemoval.acceptedExposed.unbackedAccepted, 1)
+  close('exposureRemoval.after.acceptedCoverage', afterRemoval.acceptedExposed.acceptedCoverage, 30 / 31)
+  expect('exposureRemoval.after.representativeness', afterRemoval.representativeness.status, 'not-representative')
+  expect('exposureRemoval.after.representativenessBlockers', afterRemoval.representativeness.blockers, ['accepted-coverage'])
+  expect('exposureRemoval.after.blockers', afterRemoval.blockers, ['accepted-coverage', 'exposure', 'displayAck'])
+  expect('exposureRemoval.after.claimLevel', afterRemoval.claim.level, 'descriptive-only')
+  expect('exposureRemoval.after.ranking', afterRemoval.ranking.status, 'not-evaluable')
+  expect('exposureRemoval.after.rankingEligible', afterRemoval.ranking.eligible, false)
+  expect('exposureRemoval.after.attribution.overwritten', afterRemoval.attribution.byCause.overwritten, 1)
+  expect('exposureRemoval.after.attribution.triggers', afterRemoval.attribution.triggers, [])
+  expect('exposureRemoval.after.top1', afterRemoval.ranking.top1, { exposed: 42, accepted: 30, acceptedRate: 30 / 42 })
+  expect('exposureRemoval.after.other', afterRemoval.ranking.other, { exposed: 29, accepted: 0, acceptedRate: 0 })
+  truth('exposureRemoval.changedClaimLevel', afterRemoval.claim.level !== compared.claim.level)
+
   return {
     kind: 'nextup-observation-snapshot-conflict-check',
     version: 1,
@@ -132,6 +183,16 @@ export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
     snapshot: { path: 'tests/fixtures/nextup-observation-real-snapshot-2026-12-17.json', capturedAt: snapshot.capturedAt, contentSha256: snapshot.contentSha256, counts: snapshot.counts },
     windows: { conflict: reportSummary(conflict), clean: reportSummary(compared) },
     cohorts: { c65: { conflict: c65Conflict, clean: c65Clean } },
+    acceptedExposureRemovalCounterfactual: {
+      kind: 'remove-one-accepted-exposure',
+      removed: {
+        sessionId: removalChoice.feedback.sessionId, turn: removalChoice.feedback.turn,
+        baseSeq: removalChoice.feedback.baseSeq, candidateIndex: removalChoice.feedback.candidateIndex,
+        feedbackCreatedAt: removalChoice.feedback.createdAt, exposureCreatedAt: removalChoice.exposure.createdAt,
+      },
+      baselineSummary: reportSummary(compared), afterSummary: reportSummary(afterRemoval),
+      note: 'Only the exposure row was removed; feedback remains accepted. accepted-coverage and exposure blockers appear and claim.level drops to descriptive-only. This is W2\'s only actually reachable degradation path (share 30/31 -> 29/31; acceptedCoverage 30/31 = 0.9677).',
+    },
     displayAckCounterfactual: {
       baselineClaimLevel: compared.claim.level,
       afterDeletingDisplayAckBlocker: claimAfterStripping.level,
@@ -140,7 +201,7 @@ export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
       note: 'Deleting a blocker string alone must downgrade to invalid-blocker-set, not upgrade to seen-confirmed; visibility.status remains authoritative.',
     },
     checks,
-    reports: { conflict, clean: compared },
+    reports: { conflict, clean: compared, acceptedExposureRemoval: afterRemoval },
   }
 }
 

@@ -125,6 +125,13 @@ export function evaluateObservationClaim(report) {
         : 'visibility is not unverified but displayAck remains in blockers',
     }
   }
+  const nonDisplayBlockers = (report.blockers ?? []).filter(blocker => blocker !== 'displayAck')
+  if (nonDisplayBlockers.length > 0) {
+    return {
+      level: 'descriptive-only', blockerConsistent: true, seenConfirmedClaimSupported: false,
+      causalClaimSupported: false, reason: 'non-display blockers: ' + nonDisplayBlockers.join(', '),
+    }
+  }
   if (report.representativeness?.status !== 'representative-of-logged-pool' || report.attribution?.conclusionBlocked) {
     return {
       level: 'descriptive-only', blockerConsistent: true, seenConfirmedClaimSupported: false,
@@ -220,7 +227,7 @@ export function buildObservationReport({ feedbackRecords, exposureRecords, store
     check('window-closed', windowClosed, new Date(now).toISOString(), 'now >= window.end'),
     check('attribution-accounted', accounted, accounted, 'accepted + legacyAccepted === acceptedSignals and legacyAccepted === unbackedAccepted'),
     check('attribution-triggers-empty', triggerDetails.length === 0, triggerDetails.map(item => item.code), 'no recoverable / other / missing-suggestion-record / candidate-not-found cause'),
-    check('accepted-coverage', acceptedCoverage !== null && acceptedCoverage >= OBSERVATION_PROTOCOL.representativeness.minAcceptedCoverage, acceptedCoverage, 'accepted / acceptedSignals >= ' + OBSERVATION_PROTOCOL.representativeness.minAcceptedCoverage),
+    check('accepted-coverage', acceptedCoverage !== null && acceptedCoverage >= OBSERVATION_PROTOCOL.representativeness.minAcceptedCoverage && exposure.unbackedAccepted === 0, { acceptedCoverage, unbackedAccepted: exposure.unbackedAccepted }, 'accepted / acceptedSignals >= ' + OBSERVATION_PROTOCOL.representativeness.minAcceptedCoverage + ' and unbackedAccepted === 0'),
     check('sample-selectable-exposures', exposure.exposed >= OBSERVATION_PROTOCOL.representativeness.minSelectableExposures, exposure.exposed, '>= ' + OBSERVATION_PROTOCOL.representativeness.minSelectableExposures),
     check('sample-accepted', exposure.accepted >= OBSERVATION_PROTOCOL.representativeness.minAccepted, exposure.accepted, '>= ' + OBSERVATION_PROTOCOL.representativeness.minAccepted),
     check('session-coverage', sessionsWithExposure >= OBSERVATION_PROTOCOL.representativeness.minExposureSessions, sessionsWithExposure, '>= ' + OBSERVATION_PROTOCOL.representativeness.minExposureSessions),
@@ -232,12 +239,14 @@ export function buildObservationReport({ feedbackRecords, exposureRecords, store
   const representative = representativenessBlockers.length === 0
 
   const exposureMap = new Map(selectable.map(row => [exposureKey(row), row]))
-  const acceptedFeedback = feedback.filter(row => row.signal === 'accepted' && row.candidateIndex !== null && exposureMap.has(exposureKey(row)))
+  const acceptedFeedbackRows = feedback.filter(row => row.signal === 'accepted')
+  const acceptedFeedback = acceptedFeedbackRows.filter(row => row.candidateIndex !== null && exposureMap.has(exposureKey(row)))
   const exposureBeforeFeedbackCount = acceptedFeedback.filter(row => exposureMap.get(exposureKey(row)).createdAt <= row.createdAt).length
-  const exposureBeforeFeedbackShare = rate(exposureBeforeFeedbackCount, acceptedFeedback.length)
+  const exposureBeforeFeedbackShare = rate(exposureBeforeFeedbackCount, acceptedFeedbackRows.length)
+  const exposureBeforeFeedbackPass = exposureBeforeFeedbackShare !== null && exposureBeforeFeedbackShare >= OBSERVATION_PROTOCOL.visibility.minExposureBeforeFeedbackShare
   const hasDisplayAckField = exposures.some(row => 'shownAt' in row || 'displayedAt' in row || 'displayAck' in row)
   const visibilityStatus = hasDisplayAckField
-    ? (exposureBeforeFeedbackShare !== null && exposureBeforeFeedbackShare >= OBSERVATION_PROTOCOL.visibility.minDisplayAckShare ? 'display-ack-present' : 'unverified')
+    ? (exposureBeforeFeedbackPass ? 'display-ack-present' : 'unverified')
     : 'unverified'
 
   const acceptedKeys = new Set(feedback.filter(row => row.signal === 'accepted' && row.candidateIndex !== null).map(exposureKey))
@@ -258,7 +267,8 @@ export function buildObservationReport({ feedbackRecords, exposureRecords, store
   }
 
   const displayAckBlocker = visibilityStatus === 'unverified' ? ['displayAck'] : []
-  const blockers = [...representativenessBlockers, ...triggerDetails.map(trigger => trigger.code), ...displayAckBlocker]
+  const exposureBlocker = exposureBeforeFeedbackPass ? [] : ['exposure']
+  const blockers = [...representativenessBlockers, ...triggerDetails.map(trigger => trigger.code), ...exposureBlocker, ...displayAckBlocker]
   const knownLimits = [
     {
       id: 'overwrittenLegacyAccepted',
@@ -335,11 +345,12 @@ export function buildObservationReport({ feedbackRecords, exposureRecords, store
       reason: hasDisplayAckField ? 'display-ack-field present but share not met' : 'no display-ack field exists in ExposureRecord; exposure means generated and persisted, not proven seen',
       displayAckSupported: hasDisplayAckField,
       exposureBeforeFeedback: {
-        acceptedFeedbackRows: acceptedFeedback.length,
+        acceptedFeedbackRows: acceptedFeedbackRows.length,
+        matchedAcceptedFeedbackRows: acceptedFeedback.length,
         exposureCreatedOnOrBeforeFeedback: exposureBeforeFeedbackCount,
         share: exposureBeforeFeedbackShare,
         threshold: OBSERVATION_PROTOCOL.visibility.minExposureBeforeFeedbackShare,
-        pass: exposureBeforeFeedbackShare !== null && exposureBeforeFeedbackShare >= OBSERVATION_PROTOCOL.visibility.minExposureBeforeFeedbackShare,
+        pass: exposureBeforeFeedbackPass,
       },
       conclusion: 'Do not call this seen-acceptance; it is persisted-exposure acceptance only.',
     },
