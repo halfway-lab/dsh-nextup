@@ -14,6 +14,8 @@ import { buildObservationReport, evaluateObservationClaim, OBSERVATION_WINDOWS, 
 
 export const SNAPSHOT_PATH = fileURLToPath(new URL('../tests/fixtures/nextup-observation-real-snapshot-2026-12-17.json', import.meta.url))
 export const SNAPSHOT_SHA256 = '8ce4d5b152883e608d38c9d87330d4b57e68e5d91064bbf56d160b930aae6711'
+export const REVERSE_CONFLICT_SNAPSHOT_PATH = fileURLToPath(new URL('../tests/fixtures/nextup-observation-reverse-conflict-2026-12-17.json', import.meta.url))
+export const REVERSE_CONFLICT_SHA256 = 'b45ee5339cffe55f20e877a2984356a8f727da52afe86130a10b464c244b9970'
 export const CONFLICT_WINDOW_ID = 'v0.7-utc-day-2026-12-16'
 export const CLEAN_WINDOW_ID = 'v0.7-post-legacy-2026-12-17'
 const C65_SESSION = 'session-c65bca1d-d448-40a0-b214-98cb4ea7b98a'
@@ -24,12 +26,13 @@ function reportSummary(report) {
     id: report.window.id, profile: report.window.profile, closed: report.window.closed,
     accepted: report.acceptedExposed.accepted, exposed: report.acceptedExposed.exposed,
     acceptedRate: report.acceptedExposed.acceptedRate, acceptedCoverage: report.acceptedExposed.acceptedCoverage,
+    acceptedSignals: report.acceptedExposed.acceptedSignals, legacyAccepted: report.acceptedExposed.legacyAccepted, unbackedAccepted: report.acceptedExposed.unbackedAccepted,
     representativeness: report.representativeness.status,
     representativenessBlockers: report.representativeness.blockers,
     blockers: report.blockers,
     attributionByCause: report.attribution.byCause,
     visibility: report.visibility.status,
-    exposureBeforeFeedback: report.visibility.exposureBeforeFeedback.share,
+    exposureBeforeFeedback: report.visibility.exposureBeforeFeedback.share, exposureBeforeFeedbackPass: report.visibility.exposureBeforeFeedback.pass,
     ranking: report.ranking.status, rankingEligible: report.ranking.eligible,
     top1: report.ranking.top1, other: report.ranking.other, differenceCi95: report.ranking.differenceCi95,
     claim: report.claim,
@@ -39,6 +42,7 @@ function reportSummary(report) {
 /** Run the same builder for both named windows on one frozen snapshot. */
 export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
   const snapshot = await readObservationSnapshot(snapshotPath)
+  const reverseSnapshot = await readObservationSnapshot(REVERSE_CONFLICT_SNAPSHOT_PATH)
   const now = Date.parse(snapshot.capturedAt)
   const defs = { conflict: OBSERVATION_WINDOWS[CONFLICT_WINDOW_ID], compared: OBSERVATION_WINDOWS[CLEAN_WINDOW_ID] }
   const reportFor = (definition) => buildObservationReport({
@@ -176,12 +180,56 @@ export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
   expect('exposureRemoval.after.other', afterRemoval.ranking.other, { exposed: 29, accepted: 0, acceptedRate: 0 })
   truth('exposureRemoval.changedClaimLevel', afterRemoval.claim.level !== compared.claim.level)
 
+  // Reverse determination: add exactly one accepted feedback record with NO
+  // exposure to the unchanged W2 snapshot. The same builder/decision path
+  // (same window id and profile, no fixture-specific branch) must downgrade.
+  const reverseConflict = buildObservationReport({
+    feedbackRecords: reverseSnapshot.feedbackRecords, exposureRecords: reverseSnapshot.exposureRecords,
+    storedSuggestions: reverseSnapshot.storedSuggestions, now,
+    windowStart: OBSERVATION_WINDOWS[CLEAN_WINDOW_ID].start,
+    windowEnd: OBSERVATION_WINDOWS[CLEAN_WINDOW_ID].end, windowId: CLEAN_WINDOW_ID,
+  })
+  const reverseAdded = reverseSnapshot.feedbackRecords.filter(record => !snapshot.feedbackRecords.some(original => JSON.stringify(original) === JSON.stringify(record)))
+  expect('reverse.snapshot.sha256', reverseSnapshot.contentSha256, REVERSE_CONFLICT_SHA256)
+  expect('reverse.snapshot.counts', reverseSnapshot.counts, { feedbackRecords: 48, exposureRecords: 123, storedSuggestions: 20 })
+  expect('reverse.feedbackDelta.count', reverseAdded.length, 1)
+  expect('reverse.feedbackDelta.record', reverseAdded[0], { version: 1, sessionId: C65_SESSION, turn: 105, baseSeq: 14800, signal: 'accepted', candidateIndex: 0, candidateText: '<redacted>', kind: 'proactive', category: 'correctness', leverage: 82, createdAt: Date.parse('2026-12-17T04:30:00.000Z') })
+  expect('reverse.exposureUnchanged', JSON.stringify(reverseSnapshot.exposureRecords) === JSON.stringify(snapshot.exposureRecords), true)
+  expect('reverse.addedHasNoExposure', reverseSnapshot.exposureRecords.some(row => row.sessionId === reverseAdded[0]?.sessionId && row.turn === reverseAdded[0]?.turn && row.baseSeq === reverseAdded[0]?.baseSeq && row.candidateIndex === reverseAdded[0]?.candidateIndex), false)
+  expect('reverse.window.id', reverseConflict.window.id, CLEAN_WINDOW_ID)
+  expect('reverse.window.profile', reverseConflict.window.profile, 'non-conflict')
+  expect('reverse.window.includedFeedback', reverseConflict.window.included.feedback, 32)
+  expect('reverse.accepted', reverseConflict.acceptedExposed.accepted, 31)
+  expect('reverse.exposed', reverseConflict.acceptedExposed.exposed, 72)
+  expect('reverse.acceptedSignals', reverseConflict.acceptedExposed.acceptedSignals, 32)
+  expect('reverse.unbackedAccepted', reverseConflict.acceptedExposed.unbackedAccepted, 1)
+  expect('reverse.acceptedCoverage', reverseConflict.acceptedExposed.acceptedCoverage, 31 / 32)
+  expect('reverse.exposureBeforeFeedback', reverseConflict.visibility.exposureBeforeFeedback, { acceptedFeedbackRows: 32, matchedAcceptedFeedbackRows: 31, exposureCreatedOnOrBeforeFeedback: 30, share: 30 / 32, threshold: 0.95, pass: false })
+  expect('reverse.representativeness', reverseConflict.representativeness.status, 'not-representative')
+  expect('reverse.representativenessBlockers', reverseConflict.representativeness.blockers, ['accepted-coverage'])
+  expect('reverse.blockers', reverseConflict.blockers, ['accepted-coverage', 'exposure', 'displayAck'])
+  expect('reverse.claim.level', reverseConflict.claim.level, 'descriptive-only')
+  expect('reverse.claim.blockerConsistent', reverseConflict.claim.blockerConsistent, true)
+  expect('reverse.ranking', reverseConflict.ranking.status, 'not-evaluable')
+  expect('reverse.rankingEligible', reverseConflict.ranking.eligible, false)
+  expect('reverse.attribution.overwritten', reverseConflict.attribution.byCause.overwritten, 1)
+  expect('reverse.attribution.triggers', reverseConflict.attribution.triggers, [])
+  expect('reverse.knownLimits.overwrittenTotal', reverseConflict.knownLimits.find(item => item.id === 'overwrittenLegacyAccepted').allTimeCount, 8)
+  truth('reverse.changedClaimLevel', reverseConflict.claim.level !== compared.claim.level)
+  truth('reverse.downgradedFromBaseline', reverseConflict.blockers.length > compared.blockers.length)
+
   return {
     kind: 'nextup-observation-snapshot-conflict-check',
     version: 1,
     ok: checks.every(check => check.ok),
     snapshot: { path: 'tests/fixtures/nextup-observation-real-snapshot-2026-12-17.json', capturedAt: snapshot.capturedAt, contentSha256: snapshot.contentSha256, counts: snapshot.counts },
     windows: { conflict: reportSummary(conflict), clean: reportSummary(compared) },
+    reverseConflictFixture: {
+      fixtureId: reverseSnapshot.fixtureId, path: 'tests/fixtures/nextup-observation-reverse-conflict-2026-12-17.json',
+      contentSha256: reverseSnapshot.contentSha256, derivedFromSha256: SNAPSHOT_SHA256,
+      addedFeedback: reverseAdded[0], baselineSummary: reportSummary(compared), afterSummary: reportSummary(reverseConflict),
+      note: 'Second known-conflict fixture: W2 snapshot plus exactly one accepted feedback with no exposure. Same window/profile and same decision code; only the data changed.',
+    },
     cohorts: { c65: { conflict: c65Conflict, clean: c65Clean } },
     acceptedExposureRemovalCounterfactual: {
       kind: 'remove-one-accepted-exposure',
@@ -201,7 +249,7 @@ export async function checkObservationSnapshot(snapshotPath = SNAPSHOT_PATH) {
       note: 'Deleting a blocker string alone must downgrade to invalid-blocker-set, not upgrade to seen-confirmed; visibility.status remains authoritative.',
     },
     checks,
-    reports: { conflict, clean: compared, acceptedExposureRemoval: afterRemoval },
+    reports: { conflict, clean: compared, acceptedExposureRemoval: afterRemoval, reverseConflict },
   }
 }
 

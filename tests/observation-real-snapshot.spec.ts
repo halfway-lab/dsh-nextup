@@ -89,6 +89,24 @@ describe('real-snapshot conflict check', () => {
     expect(after.claim.reason).toContain('accepted-coverage, exposure')
   })
 
+  it('adds one no-exposure accepted to the W2 snapshot and flips the same decision path to the conflict output', () => {
+    const f = check.reverseConflictFixture
+    expect(f.contentSha256).toBe('b45ee5339cffe55f20e877a2984356a8f727da52afe86130a10b464c244b9970')
+    expect(f.addedFeedback).toMatchObject({ sessionId: 'session-c65bca1d-d448-40a0-b214-98cb4ea7b98a', turn: 105, baseSeq: 14800, candidateIndex: 0, signal: 'accepted' })
+    expect(f.baselineSummary).toMatchObject({ accepted: 31, exposed: 72, acceptedSignals: 31, unbackedAccepted: 0, exposureBeforeFeedback: 30 / 31, exposureBeforeFeedbackPass: true, blockers: ['displayAck'], claim: { level: 'persisted-exposure-association-only' } })
+    expect(f.afterSummary).toMatchObject({
+      accepted: 31, exposed: 72, acceptedSignals: 32, unbackedAccepted: 1, acceptedCoverage: 31 / 32,
+      exposureBeforeFeedback: 30 / 32, exposureBeforeFeedbackPass: false,
+      representativeness: 'not-representative', representativenessBlockers: ['accepted-coverage'],
+      blockers: ['accepted-coverage', 'exposure', 'displayAck'], ranking: 'not-evaluable', claim: { level: 'descriptive-only' },
+    })
+    const reverse = check.reports.reverseConflict
+    expect(reverse.window).toMatchObject({ id: CLEAN_WINDOW_ID, profile: 'non-conflict', included: { feedback: 32 } })
+    expect(reverse.visibility.exposureBeforeFeedback).toMatchObject({ acceptedFeedbackRows: 32, matchedAcceptedFeedbackRows: 31, share: 30 / 32, pass: false })
+    expect(reverse.attribution.byCause.overwritten).toBe(1)
+    expect(reverse.attribution.triggers).toEqual([])
+  })
+
   it('observe:nextup --snapshot is an end-to-end replay for both windows with the same snapshot digest', () => {
     const script = fileURLToPath(new URL('../scripts/observe-nextup.mjs', import.meta.url))
     const run = (window: string) => spawnSync(process.execPath, [script, '--snapshot', SNAPSHOT_PATH, '--window', window], { encoding: 'utf8', timeout: 30000 })
